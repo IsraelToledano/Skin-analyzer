@@ -171,6 +171,9 @@ function audit(get,profile,planObj,days){
       if(shared)return;
       let exp=expected[p.frequency];if(!exp)return;
       if(tripOut(p))exp*=(days-tripDays)/days; // the trip leaves it out
+      // a product starting on a later date (p.activeFrom) is judged only on
+      // the days it is active
+      if(/^\d{4}-\d{2}-\d{2}$/.test(p.activeFrom||'')){const act=planDays.filter(d=>d>=p.activeFrom).length;if(!act)return;exp*=act/days;}
       const got=c[s]||0;
       if(got===0)add('high',`freq:${s}`,`"${nameOf(p)}" never appears in ${s.toUpperCase()} (${p.frequency})`);
       else if(got<exp*0.6)add(p.frequency==='daily'?'info':'med',`freq:${s}`,`"${nameOf(p)}" ${got}× in ${days} ${s.toUpperCase()}s, expected ~${Math.round(exp)} (${p.frequency})`);

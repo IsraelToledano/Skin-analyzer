@@ -127,7 +127,7 @@ const T = {
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2026-11-26.2";
+const APP_VERSION = "2026-11-26.3";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -184,13 +184,17 @@ const FREQ_DAYS = {
 // never shares a session with a retinoid or an acid. Found by the 60-day
 // add-step simulation (qa/add-sweep.js): adding a clay mask kept the
 // retinoid on the same night.
-const CATEGORY_CONFLICT_PAIRS = [["acid-exfoliant", "retinoid"], ["vitamin-c", "retinoid"], ["benzoyl", "retinoid"], ["benzoyl", "vitamin-c"], ["niacinamide", "vitamin-c"], ["clay-mask", "retinoid"], ["clay-mask", "acid-exfoliant"]];
+// Azelaic acid: not in one session with low-pH vitamin C (two acids, the
+// sting adds up), a retinoid or a clay mask. A rinse-off acid wash before it
+// is fine, so there's no pair with "acid-exfoliant" — the only leave-on
+// acids he has are evening ones anyway.
+const CATEGORY_CONFLICT_PAIRS = [["acid-exfoliant", "retinoid"], ["vitamin-c", "retinoid"], ["benzoyl", "retinoid"], ["benzoyl", "vitamin-c"], ["niacinamide", "vitamin-c"], ["clay-mask", "retinoid"], ["clay-mask", "acid-exfoliant"], ["azelaic", "vitamin-c"], ["azelaic", "retinoid"], ["azelaic", "clay-mask"]];
 // Self-tan conflicts with anything that speeds cell turnover or otherwise
 // disrupts an even fake-tan finish — every active EXCEPT niacinamide
 // (gentle, doesn't accelerate turnover), preserving the exact coverage the
 // old CONFLICT_PAIRS list had (it paired "self tan" against every acid/
 // retinol/vitamin-c/benzoyl variant it knew about, but never niacinamide).
-const SELFTAN_CONFLICTS_WITH = ["retinoid", "acid-exfoliant", "vitamin-c", "benzoyl"];
+const SELFTAN_CONFLICTS_WITH = ["retinoid", "acid-exfoliant", "vitamin-c", "benzoyl", "azelaic"];
 // Same-active exclusivity: unlike a cross-category conflict (different
 // actives clashing), this catches two products that share the SAME active
 // landing in the same session on the same day — e.g. two separate
@@ -203,6 +207,7 @@ const ACTIVE_CATEGORY_GROUP_NAMES = {
   vitaminc: "vitamin-c",
   niacinamide: "niacinamide",
   exfoliant: "acid-exfoliant",
+  azelaic: "azelaic",
   benzoyl: "benzoyl"
 };
 // A vitamin C DERIVATIVE at skin pH (3-O-ethyl ascorbic acid — the Beauty of
@@ -382,7 +387,13 @@ const hasKeyword = (text, kw) => new RegExp(`(^|[^a-z0-9])${kw.replace(/[.*+?^${
 // both apps group products the same way) ───────────────────────────────────
 const INGREDIENT_CATEGORIES = {
   retinoid: ["retinol", "retinoid", "retinal", "retinaldehyde", "tretinoin", "tretinoina", "ret-avit", "adapalene", "tazarotene", "retin-a", "retinyl", "vitamin a", "a313", "pommade"],
-  exfoliant: ["aha", "bha", "pha", "glycolic", "lactic", "salicylic", "mandelic", "azelaic", "exfoliant", "exfoliating", "peeling", "peel", "microfoliant", "enzyme"],
+  exfoliant: ["aha", "bha", "pha", "glycolic", "lactic", "salicylic", "mandelic", "exfoliant", "exfoliating", "peeling", "peel", "microfoliant", "enzyme"],
+  // Azelaic acid (2026-11-26, his 20% from the trip) is its own active, not
+  // an exfoliant: it barely exfoliates, works on acne bacteria, clogged
+  // pores and dark marks, and is used daily — dermatologists pair it with
+  // tretinoin (azelaic in the morning, tretinoin at night). As an
+  // "exfoliant" it would have joined the evening acid rotation.
+  azelaic: ["azelaic"],
   vitaminc: ["vitamin c", "ascorbic", "ascorbyl"],
   niacinamide: ["niacinamide", "nicotinamide"],
   benzoyl: ["benzoyl peroxide", "benzoyl"]
@@ -404,6 +415,8 @@ const detectType = p => {
   const cats = productCategories(p);
   if (cats.has("exfoliant")) return "exfoliant";
   if (cats.has("retinoid")) return "retinoid";
+  // a treatment cream: after the thin serums, before the moisturizer
+  if (cats.has("azelaic")) return "serum";
   if (cats.has("vitaminc")) return "vitc";
   if (cats.has("niacinamide")) return "niacinamide";
   if (/thermal|spring water|mist|spray/.test(hay)) return "mist";
@@ -1039,6 +1052,13 @@ const RANK_DATA = [
     general: "A foaming wash with 10% benzoyl peroxide, an antibacterial for inflamed acne. Left on 1–2 minutes and rinsed, it gives a short-contact dose.",
     alternatives: [{"name": "PanOxyl Acne Creamy Wash 4%", "relation": "better", "price": "~$10 / 170 g (yours ~$10–12 / 156 g)", "where": "iHerb, Amazon, US pharmacies", "compare": {"this": ["Highest over-the-counter strength", "Foaming — rinses clean"], "other": ["4% benzoyl peroxide — about as effective as 10% in studies, with less dryness and peeling", "Creamy, gentler base"]}, "note": "Benzoyl peroxide doesn't get more effective above about 4–5%, only more drying. Next to tretinoin and acids, the 4% gets the same result with less irritation."}] },
 
+  { id: 46, match: ["azelaic"], tag: "best",
+    inci: {"status": "active", "source": "the box: azelaic acid 0.2 g per 1 g (20%), a Thai-registered medicine"},
+    actives: ["Azelaic acid 20% — kills acne bacteria, keeps pores from clogging, calms redness and fades dark marks"],
+    pros: ["20% is the full prescription strength — the dose used in the acne and dark-mark studies", "One active for blackheads, inflamed spots and post-acne marks at once", "Pairs with tretinoin: azelaic in the morning, tretinoin at night is a standard dermatologist combination"],
+    cons: ["Stings or itches for the first 2–4 weeks in many people — start every other morning", "Slow: visible change takes 2–3 months of steady use", "20% versions usually come as a cream, which can feel rich on oily skin"],
+    general: "A 20% azelaic acid treatment — a pharmacy medicine in Thailand, labelled for acne and melasma. Azelaic acid kills acne bacteria, normalises the shedding of skin inside pores (fewer blackheads and whiteheads), calms inflammation and slows excess pigment, so it fades dark marks. Gentle enough for daily use once skin has adjusted.",
+    alternatives: [{"name": "Finacea 15% gel", "relation": "as-good", "compare": {"this": ["20% — the higher strength", "Strongest effect on marks and spots"], "other": ["15% in a light gel — nicer on oily skin", "Slightly lower dose"]}, "note": "The same active: this one is the stronger dose, the gel is the lighter texture. Neither is clearly better for your skin."}] },
 ];
 const getProductRank = p => {
   // RANK_DATA's own "id" field and product ids are two entirely
@@ -3704,6 +3724,39 @@ const MIGRATIONS = [{
     const nextPins = pinned ? pins : [...pins, { id: stamp + 0.5, date: ds, session: "pm", productId: retinol.id, bumps: [] }];
     return { ...profile, logs: nextLogs, pins: nextPins };
   }
+}, {
+  id: "azelaic_acid_20_v1",
+  // Israel, 2026-11-26: "when azelaic acid?" + a photo of the box — the 20%
+  // azelaic acid he bought on the trip (1 g contains 0.2 g; a Thai pharmacy
+  // medicine for acne and melasma). Mornings, every other morning to start
+  // (it often stings the first weeks), from tomorrow. It runs after retinoid
+  // nights (azelaic AM + tretinoin PM is a standard pairing) but not after a
+  // leave-on acid night, not on a vitamin C morning and not on a skin break
+  // — see isAzelaic / CATEGORY_CONFLICT_PAIRS.
+  apply: profile => {
+    const products = profile.products || [];
+    const hay = p => [p.genericName, p.brandName].filter(Boolean).join(" ").toLowerCase();
+    if (products.some(p => p && /azelaic/.test(hay(p)))) return profile;
+    if ((profile.removedProducts || []).some(p => p && /azelaic/.test(hay(p)))) return profile;
+    const taken = id => products.concat(profile.removedProducts || []).some(p => p && p.id === id);
+    let id = "azelaic-acid-20-v1", n = 2;
+    while (taken(id)) id = `azelaic-acid-20-v1-${n++}`;
+    const start = todayStr() < "2026-11-27" ? "2026-11-27" : todayStr();
+    return { ...profile, products: [...products, {
+      id,
+      genericName: "Azelaic Acid 20%",
+      brandName: "Azelaic acid 20% (Thai pharmacy pack, Nov 2026 trip)",
+      notes: "1 g contains 0.2 g azelaic acid. Two packs. For acne, clogged pores and dark marks. Every other morning to start; daily once it stops stinging (2\u20134 weeks).",
+      howTo: "A thin layer over the whole face, not just on spots \u2014 about a pea-sized amount. Keep it off the eyes and lips. A tingle or itch the first weeks is normal; real burning means a day off.",
+      waitInstruction: "On dry skin \u2014 wait 1\u20132 minutes after the step before it; on damp skin it stings more.",
+      session: "am",
+      frequency: "three-weekly",
+      nextDate: start,
+      activeFrom: start,
+      isOneOff: false,
+      scheduled: true
+    }] };
+  }
 }];
 const applyMigrations = profile => {
   if (!profile) return profile;
@@ -4406,6 +4459,13 @@ const blockedMorningAfter = p => !!p && !MORNING_AFTER_EXEMPT_TYPES.has(detectTy
 // 20% vitamin C left his cheeks red.
 const RECOVERY_BLOCKED_GROUPS = ["vitamin-c", "acid-exfoliant", "retinoid", "benzoyl"];
 const blockedOnRecoveryMorning = p => !!p && conflictGroupsFor(p).some(g => RECOVERY_BLOCKED_GROUPS.includes(g));
+// Azelaic acid (2026-11-26) is the one morning active that still runs after
+// a retinoid night — azelaic in the morning with tretinoin at night is a
+// standard dermatologist pairing — but it sits out the morning after a
+// leave-on acid night (salicylic, AHA, a peel, the Microfoliant), and on a
+// skin break.
+const isAzelaic = p => !!p && classifyActiveGroups(p).includes("azelaic");
+const isAcidEveningStep = p => !!p && !isRinseOffProduct(p) && classifyActiveGroups(p).includes("acid-exfoliant");
 const isStrongEveningStep = p => !!p && !isRinseOffProduct(p) && classifyActiveGroups(p).some(g => g === "retinoid" || g === "acid-exfoliant");
 const shareWeightOf = p => typeof p.shareWeight === "number" && p.shareWeight > 0 ? p.shareWeight : 1;
 const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESSION_CAP, pins = [], procedures = []) => {
@@ -4580,6 +4640,13 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
         if (!placedIds.has(id) && blockedMorningAfter(byId.get(id))) excludedToday.add(id);
       });
       const strongLastNight = [...ranLastNight].map(id => byId.get(id)).filter(isStrongEveningStep);
+      if (strongLastNight.some(isAcidEveningStep)) {
+        sessionProducts.forEach(p => {
+          if (placedIds.has(p.id) || !isAzelaic(p)) return;
+          excludedToday.add(p.id);
+          recoveryOwed[p.id] = true;
+        });
+      }
       if (strongLastNight.length) {
         recoveryMorning = true;
         // an acid cleanser only sits out when a gentle one can take its place
@@ -4601,6 +4668,7 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
       sessionProducts.forEach(p => {
         if (placedIds.has(p.id)) return;
         if (session === "am" && blockedOnRecoveryMorning(p) && !(isRinseOffProduct(p) && !gentleCleanserExists)) excludedToday.add(p.id);
+        if (isAzelaic(p)) excludedToday.add(p.id);
         if (isWashOffMask(p)) excludedToday.add(p.id);
         // fragranced / essential-oil products sit out too (e.g. the
         // Caudalie gel cleanser); the gentle cleanser takes the wash
