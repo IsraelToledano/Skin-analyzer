@@ -127,7 +127,7 @@ const T = {
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2026-11-16.1";
+const APP_VERSION = "2026-11-26.1";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -739,34 +739,46 @@ const CATEGORY_COLORS = {
 // checked. All fields feed the product detail view and the daily view.
 const RANK_DATA = [
   { id: 1, match: ["jason", "vitamin e"], tag: "bad",
+    inci: {"status": "active", "source": "the label: vitamin E (tocopheryl acetate) in plant oils"},
+    actives: ["Vitamin E (tocopheryl acetate) in plant oils — heavy and occlusive"],
     pros: ["Vitamin E is a genuine antioxidant that supports scar/stretch-mark healing in principle"],
     cons: ["Very heavy, occlusive oil — real comedogenic risk on combination/pore-prone skin", "Works against your blackhead/pore goals rather than for them", "Topical vitamin E has little evidence of improving scars, and in a controlled study about a third of users developed a contact rash from it"],
     general: "Pure vitamin E oil is a very heavy, occlusive antioxidant oil. It's often used for scar or stretch-mark massage, but its thickness makes it comedogenic on oilier, pore-prone skin.",
     alternatives: [{"name": "ScarAway Silicone Scar Gel", "relation": "better", "price": "~$15–20 / 10 g (yours ~$10–12)", "where": "iHerb, Amazon; silicone gels are also sold in Israeli pharmacies", "compare": {"this": ["Cheap, easy to find"], "other": ["Silicone gel is the best-evidenced topical for raised scars", "Non-comedogenic, dries to a thin film instead of an oil layer"]}, "note": "Vitamin E oil has little evidence of improving scars and a real rash rate; silicone gel is the evidence-based topical. Neither fixes pitted acne scars — that's retinoid and procedure territory."}] },
   { id: 2, match: ["la roche-posay", "retinol"], tag: "good",
-    pros: ["Well-suited retinoid for blackheads, pores, and scarring", "0.3% retinol with 2% niacinamide and 10% glycerin — a gentle, well-tolerated formula", "Speeds cell turnover and evens texture/scarring with consistent use"],
-    cons: ["Retinol must be converted twice in the skin before it acts, so per use it is the slowest form of vitamin A for pores and scarring"],
-    general: "Over-the-counter retinol (a vitamin A derivative) speeds cell turnover, unclogs pores, and evens texture and scarring over months of consistent use. It needs gradual introduction and daily SPF to avoid irritation and sun sensitivity.",
+    inci: {"status": "full", "source": "La Roche-Posay's published list"},
+    actives: ["Retinol (0.3%, per the maker), plus a little retinyl palmitate — vitamin A for turnover, pores and texture", "Niacinamide (6th in the list) — oil and redness", "Glycerin (2nd), sodium hyaluronate, adenosine — hydration and minor smoothing"],
+    pros: ["0.3% retinol — a mid strength that does work on pores and texture", "Niacinamide high in the list and glycerin second — they make the retinol easier to tolerate"],
+    cons: ["Retinol must be converted twice in the skin before it acts, so per use it is the slowest form of vitamin A for pores and scarring", "Alcohol denat. is 4th in the list and there is added fragrance (parfum) — both can sting on skin already sensitised by a retinoid"],
+    general: "A 0.3% retinol serum with niacinamide, glycerin and adenosine, in a base that also carries alcohol denat. and fragrance. Retinol speeds cell turnover, unclogs pores and evens texture over months of steady use; it needs a slow start and daily SPF.",
     alternatives: [{"name": "Ret-Avit Tretinoin 0.05%", "relation": "better", "price": "You own it", "where": "Your prescription", "compare": {"this": ["Gentle, cushioned formula with niacinamide", "Over the counter"], "other": ["Tretinoin is the active form itself — retinol and retinal both have to be converted into it", "The best-evidenced topical for blackheads, pores and acne scarring"]}, "note": "With prescription tretinoin on hand, no over-the-counter retinoid adds anything: retinol is a weaker route to the same molecule. When this bottle runs out, it doesn't need replacing."}, {"name": "Differin Gel (adapalene 0.1%)", "relation": "as-good", "note": "Same mechanism and strength tier, widely available OTC — switching to it wouldn't change your results."}] },
   { id: 3, match: ["a313"], tag: "bad",
+    inci: {"status": "active", "source": "the label: retinyl palmitate 200,000 IU per 100 g"},
+    actives: ["Retinyl palmitate (vitamin A ester), 200,000 IU/100 g — in a greasy ointment base"],
     pros: ["A genuine retinoid-family ingredient (vitamin A palmitate) with real efficacy for scarring/keratosis on its own"],
     cons: ["A third retinoid product on top of your existing retinol AND tretinoin — pure redundancy", "Raises irritation risk without adding any benefit over what you already have"],
     general: "A313 is a high-dose retinol-ester ointment (vitamin A palmitate), originally formulated for scarring and keratosis. It's a genuine retinoid in its own right, not a mild adjunct.",
     alternatives: [{"name": "Ret-Avit Tretinoin 0.05%", "relation": "better", "price": "You own it", "where": "Your shelf", "compare": {"this": ["Gentler — retinyl palmitate is the weakest retinoid form", "No prescription needed"], "other": ["Tretinoin is the active form itself, with the strongest evidence for acne, pores and texture", "Not in a heavy ointment base"]}, "note": "Retinyl palmitate has to be converted several times in the skin before it does anything, so most of the dose never becomes active. For your goals the tretinoin does the real work; this adds irritation risk on top without adding effect."}] },
   { id: 4, match: ["ret-avit"], tag: "best",
+    inci: {"status": "active", "source": "the prescription label: tretinoin 0.05%"},
+    actives: ["Tretinoin 0.05% — the active form of vitamin A itself, no conversion needed in the skin"],
     pros: ["Prescription-strength tretinoin — the gold-standard, most clinically validated retinoid", "The single most effective active you have for blackheads, pores, and scarring"],
     cons: ["The strongest and most irritating retinoid in your routine — needs low frequency and a rest night between uses"],
     general: "Prescription tretinoin is the gold-standard retinoid: the most clinically validated option for acne, texture, and post-acne marks, but also the strongest and most irritating of the retinoid family.",
     alternatives: [{ name: "Differin Gel (adapalene 0.1%)", relation: "as-good", note: "The only OTC retinoid in a comparable efficacy tier — not an upgrade over what you're already using." }] },
   { id: 5, match: ["pura", "vitamin c"], tag: "good",
+    inci: {"status": "full", "source": "full list checked (Sep 2026)"},
+    actives: ["L-ascorbic acid 20%", "Vitamin E and ferulic acid", "Witch hazel and a little retinol"],
     pros: ["20% L-ascorbic acid with vitamin E and ferulic acid — the proven antioxidant trio for marks and brightening", "Fragrance-free and inexpensive"],
     cons: ["118 ml dropper bottle: L-ascorbic acid oxidizes within a few months of opening, long before the bottle is finished", "Contains witch hazel (astringent) and a little retinol — neither belongs in a morning vitamin C", "20% L-ascorbic acid can sting combination skin"],
     general: "L-ascorbic acid is the most-studied form of vitamin C for brightening and post-acne marks; vitamin E and ferulic acid stabilise it and boost its antioxidant effect. Once opened it oxidizes (turns orange) and loses strength within months.",
     alternatives: [{"name": "Trader Joe's Vitamin C Serum", "relation": "better", "price": "You own it", "where": "Your shelf", "compare": {"this": ["Cheaper per ml", "Same three actives"], "other": ["15% L-ascorbic acid + 1% vitamin E + 0.5% ferulic — the exact ratio of the most-studied vitamin C serum", "15% is the effective dose with less sting than 20%", "Fragrance-free, no witch hazel or retinol, and a 30 ml bottle you finish before it oxidizes"]}, "note": "It matches the best-evidenced vitamin C formula ratio for ratio, at a gentler strength, without the extras in this one — and you already have it."}] },
   { id: 6, match: ["dermalogica", "microfoliant"], tag: "best",
-    pros: ["Gentle enzyme/physical exfoliant well suited to blackheads and pores", "Short contact time (rinse-off, activated with water) limits irritation compared to a leave-on acid"],
-    cons: [],
-    general: "A rice-enzyme and salicylic-acid powder activated with water — gentler than a leave-on acid because contact time is short, good for regular pore and texture maintenance.",
+    inci: {"status": "full", "source": "Dermalogica's published list"},
+    actives: ["Salicylic acid, papain and rice enzymes — exfoliate during the minute it's on", "Rice starch and microcrystalline cellulose — a very fine physical polish", "Colloidal oatmeal and allantoin — soothing", "Licorice, rice-bran phytic acid and white tea — mild brightening and antioxidant"],
+    pros: ["Enzymes (papain, rice) plus salicylic acid exfoliate without a strong leave-on acid", "Rinse-off: about a minute of contact keeps irritation low", "Colloidal oatmeal and allantoin in the same paste buffer the exfoliation"],
+    cons: ["Contains tea tree leaf oil and grapefruit peel oil, plus limonene — fragrance allergens; the short rinse-off contact limits the exposure"],
+    general: "A rice-based powder that turns into a paste with water: papain, rice enzymes and salicylic acid exfoliate, fine rice starch polishes, and colloidal oatmeal and allantoin soothe. It also carries tea tree and grapefruit peel oils.",
     alternatives: [{ name: "Kate Somerville ExfoliKate Cleanser", relation: "as-good", note: "A comparable enzyme exfoliant — works similarly to this one, not worth switching." }] },
   { id: 7, match: ["caudalie", "purifying toner"], tag: "good",
     pros: ["Salicylic acid (BHA) — oil-soluble, so it reaches into pores", "Aimed at oiliness and blackheads"],
@@ -774,27 +786,35 @@ const RANK_DATA = [
     general: "A salicylic-acid (BHA) toner in an alcohol and essential-oil base. BHA is oil-soluble, so it penetrates into pores; the alcohol and essential oils are what make it feel fresh, and also what can irritate with daily use.",
     alternatives: [{"name": "Anua Heartleaf 77% Soothing Toner", "relation": "better", "price": "You own it", "where": "Your shelf", "compare": {"this": ["Salicylic acid in the toner itself", "Fresh, astringent feel"], "other": ["Fragrance-free and alcohol-free, calms rather than dries", "Your morning SA cleanser already delivers the salicylic acid, so the toner doesn't need to"]}, "note": "The salicylic acid in this toner is a second dose on top of your morning SA cleanser, delivered with alcohol and six essential oils. The Anua does the toner's real job — hydrating and calming — without any of them."}] },
   { id: 8, match: ["skin1004", "cleansing oil"], tag: "good",
+    inci: {"status": "full", "source": "full list checked (Oct 2026)"},
+    actives: ["Oils and esters with an emulsifier — dissolve sunscreen and sebum, then rinse off milky", "Centella asiatica extract — soothing, minor at rinse-off contact", "Bergamot, geranium and rose oils, limonene, linalool — fragrance"],
     pros: ["Good deep-clean texture for combination skin", "Rinse-off and weekly (not nightly) use meaningfully lowers fragrance-exposure risk"],
     cons: ["Contains fragrance: bergamot, geranium, and rose oils, plus the isolated allergens limonene and linalool"],
     general: "Oil cleansers dissolve sunscreen, sebum, and makeup as the first step of a double cleanse, without stripping skin the way a single harsh wash would. Being rinse-off, fragrance in an oil cleanser carries lower risk than in a leave-on product, and lower still at weekly instead of nightly frequency.",
     alternatives: [{"name": "CeraVe Hydrating Foaming Oil Cleanser", "relation": "better", "price": "~$16 / 236 ml (yours ~$18–22 / 200 ml)", "where": "iHerb, Israeli pharmacies", "compare": {"this": ["A true cleansing oil — dissolves sunscreen fully before the second cleanse", "Centella extract"], "other": ["Fragrance- and essential-oil-free", "Squalane and ceramides — supports the barrier while it cleans"]}, "note": "Both remove sunscreen. This one carries bergamot, geranium and rose oils plus limonene and linalool, the most common fragrance allergens; the CeraVe does the job without them. At weekly use the difference is small, so finishing this bottle first is reasonable."}] },
   { id: 9, match: ["some by mi"], tag: "good",
-    pros: ["Effective multi-acid (glycolic/salicylic/PHA) exfoliating toner", "Broad but relatively mild exfoliation"],
-    cons: ["Tea tree is one of the more common contact allergens — watch for redness or itch", "Acid strengths aren't stated on the label, so its strength is hard to judge"],
-    general: "A multi-acid exfoliating toner combining glycolic, salicylic, and gluconolactone (a PHA) for broad but relatively mild exfoliation.",
-    alternatives: [{"name": "Paula's Choice Skin Perfecting 2% BHA Liquid", "relation": "better", "price": "You own it", "where": "Your shelf", "compare": {"this": ["Three acid types at once, plus 2% niacinamide", "Mild — easy to tolerate"], "other": ["2% salicylic acid — oil-soluble, so it works inside the pore where blackheads form", "Single active, fragrance-free — easy to tell what's helping or irritating"]}, "note": "Your concerns are blackheads, pores and oil, and that is salicylic acid's job specifically. This toner spreads the same exposure across AHA and PHA, which mostly work on the surface, and adds tea tree, a common contact allergen."}] },
+    inci: {"status": "full", "source": "retailer list, 26 ingredients"},
+    actives: ["Niacinamide (5th, about 2% per the maker) — oil and tone", "Tea tree leaf water (a hydrosol, ~1% oil-derived compounds) — much milder than tea tree oil", "Salicylic acid and lactobionic acid (a PHA) — 19th and 20th of 26, low doses", "Witch hazel and papaya extracts; peppermint oil and raspberry ketone (fragrance) at the end"],
+    pros: ["Niacinamide fifth in the list — a real dose, about 2%", "Mild: the acids sit near the end of the list, at a skin-friendly pH of about 5.5"],
+    cons: ["Its acids (salicylic, lactobionic, and citric as the only AHA) are in the last third of the list at pH 5.5 — little real exfoliation per use", "Peppermint oil and raspberry ketone (a fragrance) in a leave-on step", "Witch hazel extract is often made with alcohol — can dry"],
+    general: "A watery toner built on niacinamide and tea tree water, with small amounts of salicylic acid, lactobionic acid (a PHA) and citric acid near the end of the list, plus witch hazel and peppermint oil. In practice more a niacinamide toner than an exfoliant.",
+    alternatives: [{"name": "Paula's Choice Skin Perfecting 2% BHA Liquid", "relation": "better", "price": "You own it", "where": "Your shelf", "compare": {"this": ["2% niacinamide plus soothing extracts", "Very mild — easy to tolerate"], "other": ["A full 2% salicylic acid at an acidic pH — oil-soluble, so it works inside the pore", "Single active, fragrance-free — no peppermint oil"]}, "note": "For blackheads and pores the salicylic acid dose is what counts. Here it sits near the end of the list at pH 5.5; the BHA liquid gives a full 2% at a pH where it works — and leaves out the peppermint oil."}] },
   { id: 10, match: ["vinohydra"], tag: "best",
-    pros: ["Hydrating mask that supports combination skin's drier patches", "A supportive, non-active step — no irritation risk"],
-    cons: [],
-    general: "A hydrating cream mask meant to replenish moisture rather than treat blemishes — a supportive, non-active step.",
+    inci: {"status": "none", "ask": "Only the first ingredients are confirmed (grape water, glycerin, triheptanoin, jojoba oil, squalane, myristyl myristate). A photo of the back settles whether it has fragrance (parfum) — matters because you can leave it on overnight."},
+    actives: ["Grape water and glycerin — humectants", "Squalane, jojoba oil, triheptanoin — emollients that soften and seal"],
+    pros: ["Glycerin, grape water, squalane and jojoba oil — straightforward hydrating, softening cream", "No acids or retinoids in it — nothing that stacks with your actives"],
+    cons: ["Myristyl myristate and jojoba oil are rich — if you sleep in it, watch for clogged pores"],
+    general: "A cream mask of grape water and glycerin with squalane, jojoba oil and other emollients — hydration and softening rather than treatment.",
     alternatives: [{ name: "Laneige Water Sleeping Mask", relation: "as-good", note: "A comparable ceramide/hyaluronic hydrating mask — functionally interchangeable with this one." }] },
   { id: 11, match: ["st. tropez"], tag: "good",
+    inci: {"status": "none", "ask": "The full list hasn't been checked — a photo of the back shows whether it has fragrance or alcohol high in the list (the Tan-Luxe drops have both)."},
+    actives: ["DHA (dihydroxyacetone) — the tanning agent; stains the top layer of skin"],
     pros: ["No treatment value for your skin concerns, but not counterproductive either — purely cosmetic with no real downside"],
     cons: ["DHA can react unpredictably if layered with active ingredients the same night"],
     general: "Self-tanners use DHA to stain the skin's surface layer — purely cosmetic. DHA can react unpredictably if layered with active ingredients the same night, which is why it's already flagged in the app's conflict list.",
     alternatives: [{ name: "Isle of Paradise Self-Tanning Drops", relation: "no-better-option", note: "A comparable gradual-tan DHA product. Cosmetic self-tanners don't have a clinical-efficacy hierarchy the way active ingredients do — there's no verified 'better for your skin' version of this, just alternate scent/finish preferences." }] },
   { id: 12, match: ["mars", "safranal"], tag: "bad",
-    pros: ["Saffron extract has some antioxidant/anti-inflammatory marketing backing, though the evidence base is thinner than niacinamide's"],
+    pros: ["Saffron extract (crocin, safranal) is an antioxidant in lab studies, and the formula also carries niacinamide"],
     cons: ["Duplicates the niacinamide in The Ordinary serum", "Burned your skin"],
     general: "Saffron-extract serums are marketed on antioxidant/anti-inflammatory claims from safranal and crocin. The evidence base is thinner than for niacinamide, and commercial formulas like this one are often paired with niacinamide anyway.",
     alternatives: [{"name": "The Ordinary Niacinamide 10% + Zinc 1%", "relation": "better", "price": "You own it", "where": "Your shelf", "compare": {"this": ["Adds saffron extract (antioxidant claims)"], "other": ["A disclosed 10% niacinamide plus zinc PCA for oil control", "Well-characterized, fragrance-free formula"]}, "note": "The niacinamide is the active that does the work, and The Ordinary states its dose and adds zinc for oil. Saffron's evidence is thin — and this serum burned your skin."}] },
@@ -804,66 +824,92 @@ const RANK_DATA = [
     general: "Niacinamide reduces oil production, refines the look of pores, and calms inflammation and redness — one of the best-evidenced ingredients for oily, pore-prone, blemish-scarred skin.",
     alternatives: [{ name: "The Ordinary Niacinamide 10% + Zinc 1%", relation: "as-good", note: "The other commonly-cited benchmark for niacinamide — comparable, not better." }] },
   { id: 14, match: ["vinopure", "salicylic"], tag: "good",
-    pros: ["Effective for blackheads and pores", "Concentrated, targeted salicylic-acid format with niacinamide"],
+    inci: {"status": "full", "source": "full list checked (Oct 2026)"},
+    actives: ["Salicylic acid (natural, from wintergreen) — oil-soluble, works in pores", "Niacinamide — oil and redness", "Gluconolactone (a PHA) — very mild surface exfoliant", "Alcohol (3rd) and essential oils — the base"],
+    pros: ["Leave-on salicylic acid — reaches into pores where blackheads form", "Niacinamide and gluconolactone in the same layer"],
     cons: ["Alcohol is the third ingredient — drying", "Peppermint, lemongrass, rosemary and other essential oils in a leave-on treatment"],
     general: "A concentrated salicylic-acid leave-on serum with niacinamide and gluconolactone, in an alcohol and essential-oil base.",
     alternatives: [{"name": "Paula's Choice Skin Perfecting 2% BHA Liquid", "relation": "better", "price": "You own it", "where": "Your shelf", "compare": {"this": ["Serum texture", "Adds niacinamide and a PHA"], "other": ["2% salicylic acid, disclosed and fragrance-free", "No alcohol or essential oils — nothing in it but the exfoliant and its base"]}, "note": "The same active without the irritants: the 2% BHA liquid is the reference salicylic exfoliant and leaves out the alcohol and essential oils this serum carries."}] },
   { id: 16, match: ["lip mask"], tag: "best",
-    pros: ["Lip-specific overnight hydration and barrier repair", "No conflict with facial actives"],
+    inci: {"status": "none", "ask": "The ingredient list hasn't been checked — a photo of the back confirms what's in it (oils, butters, any fragrance)."},
+    actives: [],
+    pros: ["An occlusive overnight layer for the lips — nothing in it touches your facial actives"],
     cons: [],
-    general: "An overnight lip treatment for hydration and barrier repair — a cosmetic/comfort step that doesn't interact with facial actives.",
+    general: "An overnight lip mask: an occlusive, balm-like layer that stops lips drying out while you sleep. A comfort step that doesn't interact with facial actives.",
     alternatives: [{ name: "Laneige Lip Sleeping Mask", relation: "as-good", note: "The other commonly-cited benchmark for an overnight lip treatment — comparable." }] },
   { id: 17, match: ["cosrx", "snail"], tag: "best",
-    pros: ["Barrier-supporting hydration well suited to scarring and combination skin", "Well-tolerated, doesn't clog pores", "Actively supports healing — directly relevant to your scarring concern"],
-    cons: [],
-    general: "Snail mucin is a humectant and barrier-repair ingredient rich in glycoproteins and hyaluronic acid — well-tolerated hydration that supports healing (relevant to scarring) without clogging pores.",
+    inci: {"status": "full", "source": "COSRX's published list"},
+    actives: ["Snail secretion filtrate, 96% — humectant with glycoproteins and natural allantoin", "Sodium hyaluronate, panthenol, allantoin, betaine — hydration and soothing"],
+    pros: ["96% snail filtrate with sodium hyaluronate, panthenol, allantoin and betaine — hydrating and soothing", "Fragrance-free, no essential oils, nothing in the list known to clog pores", "Snail filtrate has small studies behind it for wound healing and barrier recovery"],
+    cons: ["The scar evidence is small-scale — expect better hydration and comfort, not visibly changed scars"],
+    general: "A watery essence that is 96% snail secretion filtrate — a humectant rich in glycoproteins — with sodium hyaluronate, panthenol and allantoin. Well-tolerated hydration with some small-study support for skin repair.",
     alternatives: [{ name: "Benton Snail Bee High Content Essence", relation: "as-good", note: "A comparable snail-mucin essence — this is already one of the most established options, though." }] },
   { id: 18, match: ["marine hyaluronics"], tag: "good",
-    pros: ["Effective, lightweight hydrator"],
-    cons: ["Hydration only — no soothing or repair ingredients", "No treatment-specific benefit beyond general hydration — the snail essence does the same hydrating job plus barrier/healing support this doesn't"],
-    general: "A lightweight hyaluronic-acid-based hydrator using marine extracts — a straightforward humectant with no treatment-specific benefit beyond general hydration.",
-    alternatives: [{"name": "COSRX Snail 96 Mucin Power Essence", "relation": "better", "price": "You own it", "where": "Your shelf", "compare": {"this": ["Pure hydration in a very light layer", "Hyaluronic acid in several molecule sizes"], "other": ["Hydrates and soothes — snail filtrate contains allantoin and has some wound-healing evidence", "Thicker, more cushioning on dry nights"]}, "note": "Both are fragrance-free hydrators. The snail essence does the same hydration plus soothing and repair, which matters on nights after acids or retinoids; this one only hydrates."}] },
+    inci: {"status": "full", "source": "The Ordinary's published list"},
+    actives: ["Pseudoalteromonas exopolysaccharides and ferment extract — marine sugars that hold water on the skin", "Red and blue-green algae extracts, amino acids — hydration", "Glycerin (2nd) — humectant"],
+    pros: ["Glycerin plus marine polysaccharides that bind water — light hydration with no oil", "Fragrance-, alcohol- and oil-free"],
+    cons: ["Despite the name there is no hyaluronic acid in it — marine sugars stand in for it, backed mostly by the maker's own data", "Hydration only — no soothing or repair ingredients"],
+    general: "A water-light serum of glycerin and marine-derived polysaccharides (Pseudoalteromonas exopolysaccharides, red and blue-green algae) that hold water on the skin's surface — an alternative to hyaluronic acid, not hyaluronic acid itself.",
+    alternatives: [{"name": "COSRX Snail 96 Mucin Power Essence", "relation": "better", "price": "You own it", "where": "Your shelf", "compare": {"this": ["Very light, no stickiness", "Glycerin plus marine water-binding sugars"], "other": ["Hydrates and soothes — snail filtrate with allantoin and panthenol", "Some small-study support for skin repair"]}, "note": "Both are fragrance-free hydrators. The snail essence hydrates and also carries soothing ingredients, which matters on nights after acids or retinoids; this one only hydrates."}] },
   { id: 19, match: ["red bean water gel"], tag: "best",
-    pros: ["Lightweight, non-comedogenic moisturizer", "Good hydration without heaviness — well suited to combination/oily skin"],
-    cons: [],
-    general: "A lightweight gel moisturizer formulated for oil control — good hydration without heaviness for oily or combination skin.",
+    inci: {"status": "full", "source": "Beauty of Joseon's list, 56 ingredients"},
+    actives: ["Red bean (adzuki) seed extract, 44% — the humectant base; its saponins are the maker's oil-absorbing claim", "Glycerin, butylene glycol, betaine — humectants", "Panthenol, allantoin, dipotassium glycyrrhizate — soothing", "Light silicones — the smooth, non-greasy finish", "Peptides (acetyl hexapeptide-8, sh-oligopeptides) — last in the list, trace amounts"],
+    pros: ["Humectants and light silicones with no heavy oils — hydrates without adding grease", "Panthenol, allantoin and glycyrrhizate calm skin after actives", "Fragrance- and essential-oil-free"],
+    cons: ["The peptides sit at the very end of a 56-ingredient list — too little to firm anything", "Red bean's oil-absorbing effect is the maker's claim; what reliably helps oily skin here is the light, oil-free texture"],
+    general: "A gel moisturizer whose base is 44% red bean extract with glycerin, betaine and light silicones, plus panthenol, allantoin and licorice-derived glycyrrhizate. Hydration without heaviness for oily or combination skin; the peptides are a trace.",
     alternatives: [{ name: "COSRX Oil-Free Ultra-Moisturizing Lotion", relation: "as-good", note: "A comparable oil-free gel moisturizer — performs comparably to this one." }] },
   { id: 21, match: ["hyalu-cica", "sun serum"], tag: "good",
-    pros: ["Broad-spectrum SPF 50+ in a light, centella-based serum", "Daily SPF is the most impactful step for keeping post-acne marks from darkening"],
-    cons: ["Dewy serum finish — adds shine on oily skin as the day goes on", "Its UVA coverage stops short of the ultra-long UVA range (380–400 nm) that newer filters reach"],
+    inci: {"status": "none", "ask": "The UV filters differ by market: the global tube uses DHHB, ethylhexyl triazone, Tinosorb M and Uvasorb HEB; the US one uses avobenzone and homosalate. A photo of the back shows which one you have."},
+    actives: ["UV filters (global version): DHHB, ethylhexyl triazone, Tinosorb M (MBBT), Uvasorb HEB — photostable UVA and UVB", "Niacinamide, centella, adenosine, hyaluronic acid — skin-care extras at low levels"],
+    pros: ["Global formula: four modern, photostable filters covering UVB through long UVA", "Fragrance- and alcohol-free, light serum texture"],
+    cons: ["Dewy serum finish — adds shine on oily skin as the day goes on", "Its protection at the longest UVA wavelengths (380–400 nm) is weaker than Mexoryl 400 sunscreens, which target that band"],
     general: "Broad-spectrum sunscreen with centella extract. Daily SPF is arguably the single most impactful step for preventing post-inflammatory marks from getting worse — more impactful than any treatment serum.",
     alternatives: [{"name": "La Roche-Posay Anthelios UVMune 400 Oil Control Fluid SPF50+", "relation": "better", "price": "~$37–43 / 50 ml (yours ~$20)", "where": "Israeli pharmacies (Super-Pharm, Be), caretobeauty", "compare": {"this": ["Comfortable serum texture", "Cheaper"], "other": ["Mexoryl 400 — UVA coverage out to 400 nm, the light that keeps post-acne marks dark", "Matte oil-control finish that absorbs sebum for hours", "Water- and sweat-resistant"]}, "note": "For oily skin with post-acne marks it wins on both counts that matter: wider UVA protection for the marks, and a matte finish instead of added shine."}, {"name": "EltaMD UV Clear Broad-Spectrum SPF46", "relation": "as-good", "note": "A widely dermatologist-recommended comparable SPF — consistency matters more than brand here, though."}] },
   { id: 22, match: ["aha 30"], tag: "good",
-    pros: ["Effective as an occasional intensive treatment", "One of the strongest OTC peels available — real efficacy for texture/pores at the right (low) frequency"],
+    inci: {"status": "full", "source": "The Ordinary's published list"},
+    actives: ["Glycolic, lactic, tartaric and citric acids — 30% AHA in total", "Salicylic acid 2% — BHA for pores", "Tasmanian pepperberry — calms the sting; pH about 3.5"],
+    pros: ["30% AHA + 2% BHA at pH ~3.5 — true peel strength, for texture and pores", "One of the strongest over-the-counter peels — real effect at a low frequency"],
     cons: ["Peel strength (30% AHA + 2% BHA): 10 minutes maximum, then rinse — never left on, never on a retinoid night"],
     general: "A high-strength, short-contact-time peel meant for occasional (not weekly) intensive exfoliation — one of the strongest OTC peels available.",
     alternatives: [{"name": "Dr. Dennis Gross Alpha Beta Universal Daily Peel", "relation": "as-good", "compare": {"this": ["Much stronger — a real peel for monthly use", "Includes 2% salicylic acid for pores"], "other": ["Far milder pre-soaked pads with a neutralizing second step", "Designed for frequent use, much lower irritation risk"]}, "note": "Different intensity, not better or worse. This is the stronger monthly reset; the pads are the gentler choice if the peel ever proves too much."}] },
   { id: 23, match: ["aztec"], tag: "good",
+    inci: {"status": "full", "source": "the label: 100% calcium bentonite clay"},
+    actives: ["Calcium bentonite clay — 100%, nothing else"],
     pros: ["Strong oil and blackhead absorption", "Effective via absorption for oily T-zones"],
     cons: ["Pure bentonite with nothing to buffer it — the most drying of your clay masks", "The jar says to mix it with apple cider vinegar — don't: that puts acid on your skin on the mask night. Mix it with plain water"],
     general: "Bentonite clay masks draw out oil and impurities via absorption — effective for blackheads and oily T-zones used occasionally, since they're drying with regular use.",
     alternatives: [{"name": "Caudalie Masque Instant Détox", "relation": "better", "price": "You own it", "where": "Your shelf", "compare": {"this": ["Stronger oil absorption — pure bentonite", "Very cheap per use, fragrance-free"], "other": ["Ready-made cream, nothing to mix", "Blended clay with caffeine and grape — less tightening and redness", "Fragrance- and essential-oil-free (confirmed)"]}, "note": "Pure bentonite is the most drying clay there is. On skin that gets acids and retinoids most nights, the gentler blended clay gives you the same oil and pore benefit with less barrier stress."}] },
   { id: 24, match: ["beauty of joseon", "pore mask"], tag: "best",
+    inci: {"status": "full", "source": "full list checked (Oct 2026)"},
+    actives: ["Kaolin — a gentle oil-absorbing clay", "Red bean powder and extract — fine polishing", "Glycerin — keeps it from over-drying"],
     pros: ["Fragrance-, essential-oil- and alcohol-free (full INCI checked)", "Kaolin plus fine red bean powder — absorbs oil and gently polishes in one rinse-off step", "Glycerin-rich base, so it doesn't leave combination skin tight the way pure clay does"],
     cons: ["Kaolin only, no bentonite — absorbs less oil per use than a stronger clay"],
     general: "A wash-off kaolin clay mask with red bean (adzuki) powder and extract in a glycerin-rich, fragrance-free base. It draws oil and debris from pores and lightly buffs the surface while staying gentle enough for combination skin.",
     alternatives: [{"name": "Caudalie Masque Instant Détox", "relation": "as-good", "compare": {"this": ["Gentle buffing from red bean powder", "Cheaper per use"], "other": ["Pink clay with caffeine and grape", "Also fragrance-free"]}, "note": "Two fragrance-free wash-off clay masks for the same job — different textures, same result. Nothing in the market at up to twice the price is clearly better for oily, pore-prone skin without being harsher."}] },
   { id: 39, match: ["one step peel"], tag: "good",
+    inci: {"status": "none", "ask": "The formula is assumed from the US listing — a photo of the Israeli pack confirms the acids, the arbutin and the tranexamic acid."},
+    actives: ["Glycolic and lactic acids — mild AHAs (per the US listing)", "Arbutin and tranexamic acid — fade dark marks", "Niacinamide and acetyl hexapeptide-8"],
     pros: ["Arbutin plus tranexamic acid — two different ways of fading post-acne marks", "Mild mixed-AHA exfoliation (glycolic and lactic) rather than a single strong acid"],
-    cons: ["Ingredients assumed from the US listing — the Israeli packaging wasn't verified", "Also contains niacinamide, duplicating The Ordinary serum", "The label says twice a day, leave-on — far too much acid on top of your other exfoliants; weekly is plenty"],
+    cons: ["Also contains niacinamide, duplicating the 10% niacinamide serum", "The label says twice a day, leave-on — far too much acid on top of your other exfoliants; weekly is plenty"],
     general: "A leave-on exfoliating serum that pairs mild AHAs (glycolic, lactic) with brightening actives — arbutin and tranexamic acid for dark marks, niacinamide, and a peptide. Its distinct value is the pigment-fading pair; the acid part does the same job as your other exfoliants.",
     alternatives: [] },
   { id: 41, match: ["tan-luxe", "the face"], tag: "good",
+    inci: {"status": "full", "source": "full list checked (Oct 2026)"},
+    actives: ["DHA and erythrulose — self-tan", "Raspberry seed oil, aloe, vitamin E", "Alcohol denat. and fragrance (parfum, limonene, geraniol)"],
     pros: ["Mixes into the moisturizer you already use, so it adds no extra layer", "DHA plus erythrulose gives a more even, gradual colour than DHA alone", "Adjustable: the number of drops sets the depth"],
     cons: ["Contains fragrance (parfum plus limonene, geraniol, hexyl cinnamal, benzyl salicylate) and denatured alcohol high in the list — can irritate and dry", "Raspberry seed oil and polysorbate 80 are flagged as not safe for fungal acne"],
     general: "A clear self-tan concentrate: DHA and erythrulose stain the top layer of skin, with raspberry seed oil, aloe and vitamin E in a water-alcohol base. Purely cosmetic. Like any self-tan, it fades faster and patchier on nights with retinoids or acids, so it gets its own active-free night.",
     alternatives: [{ name: "St. Tropez Purity Vitamins Bronzing Water Serum", relation: "as-good", price: "You own it", where: "Your shelf", note: "Same job, same mix-into-moisturizer use. The two take turns on self-tan nights; neither is clearly better for your skin." }] },
   { id: 40, match: ["trader joe", "vitamin c"], tag: "best",
+    inci: {"status": "full", "source": "full list checked (Oct 2026)"},
+    actives: ["L-ascorbic acid 15%", "Vitamin E (tocopherol) 1%", "Ferulic acid 0.5%", "Panthenol and hyaluronic acid"],
     pros: ["15% L-ascorbic acid + 1% vitamin E + 0.5% ferulic acid — the same ratio as the most-studied vitamin C serum", "Fragrance-free, with panthenol and hyaluronic acid", "Small 30 ml bottle, used up before it oxidizes"],
     cons: ["L-ascorbic acid still oxidizes once opened — keep it closed, cool and out of light"],
     general: "A 15% L-ascorbic acid serum with vitamin E and ferulic acid in the classic 15/1/0.5 ratio, the combination with the strongest evidence for brightening and fading post-acne marks.",
     alternatives: [{"name": "SkinCeuticals C E Ferulic", "relation": "no-better-option", "compare": {"this": ["Same 15/1/0.5 actives", "A fraction of the price"], "other": ["The original formula, with years of published data"]}, "note": "Same actives in the same ratio; at well over 2x the price the original adds a brand, not a better formula."}] },
   { id: 36, match: ["anua", "hyaluronic"], tag: "good",
+    inci: {"status": "full", "source": "full list checked (Sep 2026)"},
+    actives: ["Sodium cocoyl alaninate and glycinate, coco-betaine — mild amino-acid surfactants", "Squalane, ceramide NP, ectoin — barrier support", "Eight hyaluronic acids — parts per billion"],
     pros: ["Fragrance- and essential-oil-free with mild amino-acid surfactants (cocoyl alaninate, cocoyl glycinate, coco-betaine) — no sulfates", "Squalane, ceramide NP and ectoin add barrier support during the wash, which suits combination skin that also carries retinoid and acid load", "The better evening wash on retinoid and acid nights: it puts no fragrance allergens or exfoliating acids on skin that is about to get a treatment, which the Caudalie gel's six essential oils do"],
     cons: ["A gentle hydrating wash does nothing for blackheads or enlarged pores, which are your main concerns", "The eight hyaluronic acids are dosed at parts-per-billion and rinsed off within a minute — a label claim, not a functional hydration boost"],
     general: "A low-foam, fragrance-free gel cleanser built on mild amino-acid surfactants, with squalane, ceramide NP, ectoin and eight forms of hyaluronic acid. It cleans without stripping and is meant for daily use; it is a comfort cleanser, not a treatment one.",
@@ -871,51 +917,69 @@ const RANK_DATA = [
   // Must stay ahead of the generic ["anua"] entry (id 25, the heartleaf
   // toner): getProductRank takes the first entry whose keywords all match.
   { id: 25, match: ["anua"], tag: "best",
-    pros: ["Gentle, soothing, anti-inflammatory botanical (heartleaf)", "A calming buffer for an actives-heavy routine — useful on the nights after acids or a retinoid"],
-    cons: [],
-    general: "Heartleaf (houttuynia cordata) is a soothing, anti-inflammatory botanical extract — good for calming redness and irritation, especially useful as a buffer on nights with strong actives.",
+    inci: {"status": "full", "source": "Anua's list, 21 ingredients"},
+    actives: ["Houttuynia cordata (heartleaf) extract, 77% — soothing, anti-inflammatory", "Glycerin, betaine, panthenol — hydration", "Purslane, chamomile, burdock and centella extracts — soothing"],
+    pros: ["77% heartleaf extract with panthenol and betaine — soothing hydration", "Fragrance-, alcohol- and essential-oil-free, at a pH of about 5.5", "Nothing in it that clashes with acids or retinoids"],
+    cons: ["Heartleaf's anti-inflammatory evidence is mostly lab and small studies — the sure benefit is calm hydration"],
+    general: "A watery toner that is 77% heartleaf (houttuynia cordata) extract, with glycerin, betaine, panthenol and other soothing plant extracts. A calming, hydrating buffer for skin that also gets acids and retinoids.",
     alternatives: [{ name: "Klairs Supple Preparation Toner", relation: "as-good", note: "The other commonly-cited benchmark for this soothing-toner role — comparable." }] },
   { id: 26, match: ["cosrx", "aha/bha"], tag: "bad",
-    pros: ["A legitimate multi-acid exfoliating toner in isolation"],
-    cons: ["Low-strength acids — less effect per use than a direct salicylic acid treatment", "Adds no new capability, only more cumulative acid exposure"],
-    general: "Another multi-acid exfoliating toner, functionally similar to Some By Mi's AHA.BHA.PHA Toner.",
+    inci: {"status": "full", "source": "COSRX's published list, 11 ingredients"},
+    actives: ["Willow bark water and apple fruit water — the base", "Glycolic acid and betaine salicylate — listed after the sodium lactate buffer, so low doses", "Allantoin, panthenol — soothing"],
+    pros: ["Short, fragrance-free list: willow bark and apple waters, two acids, allantoin and panthenol"],
+    cons: ["Glycolic acid and betaine salicylate come after the buffer (sodium lactate) — low doses, mild effect per use", "Betaine salicylate is roughly half as strong as salicylic acid"],
+    general: "A spray toner of willow bark and apple waters with low doses of glycolic acid and betaine salicylate, buffered with sodium lactate, plus allantoin and panthenol. A mild exfoliating toner.",
     alternatives: [{"name": "Paula's Choice Skin Perfecting 2% BHA Liquid", "relation": "better", "price": "You own it", "where": "Your shelf", "compare": {"this": ["Two acids (AHA plus a salicylate) in one step"], "other": ["2% salicylic acid itself rather than a weaker salicylate derivative", "One clear, fragrance-free active for blackheads and pores"]}, "note": "This toner's acids are low-strength and spread across two types; for pores and blackheads a direct salicylic acid treatment is more effective per use."}] },
   { id: 27, match: ["ginseng"], tag: "good",
-    pros: ["Gentle hydrating essence-toner", "Antioxidant/anti-aging marketing claims layered onto a basic hydrating base"],
-    cons: ["Ginseng's antioxidant and anti-aging claims have thin evidence — in practice this is a hydrator"],
-    general: "A ginseng-based hydrating essence-toner, marketed on antioxidant and anti-aging claims layered onto a basic hydrating base.",
-    alternatives: [{"name": "COSRX Snail 96 Mucin Power Essence", "relation": "better", "price": "You own it", "where": "Your shelf", "compare": {"this": ["Ginseng adds antioxidant claims", "Watery and very light"], "other": ["Hydration plus soothing and repair (allantoin, wound-healing evidence)", "Simpler formula, fragrance-free"]}, "note": "Both are hydrating essences. Snail filtrate's soothing and repair evidence is stronger than ginseng's antioxidant claims, which matters on your active nights."}] },
+    inci: {"status": "full", "source": "Beauty of Joseon's list, 24 ingredients"},
+    actives: ["Ginseng root water, 80% — the base", "Niacinamide, 2% — oil and tone", "Adenosine, 0.04% — a registered anti-wrinkle ingredient in Korea, with modest evidence", "Glycerin, panthenol, allantoin, dipotassium glycyrrhizate — hydration and soothing"],
+    pros: ["2% niacinamide and 0.04% adenosine — actives with real evidence behind them", "Glycerin, panthenol, allantoin and glycyrrhizate — hydrating and soothing", "Fragrance-free, no essential oils, no alcohol"],
+    cons: ["Ginseng itself has thin evidence on skin — the measurable work is done by the niacinamide, adenosine and humectants", "Its 2% niacinamide stacks with a 10% niacinamide serum without adding much"],
+    general: "A watery essence-toner: 80% ginseng root water with 2% niacinamide, 0.04% adenosine, glycerin, panthenol and allantoin. Hydrating and soothing, with a modest niacinamide dose.",
+    alternatives: [{"name": "COSRX Snail 96 Mucin Power Essence", "relation": "as-good", "price": "You own it", "where": "Your shelf", "compare": {"this": ["2% niacinamide and adenosine on top of the hydration", "Watery and very light"], "other": ["96% snail filtrate — hydration plus some repair evidence", "No niacinamide — doesn't stack with a niacinamide serum"]}, "note": "Two fragrance-free hydrating essences with different extras: this one adds niacinamide and adenosine, the snail one adds repair-oriented filtrate. Neither is clearly better for your skin."}] },
   { id: 28, match: ["thermal spring water"], tag: "good",
     pros: ["Soothing, nice for calming or a midday refresh"],
     cons: ["Essentially no active ingredients beyond mineral content — not essential"],
     general: "A soothing thermal-water mist — mild, situational calming step with essentially no active ingredients beyond mineral content.",
     alternatives: [{ name: "La Roche-Posay Thermal Spring Water", relation: "no-better-option", note: "Performs identically — it's essentially just spring water, so there's no meaningful 'better' version to point to." }] },
   { id: 29, match: ["gel cleanser"], tag: "good",
-    pros: ["Fills the AM+PM cleanser gap you didn't have covered", "Effective gel-cleanser texture, standard second-cleanse/standalone-AM step"],
-    cons: ["Contains six separate essential oils (lavender, peppermint, rosemary, lemongrass, geranium, melissa) plus isolated allergens — meaningful given this runs twice daily, not just weekly like your oil cleanser"],
-    general: "A gentle foaming or gel cleanser is the standard second step of a double cleanse (after oil), or a standalone AM cleanse — removes water-based residue without over-stripping.",
+    inci: {"status": "active", "source": "Caudalie's key ingredients: natural salicylic acid, grape water, six essential oils"},
+    actives: ["Salicylic acid (natural, from wintergreen) — a small rinse-off dose", "Grape water — hydrating base", "Six essential oils: lavender, peppermint, rosemary, lemongrass, geranium, lemon balm"],
+    pros: ["Contains salicylic acid, so even a quick wash does a little for pores", "Cleans well without leaving residue"],
+    cons: ["Six essential oils (lavender, peppermint, rosemary, lemongrass, geranium, melissa) plus their isolated allergens — the main irritation risk in this cleanser"],
+    general: "A gel cleanser with natural salicylic acid (from wintergreen) and grape water, scented with six essential oils. Being rinse-off, it delivers only a small salicylic dose.",
     alternatives: [{"name": "CeraVe Foaming Facial Cleanser", "relation": "better", "price": "~$15 / 236 ml (yours ~$28 / 200 ml)", "where": "Israeli pharmacies, iHerb", "compare": {"this": ["Pleasant texture, cleans well"], "other": ["Fragrance-free, no essential oils", "Ceramides, niacinamide and hyaluronic acid — supports the barrier"]}, "note": "This gel contains six essential oils (lavender, peppermint, rosemary, lemongrass, geranium, melissa) in a step you'd use often. The CeraVe cleans just as well without any of them."}] },
   { id: 30, match: ["ordinary", "glycolic"], tag: "good",
+    inci: {"status": "active", "source": "The Ordinary: glycolic acid 7%, pH about 3.6"},
+    actives: ["Glycolic acid 7% — the smallest, fastest-penetrating AHA", "Tasmanian pepperberry, aloe and ginseng in the base — calming"],
     pros: ["Effective glycolic exfoliant for blackheads, pores, and texture", "Folded into your existing exfoliant rotation rather than adding extra weekly exposure"],
     cons: ["Glycolic is the smallest, fastest-penetrating AHA — the highest irritation potential of the acid family on combination or sensitive-leaning skin"],
     general: "Glycolic acid is the smallest AHA molecule, so it penetrates fastest and exfoliates most aggressively of the common AHAs — effective for texture and blackheads, but the highest irritation potential of the acid family on combination or sensitive-leaning skin.",
     alternatives: [{"name": "Some By Mi AHA.BHA.PHA 30 Days Miracle Toner", "relation": "as-good", "compare": {"this": ["Glycolic is the fastest, most effective AHA for texture", "Disclosed 7% strength"], "other": ["Gentler — includes PHA, the slowest, mildest acid", "Adds salicylic acid for pores"]}, "note": "Glycolic works faster on texture; the Some By Mi is gentler and covers pores too. If this one ever stings or reddens, the Some By Mi is the softer step down."}] },
   { id: 31, match: ["caudalie", "instant d"], tag: "best",
+    inci: {"status": "full", "source": "full list checked (Sep 2026)"},
+    actives: ["Clays — absorb oil from pores", "Caffeine — mild tightening", "Grape polyphenols — antioxidant"],
     pros: ["A purifying clay mask (clay + caffeine + grape) squarely targeting oiliness, blackheads, and enlarged pores", "No fragrance or essential oils (confirmed against the full ingredient list)", "Blended clays with caffeine — less tightening and redness than pure bentonite"],
     cons: [],
     general: "Clay draws out excess oil and impurities by absorption; caffeine adds a mild tightening/de-puffing effect; grape polyphenols contribute antioxidant support. A once-weekly purifying mask like this is a standard, low-irritation way to keep pores and oil under control between actives nights.",
     alternatives: [{ name: "Kiehl's Rare Earth Deep Pore Cleansing Masque", relation: "as-good", note: "The other commonly-cited benchmark clay mask — comparable, not better." }] },
   { id: 32, match: ["melaxin"], tag: "good",
-    pros: ["Legitimate K-beauty cosmeceutical brand, not a novelty knockoff", "Charcoal (35,000ppm) for sebum absorption fits your oiliness/blackheads/pores concerns"],
+    inci: {"status": "full", "source": "Dr.Melaxin's own full list"},
+    actives: ["Charcoal powder, 35,000 ppm, and clay — absorb sebum", "Tannins (pistachio, cocoa) — astringent", "Four peptides at 0.3 ppb each — a trace", "Fragrance and lavender extract"],
+    pros: ["Charcoal (35,000 ppm) and clay absorb sebum — fits oiliness, blackheads and pores", "Tannin complex (pistachio, cocoa) adds a mild astringent, pore-tightening feel"],
     cons: ["Contains added Fragrance and Lavender Flower Extract (confirmed via the brand's own full INCI, not a retailer listing) — the same EO-derived-content pattern already flagged in Caudalie's gel cleanser", "The '4 types of peptides' are dosed at 0.3ppb each — parts per billion, a trace/marketing-level amount with no realistic firming effect", "The fourth pore-purifying clay mask in your library — you only need one in weekly rotation"],
     general: "The charcoal-for-sebum and clay/tannin-for-pore-tightening mechanisms are what's actually doing the work here; the peptide claim is decorative at this concentration.",
     alternatives: [{"name": "Caudalie Masque Instant Détox", "relation": "better", "price": "You own it", "where": "Your shelf", "compare": {"this": ["Same oil-absorbing clay job"], "other": ["Fragrance- and essential-oil-free (confirmed)", "No lavender, which is a known skin sensitizer"]}, "note": "Same clay-mask job; the Caudalie does it without the added fragrance and lavender, and this one's peptides are at trace levels that do nothing."}] },
   { id: 33, match: ["yeouth", "glycolic acid 30"], tag: "good",
-    pros: ["A legitimate 30% glycolic peel with a clean, no-fragrance ingredient list", "Real efficacy at peel-strength concentration"],
+    inci: {"status": "active", "source": "Yeouth's label: glycolic acid 30%"},
+    actives: ["Glycolic acid 30% — peel strength", "Retinyl palmitate — a weak vitamin A ester", "Green tea extract"],
+    pros: ["A true 30% glycolic peel with a short, fragrance-free ingredient list", "Real efficacy at peel-strength concentration"],
     cons: ["Same peel-strength role as The Ordinary AHA 30% + BHA 2%, without the salicylic acid", "Quietly adds retinyl palmitate on top of the glycolic acid — a retinoid hidden inside an acid peel, stacking with your tretinoin", "30% is peel-strength — must not run at the weekly cadence your gentler exfoliants use; monthly-or-less only if used at all"],
     general: "At 30% concentration, glycolic acid is peel-strength, not a leave-on daily/weekly product — the brand's own directions specify a timed application (well under a minute for beginners) followed by neutralizing and rinsing, similar to a monthly in-office-style peel rather than a nightly exfoliant. Retinyl palmitate is the weakest, least-irritating ester form of vitamin A — much milder than retinol or tretinoin, included here more as a marketing add-on than a meaningful active at typical peel-formula concentrations.",
     alternatives: [{"name": "The Ordinary AHA 30% + BHA 2% Peeling Solution", "relation": "better", "price": "You own it", "where": "Your shelf", "compare": {"this": ["Gel texture — easier to apply evenly"], "other": ["Adds 2% salicylic acid, which works inside pores", "No retinyl palmitate hidden in an acid peel"]}, "note": "Same 30% AHA peel strength. The Ordinary adds salicylic acid for your pores; this one adds a retinoid instead, which stacks on top of your tretinoin without the app being able to account for it."}] },
   { id: 35, match: ["cetaphil", "sa cleanser"], tag: "best",
+    inci: {"status": "active", "source": "Cetaphil: salicylic acid, mandelic acid and gluconolactone"},
+    actives: ["Salicylic acid — BHA, works in pores", "Mandelic acid — a large, slow AHA", "Gluconolactone — a PHA, the mildest acid"],
     pros: ["Fragrance- and essential-oil-free, unlike both of your other cleansers", "A rinse-off acid step — short contact time, so meaningfully gentler than a leave-on acid at the same strength", "Salicylic acid is oil-soluble, which suits your blackheads and oiliness better than an AHA would", "Mandelic acid and PHA are the two largest, slowest-penetrating acids, so this is a mild multi-acid rather than an aggressive one"],
     // Judged on the formula. An earlier version of this entry listed the
     // app's own scheduling decisions (which session it runs in, that it
@@ -926,30 +990,54 @@ const RANK_DATA = [
     general: "An exfoliating cleanser combining salicylic acid (BHA), mandelic acid (a large, slow AHA) and PHA. Because it rinses off within a minute, the acid dose delivered is far lower than a leave-on toner or serum of similar strength — it's a maintenance step for texture and pores, not a replacement for your actual exfoliant nights.",
     alternatives: [{ name: "CeraVe SA Smoothing Cleanser", relation: "as-good", note: "The other commonly-cited salicylic cleanser at this tier — comparable formulation and price, no reason to switch between them." }] },
   { id: 34, match: ["paula", "skin perfecting"], tag: "best",
+    inci: {"status": "full", "source": "Paula's Choice published list, 8 ingredients"},
+    actives: ["Salicylic acid 2% — at an acidic pH where it works", "Green tea (camellia oleifera) extract — soothing"],
     pros: ["Genuinely fragrance-free 2% salicylic acid (BHA) — minimal 8-ingredient formula, no parabens/sulfates/silicones, widely regarded as the gold-standard BHA exfoliant", "Oil-soluble BHA penetrates into pores rather than just working on the surface — well matched to blackheads and enlarged pores"],
     cons: [],
     general: "Salicylic acid (BHA) is oil-soluble, so unlike a water-soluble AHA it can actually penetrate into the pore itself — effective for blackheads and oil control, and gentler on the surface than a glycolic acid at comparable strength.",
     alternatives: [{"name": "COSRX BHA Blackhead Power Liquid", "relation": "no-better-option", "compare": {"this": ["2% salicylic acid, disclosed, fragrance-free, minimal formula", "The reference product other BHAs get compared to"], "other": ["Betaine salicylate — a gentler, weaker BHA"]}, "note": "This is the benchmark salicylic exfoliant in its price range — nothing in the market is clearly better for blackheads and pores."}] },
   { id: 37, match: ["ordinary", "niacinamide"], tag: "best",
+    inci: {"status": "full", "source": "The Ordinary's published list"},
+    actives: ["Niacinamide 10% — oil, pores and redness", "Zinc PCA 1% — oil control"],
     pros: ["Same 10% niacinamide + zinc PCA formula that already stood as your benchmark alternative to the Yeouth serum — fragrance and essential-oil free, no parabens", "Zinc PCA adds mild oil control alongside the niacinamide, useful for combination/oily pore-prone skin", "A clean gel serum with no shimmer or cosmetic fillers — a direct swap into the exact niacinamide role Yeouth held"],
     cons: ["Its thickening-gum base (tamarindus, carrageenan, acacia, xanthan) can pill under some moisturizers or SPF — apply on fully dry skin and give it a minute before the next step"],
     general: "10% niacinamide with 1% zinc PCA in a fragrance-free gel base — one of the two most commonly cited OTC niacinamide benchmarks (the other being Yeouth's, which this replaces). Reduces oil, refines the look of pores, and calms redness.",
     alternatives: [] },
   { id: 42, match: ["light on serum"], tag: "good",
+    inci: {"status": "full", "source": "full list checked (Nov 2026)"},
+    actives: ["3-O-ethyl ascorbic acid — a stable vitamin C derivative", "Centella asiatica extract — soothing base"],
     pros: ["Its vitamin C is 3-O-ethyl ascorbic acid, a stable derivative — it doesn't oxidize in the tube the way L-ascorbic acid does, so heat and travel don't spoil it", "Centella extract base, fragrance-free; gentle enough to wear with niacinamide", "Light and non-sticky under sunscreen"],
     cons: ["A derivative has to be converted in the skin, and the evidence that it fades marks and limits sun damage is thinner than for L-ascorbic acid with vitamin E and ferulic acid", "Beauty of Joseon advises against layering it with AHA, BHA or PHA products"],
     general: "A brightening serum built on a stable vitamin C derivative (3-O-ethyl ascorbic acid) in centella extract. Gentler and longer-lasting in the tube than pure vitamin C, with less proof behind it.",
     alternatives: [{"name": "Trader Joe's Vitamin C Serum", "relation": "better", "price": "You own it", "where": "Your shelf, at home", "compare": {"this": ["Stable: no browning, fine in a hot bag", "No sting, fine with niacinamide"], "other": ["15% L-ascorbic acid + vitamin E + ferulic acid — the best-evidenced vitamin C combination for post-acne marks", "Proven to add protection against sun damage under sunscreen"]}, "note": "For results on marks and scarring the L-ascorbic acid serum is the stronger one. This one is the better traveller and the gentler of the two."}] },
   { id: 43, match: ["gf 15%"], tag: "good",
+    inci: {"status": "full", "source": "full list checked (Nov 2026)"},
+    actives: ["Plant-made growth-factor peptides (EGF, IGF and TGF types) — 15% solution", "pH 5.5–6.5, no fragrance, alcohol, oil or silicone"],
     pros: ["Three plant-made growth-factor peptides (EGF, IGF and TGF types) — the only product on your shelf aimed purely at firmness and fine lines", "Free of fragrance, alcohol, oil and silicone, at a skin-neutral pH of 5.5–6.5: very little irritation risk", "A small fraction of the price of other growth-factor serums"],
     cons: ["The evidence for growth factors applied to the skin is early — mostly small or maker-run studies, far behind tretinoin", "The Ordinary says not to combine it with direct acids, salicylic acid or direct vitamin C, which is most of an acne routine"],
     general: "A water-light serum with a 15% solution of plant-made growth-factor peptides, meant to signal repair in ageing skin. Low risk, with a modest and still uncertain benefit: a complement to a retinoid, not a substitute for one.",
     alternatives: [{"name": "SkinMedica TNS Advanced+ Serum", "relation": "no-better-option", "compare": {"this": ["Same idea: growth-factor signalling for firmness and lines", "A small fraction of the price"], "other": ["The growth-factor serum with the most published testing"]}, "note": "The better-studied serums of this kind cost many times more than 2x this one, and none has evidence close to tretinoin's."}] },
   { id: 38, match: ["trader joe", "dewy"], tag: "good",
+    inci: {"status": "full", "source": "full list checked (Oct 2026)"},
+    actives: ["Niacinamide — 3rd in the list", "Hyaluronic acid in several forms", "Titanium dioxide, mica, tin oxide — shimmer pigments"],
     pros: ["Niacinamide sits third on the ingredient list — a real, meaningful dose, not a trace amount", "Fragrance-free, and its several hyaluronic-acid forms add genuine surface hydration"],
     cons: ["Duplicates the niacinamide in The Ordinary serum, at a dose the label doesn't state", "Also overlaps the existing hydrating-essence step (Snail 96 / Marine Hyaluronics) on the hyaluronic-acid side", "Contains titanium dioxide, mica and tin oxide — cosmetic shimmer pigments for a 'dewy glow' finish, not treatment ingredients; it's formulated closer to a tinted glow serum than a plain niacinamide treatment"],
     general: "A niacinamide + multi-form hyaluronic-acid serum with added shimmer pigments (titanium dioxide, mica, tin oxide) for a dewy-glow finish.",
     alternatives: [{"name": "The Ordinary Niacinamide 10% + Zinc 1%", "relation": "better", "price": "You own it", "where": "Your shelf", "compare": {"this": ["Niacinamide plus hyaluronic acid in one step", "Gives a dewy, glowy finish"], "other": ["A disclosed 10% niacinamide plus zinc for oil", "No shimmer pigments — a treatment, not a finish"]}, "note": "For oil and pores the dose matters, and The Ordinary states its 10% and adds zinc. This serum's glow comes from titanium dioxide and mica, which are cosmetic."}] },
+  { id: 44, match: ["purito", "panthenol"], tag: "best",
+    inci: {"status": "full", "source": "Purito's published list, 22 ingredients"},
+    actives: ["Panthenol 10% — 2nd in the list; draws in water and helps barrier repair", "Squalane — light, non-greasy emollient", "Niacinamide (6th) — oil and redness", "Madecassoside, asiaticoside, asiatic and madecassic acid (centella) — soothing", "Dipotassium glycyrrhizate, sodium hyaluronate, bamboo extract"],
+    pros: ["10% panthenol, second in the list — one of the best-studied barrier-repair humectants", "Squalane, centella compounds and glycyrrhizate — soothing and barrier support without heavy butters", "Fragrance- and essential-oil-free"],
+    cons: ["Niacinamide 6th in the list — stacks with a separate niacinamide serum without adding much", "Hydrolyzed jojoba esters are flagged for fungal acne — only relevant if you ever get it"],
+    general: "A fragrance-free barrier cream built on 10% panthenol, with squalane, niacinamide, bamboo extract and the four centella compounds. A comfort-and-repair moisturizer for skin that also carries retinoid and acid load.",
+    alternatives: [{"name": "La Roche-Posay Cicaplast Baume B5+", "relation": "as-good", "compare": {"this": ["10% panthenol (vs 5%)", "Lighter gel-cream — suits combination skin"], "other": ["5% panthenol with madecassoside and shea butter", "Thicker — better on flaky patches"]}, "note": "The same panthenol-plus-centella idea. This one is lighter and higher in panthenol; the Cicaplast is richer. Neither is clearly better for your skin."}] },
+  { id: 45, match: ["panoxyl", "foaming"], tag: "good",
+    inci: {"status": "active", "source": "the Drug Facts label: benzoyl peroxide 10%"},
+    actives: ["Benzoyl peroxide 10% — kills acne bacteria; a short-contact dose in a wash"],
+    pros: ["Benzoyl peroxide kills acne bacteria without them becoming resistant", "As a wash it's on the skin for a minute or two — less irritating than a leave-on benzoyl peroxide"],
+    cons: ["10% is the top strength — 4% washes work about as well with less dryness", "Works on red, inflamed spots more than on blackheads", "Bleaches towels, pillowcases and hair"],
+    general: "A foaming wash with 10% benzoyl peroxide, an antibacterial for inflamed acne. Left on 1–2 minutes and rinsed, it gives a short-contact dose.",
+    alternatives: [{"name": "PanOxyl Acne Creamy Wash 4%", "relation": "better", "price": "~$10 / 170 g (yours ~$10–12 / 156 g)", "where": "iHerb, Amazon, US pharmacies", "compare": {"this": ["Highest over-the-counter strength", "Foaming — rinses clean"], "other": ["4% benzoyl peroxide — about as effective as 10% in studies, with less dryness and peeling", "Creamy, gentler base"]}, "note": "Benzoyl peroxide doesn't get more effective above about 4–5%, only more drying. Next to tretinoin and acids, the 4% gets the same result with less irritation."}] },
 
 ];
 const getProductRank = p => {
@@ -978,8 +1066,47 @@ const getProductRank = p => {
     tag: "good",
     reason: "Added after the last product review — not yet individually assessed.",
     general: "",
+    inci: { status: "none", ask: "Not reviewed yet. Send Claude a photo of the ingredient list on the back of the pack so it can be judged on what's actually in it." },
+    actives: [],
     alternatives: []
   };
+};
+// How well a review's ingredient list was checked (2026-11-26: reviews are
+// judged on what's in the product, not on what the maker says about it).
+// "full" — the whole ingredient list was read; "active" — the active
+// ingredient is declared (a prescription or drug label) and the rest of the
+// list doesn't change the verdict; anything else — not checked, so the
+// review leans on the maker's description and a photo of the back is needed.
+const inciStatusOf = rank => {
+  const s = rank && rank.inci && typeof rank.inci === "object" ? rank.inci.status : null;
+  return s === "full" || s === "active" ? s : "none";
+};
+const INCI_DEFAULT_ASK = "This review leans on what the maker says about the product. Send Claude a photo of the ingredient list on the back of the pack to check it.";
+// Key ingredients + whether the ingredient list was checked. Shared by the
+// step's "About this product" panel and the Products-tab detail sheet.
+const IngredientFacts = ({ rank, fontSize }) => {
+  const h = React.createElement;
+  const font = "'Inter',sans-serif";
+  const fs = fontSize || 12.5;
+  const actives = (Array.isArray(rank && rank.actives) ? rank.actives : []).filter(a => typeof a === "string" && a.trim());
+  const status = inciStatusOf(rank);
+  const inci = rank && rank.inci && typeof rank.inci === "object" ? rank.inci : {};
+  const label = (text, color) => h("div", { style: { fontSize: 10, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: color || T.muted, marginBottom: 3, fontFamily: font } }, text);
+  return h("div", { "data-testid": "ingredient-facts", "data-inci": status },
+    actives.length > 0 && h("div", { style: { marginBottom: 6 } },
+      label("Key ingredients", null),
+      actives.map((a, i) => h("div", { key: i, "data-testid": "active-ingredient", style: { display: "flex", gap: 6, fontSize: fs, lineHeight: 1.5, color: T.text, fontFamily: font, marginBottom: i === actives.length - 1 ? 0 : 2 } },
+        h("span", { style: { color: T.muted, flexShrink: 0, fontWeight: 700 } }, "·"), h("span", { style: { flex: 1, minWidth: 0 } }, a.trim())))),
+    status !== "none"
+      ? h("div", { "data-testid": "inci-checked", style: { fontSize: 11.5, lineHeight: 1.45, color: T.muted, fontFamily: font } },
+          h("span", { style: { color: T.green, fontWeight: 700 } }, "✓ "),
+          status === "full" ? "Full ingredient list checked" : "Active ingredient confirmed",
+          typeof inci.source === "string" && inci.source.trim() ? ` · ${inci.source.trim()}` : "")
+      : h("div", { "data-testid": "inci-missing", style: { display: "flex", gap: 8, alignItems: "flex-start", padding: "8px 10px", borderRadius: 10, background: T.orangeSoft, border: `1px solid ${T.orange}55`, fontFamily: font } },
+          h("span", { "aria-hidden": "true", style: { flexShrink: 0, fontSize: 14, lineHeight: "18px" } }, "📷"),
+          h("div", { style: { flex: 1, minWidth: 0 } },
+            h("div", { style: { fontSize: 12, fontWeight: 700, color: T.text, marginBottom: 2 } }, "Ingredient list not checked"),
+            h("div", { style: { fontSize: fs - 0.5, lineHeight: 1.45, color: T.text } }, typeof inci.ask === "string" && inci.ask.trim() ? inci.ask.trim() : INCI_DEFAULT_ASK))));
 };
 const RANK_STYLE = {
   best: { color: T.green, bg: T.greenSoft, label: "Best" },
@@ -5058,7 +5185,7 @@ const ProductUsagePanel = ({ profile, p }) => {
     row("Last used", u.lastApplied ? usagePhrase(u.lastApplied, todayDs) : "Never", u.lastApplied ? null : T.red),
     missed && row(missed.outcome === "skipped" ? "Skipped" : "Missed", usagePhrase(missed, todayDs), T.muted),
     row("Next", u.nextScheduled ? usagePhrase(u.nextScheduled, todayDs) : "Not scheduled"),
-    row("Last month", u.last30.scheduled ? `Used ${u.last30.applied} of ${u.last30.scheduled} times` : "Never came up"),
+    row("Last 30 days", u.last30.scheduled ? `Used ${u.last30.applied} of ${u.last30.scheduled} times` : "Never came up"),
     behind && h("div", { style: { marginTop: 6, fontSize: 12, fontWeight: 600, color: T.red, fontFamily: "'Inter',sans-serif" } }, u.lastApplied ? `${u.daysSinceApplied} days since you used this.` : "Comes up in your routine, but you've never marked it used."),
     // Product insight, right under the usage facts: what the product is, why
     // its step sits where it does, and — from the product review, which was
@@ -5105,6 +5232,7 @@ const ProductInsight = ({ p }) => {
   const blocks = [];
   const about = rank.general || rank.reason;
   if (about) blocks.push(block("about", [label("What it is", null), h("div", { style: body }, about)]));
+  blocks.push(block("ingredients", h(IngredientFacts, { rank })));
   if (stepInfo) blocks.push(block("step", [label(`Why it sits here \u2014 ${stepInfo.name}`, null), h("div", { style: body }, stepInfo.desc)]));
   if (pros.length) blocks.push(block("pros", [label("Why it works for you", T.green), list(pros, "+", T.green)]));
   if (cons.length) blocks.push(block("cons", [label("Watch for", T.red), list(cons, "!", T.red)]));
@@ -5289,42 +5417,102 @@ const stepTip = (done, next) => {
   else if (nt === "spf") lines.push(`Wait until the ${dt === "moisturizer" ? "moisturizer" : "last layer"} isn't tacky (1–2 minutes) so the sunscreen spreads evenly.`);
   else if (nt === "selftan") lines.push("Spread it evenly and blend into the hairline, brows and jawline so there's no line.");
   else if (own) lines.push(own);
+  // How long to wait, read from the wait lines only — the next product's
+  // own how-to (e.g. "5–10 minutes, then rinse") is about leaving IT on,
+  // which starts after this tip, so it doesn't count.
+  const waitSec = lines.reduce((m, l) => Math.max(m, parseWaitSeconds(l)), 0);
   // how to apply the next product itself (its own instructions)
   if (typeof next.howTo === "string" && next.howTo.trim()) lines.push(next.howTo.trim());
-  return lines.length ? { title: `Before ${nn}`, lines } : null;
+  if (!lines.length) return null;
+  return waitSec ? { title: `Before ${nn}`, lines, waitSec } : { title: `Before ${nn}`, lines };
+};
+// Israel, 2026-11-26: a tip that says to wait ("wait 1–2 minutes", "let it
+// absorb for a minute", "about 10 minutes after washing") gets a countdown
+// and closes when the wait is over. Seconds to wait, from one tip line: the
+// top of a range ("1–2 minutes" → 120), "a minute" → 60; 0 when the line
+// isn't about waiting or names no time. A time followed by "max" is a cap
+// on how long something stays on ("10 minutes max"), not a wait.
+const WAIT_CUE = /\b(wait|waiting|absorb|sink in|leave it on|until|tacky|dry)\b/i;
+const parseWaitSeconds = text => {
+  if (typeof text !== "string" || !WAIT_CUE.test(text)) return 0;
+  const t = text.replace(/[–—]/g, "-");
+  const re = /(\d+(?:\.\d+)?)(?:\s*(?:-|to)\s*(\d+(?:\.\d+)?))?\s*(minutes?|mins?|seconds?|secs?)\b(?!\s*max)/gi;
+  let best = 0, m;
+  while ((m = re.exec(t))) {
+    // "-5 minutes" is a negative number, not the end of a range; checked by
+    // hand because regex lookbehind breaks the whole page on older iPhones.
+    const pre = t.slice(Math.max(0, m.index - 12), m.index).replace(/\s+$/, "");
+    if (pre.endsWith("-") && !/\d\s*-$/.test(pre)) continue;
+    const n = parseFloat(m[2] || m[1]);
+    if (!(n > 0)) continue;
+    best = Math.max(best, /^s/i.test(m[3]) ? n : n * 60);
+  }
+  if (!best && /\b(a|one) minute\b/i.test(t)) best = 60;
+  if (!best && /\ba couple of minutes\b/i.test(t)) best = 120;
+  return Math.min(Math.round(best), 30 * 60);
+};
+const fmtCountdown = s => {
+  const n = Math.max(0, Math.round(Number(s) || 0));
+  return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}`;
 };
 // Bottom toast for a step tip: closes by itself after 5 seconds; a tap
-// keeps it open; ✕ closes it right away.
+// keeps it open; ✕ closes it right away. A tip that says how long to wait
+// (tip.waitSec) instead counts that time down and closes when it's over —
+// ✕ still closes it early. The countdown runs off the clock, not off timer
+// ticks, so it stays right if the phone locks or the app goes to the back.
 const StepTipToast = ({ tip, onClose }) => {
   const h = React.createElement;
+  const waitSec = Number.isFinite(tip.waitSec) && tip.waitSec > 0 ? Math.round(tip.waitSec) : 0;
   const [kept, setKept] = useState(false);
+  const [left, setLeft] = useState(waitSec);
+  const startRef = useRef(Date.now());
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
+    if (waitSec) {
+      let done = false;
+      const tick = () => {
+        if (done) return;
+        const rem = Math.max(0, Math.ceil(waitSec - (Date.now() - startRef.current) / 1000));
+        setLeft(rem);
+        if (rem <= 0) { done = true; closeRef.current(); }
+      };
+      const iv = setInterval(tick, 250);
+      document.addEventListener("visibilitychange", tick);
+      return () => { done = true; clearInterval(iv); document.removeEventListener("visibilitychange", tick); };
+    }
     if (kept) return;
-    const t = setTimeout(onClose, 5000);
+    const t = setTimeout(() => closeRef.current(), 5000);
     return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kept]);
+  }, [kept, waitSec]);
   const font = "'Inter',sans-serif";
   return h("div", {
     "data-testid": "step-tip",
     "data-kept": kept ? "1" : "0",
+    "data-wait": waitSec ? String(waitSec) : undefined,
     role: "status",
-    onClick: () => setKept(true),
-    style: { position: "fixed", left: 12, right: 12, bottom: "calc(64px + env(safe-area-inset-bottom))", zIndex: 1050, maxWidth: 420, margin: "0 auto", background: T.text, color: "#fff", borderRadius: 14, boxShadow: "0 8px 28px rgba(44,36,32,0.28)", overflow: "hidden", fontFamily: font, cursor: "pointer", animation: "sr-expand .18s ease" }
+    onClick: () => { if (!waitSec) setKept(true); },
+    style: { position: "fixed", left: 12, right: 12, bottom: "calc(64px + env(safe-area-inset-bottom))", zIndex: 1050, maxWidth: 420, margin: "0 auto", background: T.text, color: "#fff", borderRadius: 14, boxShadow: "0 8px 28px rgba(44,36,32,0.28)", overflow: "hidden", fontFamily: font, cursor: waitSec ? "default" : "pointer", animation: "sr-expand .18s ease" }
   },
     h("div", { style: { display: "flex", alignItems: "flex-start", gap: 10, padding: "12px 10px 12px 14px" } },
       h("span", { "aria-hidden": "true", style: { fontSize: 16, lineHeight: "20px" } }, "⏱"),
       h("div", { style: { flex: 1, minWidth: 0 } },
         h("div", { style: { fontSize: 13, fontWeight: 700, marginBottom: 2 } }, tip.title),
         tip.lines.map((l, i) => h("div", { key: i, "data-testid": "step-tip-line", style: { fontSize: 13, lineHeight: 1.45, opacity: 0.95, marginTop: i ? 4 : 0 } }, l)),
-        h("div", { style: { fontSize: 10.5, opacity: 0.6, marginTop: 6 } }, kept ? "Kept open — tap ✕ to close" : "Tap to keep open")),
+        waitSec
+          ? h("div", { style: { display: "flex", alignItems: "baseline", gap: 8, marginTop: 8 } },
+              h("span", { "data-testid": "step-tip-countdown", "aria-live": "off", style: { fontSize: 22, fontWeight: 700, fontVariantNumeric: "tabular-nums", letterSpacing: "0.02em", lineHeight: 1 } }, fmtCountdown(left)),
+              h("span", { style: { fontSize: 11, opacity: 0.7 } }, "left · closes by itself, ✕ to close now"))
+          : h("div", { style: { fontSize: 10.5, opacity: 0.6, marginTop: 6 } }, kept ? "Kept open — tap ✕ to close" : "Tap to keep open")),
       h("button", {
         "data-testid": "step-tip-close",
         "aria-label": "Close",
         onClick: e => { e.stopPropagation(); onClose(); },
         style: { flexShrink: 0, width: 28, height: 28, borderRadius: 100, border: "none", background: "rgba(255,255,255,0.14)", color: "#fff", fontSize: 13, cursor: "pointer", padding: 0 }
       }, "✕")),
-    !kept && h("div", { style: { height: 3, background: T.accent, transformOrigin: "left", animation: "sr-tipbar 5s linear forwards" } }));
+    waitSec
+      ? h("div", { "data-testid": "step-tip-bar", style: { height: 3, background: T.accent, transformOrigin: "left", transform: `scaleX(${Math.max(0, Math.min(1, left / waitSec))})`, transition: "transform 1s linear" } })
+      : !kept && h("div", { style: { height: 3, background: T.accent, transformOrigin: "left", animation: "sr-tipbar 5s linear forwards" } }));
 };
 // Shown before an added/swapped-in step goes in when it clashes with what
 // ran in the last day: why, in plain words, and the two choices.
@@ -7429,6 +7617,10 @@ const ProductDetailModal = ({ product, onClose }) => {
   }, /*#__PURE__*/React.createElement(Lbl, { style: { fontSize: 10, marginBottom: 4 } }, "In general"),
   /*#__PURE__*/React.createElement("div", { style: { fontSize: 13, color: T.text, lineHeight: 1.5 } }, rank.general));
 
+  const ingredientSection = /*#__PURE__*/React.createElement("div", {
+    style: { marginBottom: 14 }
+  }, /*#__PURE__*/React.createElement(IngredientFacts, { rank, fontSize: 13 }));
+
   // Explicit, separated good/bad — replaces a single blended "for you"
   // paragraph that mixed praise and caveats together in prose. Always show
   // what's good (every product has SOMETHING going for it, even a "bad"
@@ -7493,7 +7685,7 @@ const ProductDetailModal = ({ product, onClose }) => {
       overflowY: "auto",
       boxShadow: T.shadowMd
     }
-  }, header, badges, stepSection, generalSection, prosSection, consSection, altSection));
+  }, header, badges, stepSection, generalSection, ingredientSection, prosSection, consSection, altSection));
 };
 
 // ─── PRODUCTS TAB (no AI — manual scheduling instead of "Build Routine") ──────

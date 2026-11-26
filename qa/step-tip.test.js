@@ -31,4 +31,36 @@ t('a product\'s own note is used for types with no built-in tip',()=>assert.ok(/
 t('no next step or missing input → null, never throws',()=>{assert.strictEqual(tip(mo,null),null);assert.strictEqual(tip(null,mo),null);tip({id:1},{id:2});});
 t('his real week: every tip is short (≤ 3 lines, each under 240 chars)',()=>{const pl=plan(get,seedProfile(get),14);
   Object.values(pl).forEach(l=>{for(let i=0;i<l.length-1;i++){const r=tip(l[i],l[i+1]);if(r){assert.ok(r.lines.length<=3);r.lines.forEach(x=>assert.ok(x.length<240,x));}}});});
+console.log('wait countdown (2026-11-26)');
+const W=get('parseWaitSeconds');
+t('reads how long a tip says to wait',()=>{
+  [['Wait 1–2 minutes until your skin isn\'t wet',120],['Wait 1-2 minutes after the toner',120],['Let it absorb for 2–3 minutes before X.',180],
+   ['Give it about a minute to sink in before X.',60],['Let it absorb for a minute before X.',60],
+   ['Pat dry and wait until your skin is completely dry (about 10 minutes after washing)',600],
+   ['Wait until the moisturizer isn\'t tacky (1–2 minutes) so the sunscreen spreads evenly.',120],
+   ['Leave it on about 10 minutes, then wipe off what hasn\'t sunk in',600],['Wait 30 seconds',30],['Wait 1 to 2 minutes',120]
+  ].forEach(([s,n])=>assert.strictEqual(W(s),n,s));
+});
+t('no countdown for lines that aren\'t a wait, or name no time',()=>{
+  ['Rinse it off (10 minutes max) and pat dry — a little tingling is normal.','Make sure your skin is completely dry first.',
+   'Rinse the mask off with lukewarm water and pat dry.','A pea-sized amount for the whole face.','5–10 minutes, then rinse',
+   'Use enough: about two finger-lengths (¼ teaspoon) for face and neck.','SPF 50 sunscreen','Wash your hands now so your palms don\'t tan.'
+  ].forEach(s=>assert.strictEqual(W(s),0,s));
+});
+t('malformed input → 0, never throws; huge numbers are capped at 30 minutes',()=>{
+  [null,undefined,42,{},[],'','wait','wait 0 minutes','wait -5 minutes','wait NaN minutes'].forEach(x=>assert.strictEqual(W(x),0,String(x)));
+  assert.strictEqual(W('wait 9999 minutes'),1800);assert.strictEqual(W('wait '+'1'.repeat(5000)+' minutes'),1800);
+});
+t('a tip that says to wait carries the wait; others don\'t',()=>{
+  assert.strictEqual(tip(cl,ret).waitSec,600);assert.strictEqual(tip(cl,vc).waitSec,120);assert.strictEqual(tip(vc,mo).waitSec,60);
+  assert.strictEqual(tip(mo,spf).waitSec,120);assert.strictEqual(tip(bha,ton).waitSec,180);assert.strictEqual(tip(ret,mo).waitSec,60);
+  assert.strictEqual(tip(oil,cl).waitSec,undefined);assert.strictEqual(tip(clay,snail).waitSec,undefined);
+});
+t('the next product\'s own how-to never starts a countdown',()=>{
+  const r=tip(ton,P(9,'Clay mask','pm','weekly',{howTo:'Even layer on clean, dry skin. 5–10 minutes, then rinse.'}));assert.ok(r&&r.waitSec===undefined,JSON.stringify(r));
+});
+t('the countdown reads m:ss',()=>{const f=get('fmtCountdown');assert.strictEqual(f(120),'2:00');assert.strictEqual(f(61),'1:01');assert.strictEqual(f(9),'0:09');assert.strictEqual(f(0),'0:00');assert.strictEqual(f(-3),'0:00');assert.strictEqual(f('x'),'0:00');});
+t('his real two weeks: every wait is between 30 seconds and 10 minutes',()=>{const pl=plan(get,seedProfile(get),14);let n=0;
+  Object.values(pl).forEach(l=>{for(let i=0;i<l.length-1;i++){const r=tip(l[i],l[i+1]);if(r&&r.waitSec){n++;assert.ok(r.waitSec>=30&&r.waitSec<=600,`${l[i].genericName} → ${l[i+1].genericName}: ${r.waitSec}`);}}});
+  assert.ok(n>0,'some tips in his routine have a countdown');});
 console.log(`\n${pass} passed, ${fail} failed`);process.exit(fail?1:0);

@@ -78,4 +78,54 @@ t('the Red Bean pore mask review reflects its checked INCI (fragrance-free, kaol
   assert.ok(!(r.alternatives||[]).some(a=>a.relation==='better'));
   assert.strictEqual(get('getProductRank')({id:'x',genericName:'Clay/Pore Cleansing Mask',brandName:'Beauty of Joseon Red Bean Refreshing Pore Mask'}).id,24);
 });
+console.log('ingredient-based reviews (2026-11-26)');
+const libRanks=()=>{const prof=seedProfile(get);const seen=new Set();return prof.products.map(p=>[p,get('getProductRank')(p)]).filter(([p,r])=>r&&r.id&&!seen.has(r.id)&&seen.add(r.id));};
+const status=get('inciStatusOf');
+t('every product in his library says how well its ingredient list was checked',()=>{
+  const bad=[];libRanks().forEach(([p,r])=>{const st=r.inci&&r.inci.status;
+    if(!['full','active','none'].includes(st))bad.push(`#${r.id} ${p.genericName}: no status`);
+    else if(st!=='none'&&!(r.inci.source||'').trim())bad.push(`#${r.id}: checked but no source`);
+    else if(st==='none'&&!(r.inci.ask||'').trim())bad.push(`#${r.id}: unchecked but doesn't say what a photo would settle`);});
+  assert.deepStrictEqual(bad,[]);
+});
+t('every checked review names the key ingredients',()=>{
+  const bad=libRanks().filter(([p,r])=>status(r)!=='none'&&!((r.actives||[]).filter(a=>typeof a==='string'&&a.trim()).length)).map(([p,r])=>`#${r.id} ${p.genericName}`);
+  assert.deepStrictEqual(bad,[]);
+});
+t('no "good" point is a marketing claim or a brand\'s reputation',()=>{
+  const SELL=/marketing|marketed|\bclaims?\b|\bbrand\b|legitimate|knockoff/i;const hits=[];
+  R.forEach(r=>(r.pros||[]).forEach(x=>{if(SELL.test(x))hits.push(`#${r.id}: ${x.slice(0,80)}`)}));
+  assert.deepStrictEqual(hits,[]);
+});
+t('the products whose list still needs a photo are exactly the known five',()=>{
+  const prof=seedProfile(get);const need=new Set();prof.products.forEach(p=>{const r=get('getProductRank')(p);if(status(r)==='none')need.add(r.id)});
+  assert.deepStrictEqual([...need].sort((a,b)=>a-b),[10,11,16,21,39]);
+});
+t('reviews corrected by their ingredient lists',()=>{
+  const g=id=>JSON.stringify(R.find(x=>x.id===id));
+  assert.ok(/no hyaluronic acid/i.test(g(18)),'Marine Hyaluronics has no hyaluronic acid');
+  assert.ok(/2% niacinamide/i.test(g(27))&&/adenosine/i.test(g(27)),'Ginseng Essence Water: 2% niacinamide + adenosine');
+  assert.ok(!/marketing claims/i.test(g(27)),'Ginseng no longer sells claims as a pro');
+  assert.ok(/tea tree leaf oil/i.test(R.find(x=>x.id===6).cons.join(' ')),'Microfoliant: tea tree and grapefruit oils');
+  assert.ok(!/glycolic/i.test(R.find(x=>x.id===9).general)&&/peppermint/i.test(R.find(x=>x.id===9).cons.join(' ')),'Some By Mi: no glycolic acid, has peppermint oil');
+  assert.ok(/alcohol denat/i.test(R.find(x=>x.id===2).cons.join(' '))&&/fragrance/i.test(R.find(x=>x.id===2).cons.join(' ')),'LRP Retinol B3: alcohol and fragrance');
+  assert.ok(/salicylic/i.test(g(29))&&/essential oils/i.test(g(29)),'Caudalie gel cleanser: salicylic acid and essential oils');
+});
+t('the Purito cream and the PanOxyl wash get their own reviews',()=>{
+  const rank=(g,b)=>get('getProductRank')({id:'x',genericName:g,brandName:b});
+  const pu=rank('Panthenol Barrier Cream (moisturizer)','Purito Seoul Mighty Bamboo Panthenol Cream');assert.strictEqual(pu.id,44);assert.ok(/10% panthenol/i.test(pu.pros.join(' ')));
+  const px=rank('Acne Foaming Wash (10% benzoyl peroxide)','PanOxyl Acne Foaming Wash');assert.strictEqual(px.id,45);assert.ok(/benzoyl peroxide 10%/i.test(px.actives.join(' ')));
+});
+t('an unreviewed product asks for a photo of its ingredient list',()=>{
+  const r=get('getProductRank')({id:'z',genericName:'Mystery Serum',brandName:'Nobody'});
+  assert.strictEqual(status(r),'none');assert.ok(/photo/i.test(r.inci.ask));
+});
+t('the check status survives malformed data',()=>{
+  [null,undefined,{},{inci:null},{inci:'full'},{inci:{status:'FULL'}},{inci:{status:7}},{inci:[]}].forEach(x=>assert.strictEqual(status(x),'none',JSON.stringify(x)));
+  assert.strictEqual(status({inci:{status:'full'}}),'full');assert.strictEqual(status({inci:{status:'active'}}),'active');
+});
+t('ingredient lines are short enough to read on a phone',()=>{
+  const long=[];R.forEach(r=>(r.actives||[]).forEach(a=>{if(a.length>140)long.push(`#${r.id}: ${a.slice(0,60)}…`)}));
+  assert.deepStrictEqual(long,[]);
+});
 console.log(`\n${pass} passed, ${fail} failed`);process.exit(fail?1:0);

@@ -7,7 +7,11 @@ let fails=0;const ok=(c,m)=>{console.log(c?'  ok   ':'  FAIL ',m);if(!c)fails++}
 (async()=>{const server=await serve(8160);
 const b=await chromium.launch({executablePath:require('./chrome'),args:['--no-sandbox']});
 const ctx=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:2});
-await ctx.addInitScript(seed=>{if(!localStorage.getItem('skinritual_v4'))localStorage.setItem('skinritual_v4',JSON.stringify({v:4,profile:seed}));},profile({products:[P(1,'Gel Cleanser','both','daily')],migrations:MIG}));
+// Pinned to a morning: between noon and 6 pm both routine blocks start
+// collapsed, which hid the step toggles this test waits for.
+await ctx.addInitScript(seed=>{const R=Date;const off=new R(2026,10,11,8,30).getTime()-R.now();
+  class D extends R{constructor(...a){if(a.length===0)super(R.now()+off);else super(...a)}static now(){return R.now()+off}}window.Date=D;
+  if(!localStorage.getItem('skinritual_v4'))localStorage.setItem('skinritual_v4',JSON.stringify({v:4,profile:seed}));},profile({products:[P(1,'Gel Cleanser','both','daily')],migrations:MIG}));
 const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.goto('http://localhost:8160/');await page.waitForSelector('[data-testid=usage-toggle]');
 const badge=page.locator('[data-testid=ideas-badge]');
