@@ -127,7 +127,7 @@ const T = {
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2026-11-26.1";
+const APP_VERSION = "2026-11-26.2";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -3671,6 +3671,39 @@ const MIGRATIONS = [{
     next[i] = { ...procs[i], kit };
     return { ...profile, products, procedures: next };
   }
+}, {
+  id: "retinol_used_2026_11_25_v1",
+  // Israel, 2026-11-26 (evening): "I used retinol yesterday so change
+  // today's routine pm". Nothing was ticked on Nov 25, and the plan had the
+  // cream-mask night there — he used the La Roche-Posay Retinol B3 instead.
+  // Recorded the way the app records a step he adds and ticks himself: a
+  // pin on that evening plus a done log. The scheduler then treats it as
+  // the retinoid night it was, and tonight's tretinoin moves to its next
+  // night instead of running two retinoid nights in a row (see
+  // RETINOID_ROLES in step 2d). A "Skip" he may have tapped on tonight's
+  // tretinoin before this ran is dropped — that step isn't on tonight's
+  // plan any more.
+  apply: profile => {
+    const ds = "2026-11-25", tonight = "2026-11-26";
+    if (todayStr() <= ds) return profile; // can't record an evening that hasn't happened
+    const products = profile.products || [];
+    const retinol = products.find(p => p && detectType(p) === "retinoid" && rotationRoleFor(p) === "retinol");
+    if (!retinol) return profile;
+    const logs = profile.logs || [];
+    const pins = profile.pins || [];
+    const isRetinoidId = id => products.some(p => p && p.id === id && detectType(p) === "retinoid");
+    const usedThatNight = logs.some(l => l && l.date === ds && l.session === "pm" && l.done && isRetinoidId(l.productId));
+    const pinned = pins.some(pin => pin && pin.date === ds && pin.session === "pm" && isRetinoidId(pin.productId));
+    const tret = products.find(p => p && detectType(p) === "retinoid" && rotationRoleFor(p) === "tretinoin");
+    const staleSkip = l => tret && l && l.date === tonight && l.session === "pm" && l.productId === tret.id && l.skipped && !l.done;
+    const hasStaleSkip = logs.some(staleSkip);
+    if (usedThatNight && pinned && !hasStaleSkip) return profile;
+    const stamp = Date.UTC(2026, 10, 25, 20, 0);
+    let nextLogs = logs.filter(l => !staleSkip(l));
+    if (!usedThatNight) nextLogs = [...nextLogs, { id: stamp, date: ds, session: "pm", productId: retinol.id, done: true }];
+    const nextPins = pinned ? pins : [...pins, { id: stamp + 0.5, date: ds, session: "pm", productId: retinol.id, bumps: [] }];
+    return { ...profile, logs: nextLogs, pins: nextPins };
+  }
 }];
 const applyMigrations = profile => {
   if (!profile) return profile;
@@ -4267,6 +4300,9 @@ const rotationRoleFor = p => {
   return ROTATION_CATEGORY_ROLES[type];
 };
 const poolWeightFor = p => RANK_WEIGHT[getProductRank(p).tag] || 1;
+// The rotation roles that are both a retinoid — never on two nights in a row,
+// whichever of the two ran first.
+const RETINOID_ROLES = ["tretinoin", "retinol"];
 // Weekly rotation plans. "standard" is the summer/default week; "winter"
 // (Israel, 2026-10-29: winter is coming — fewer, gentler peels, more
 // retinoid, more hydration) trades the second exfoliant night and the OTC
@@ -4887,7 +4923,12 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
         // this slot's turn: the rotation night moves to its next slot
         // instead of running the same kind of step two nights in a row
         // (or twice in one night).
-        if (pinnedRoleOn[slot.role] && daysBetween(pinnedRoleOn[slot.role], ds) <= 1) return;
+        // Retinoids count as one family here (Israel, 2026-11-26: he used the
+        // OTC retinol on a night the plan didn't have it, and the plan still
+        // had tretinoin the very next night): a hand-added retinol takes a
+        // tretinoin night's turn, and the other way round.
+        const pinnedOn = RETINOID_ROLES.includes(slot.role) ? RETINOID_ROLES.map(r => pinnedRoleOn[r]).filter(Boolean).sort().pop() : pinnedRoleOn[slot.role];
+        if (pinnedOn && daysBetween(pinnedOn, ds) <= 1) return;
         if (classifySingletonGroups(winner).some(g => placedGroups.has(g))) return;
         // Procedure recovery window: never place an active on a night
         // inside a microneedling block (see procedureBlocksActives).

@@ -146,4 +146,72 @@ t('null logs/pins, unknown products, other-session pins and bad bumps are ignore
   const sc=build(prods,[null],[null,{},{date:T,session:'pm',productId:999},{date:T,session:'am',productId:17,bumps:[1]},{date:T,session:'pm',productId:17,bumps:'x'}],'pm',3);
   assert.deepStrictEqual(sc[add(T,1)],base[add(T,1)]);assert.ok(ids(sc,T).includes(1));
 });
+console.log('retinoids are one family (2026-11-26)');
+{
+  const tret={...P(4,'Topical Retinoid Cream 0.05%','pm','three-weekly',{brandName:'Ret-Avit (Tretinoin 0.05% w/w)'}),rotationAnchor:T};
+  const ret={...P(2,'Retinol Serum','pm','weekly',{brandName:'La Roche-Posay Retinol B3 Serum'}),rotationAnchor:T};
+  const prods=[cl,mo,tret,ret,micro,sbm];
+  const retNights=sc=>{const o=[];for(let i=0;i<21;i++){const d=add(T,i);if(ids(sc,d).some(x=>x===2||x===4))o.push(d)}return o;};
+  const base=build(prods,[],[],'pm',21);
+  const tretNight=retNights(base).find(d=>ids(base,d).includes(4));
+  const before=add(tretNight,-1);
+  t('YOUR CASE: a retinol added the night before a tretinoin night moves the tretinoin on',()=>{
+    assert.ok(!ids(base,before).some(x=>x===2||x===4),'fixture: the night before is not a retinoid night');
+    const sc=build(prods,[{date:before,session:'pm',productId:2,done:true}],[{date:before,session:'pm',productId:2,bumps:[]}],'pm',21);
+    assert.ok(ids(sc,before).includes(2),'the added retinol is on its night');
+    assert.ok(!ids(sc,tretNight).some(x=>x===2||x===4),`a retinoid still runs the very next night (${ids(sc,tretNight)})`);
+    assert.ok(ids(sc,add(tretNight,7)).includes(4),'tretinoin did not come back on its next week\'s night');
+  });
+  t('…and a tretinoin added the night before a retinol night moves the retinol on',()=>{
+    const retNight=retNights(base).find(d=>ids(base,d).includes(2));assert.ok(retNight,'fixture: a retinol night');
+    const prev=add(retNight,-1);
+    if(ids(base,prev).some(x=>x===2||x===4))return; // fixture already has a retinoid there
+    const sc=build(prods,[],[{date:prev,session:'pm',productId:4,bumps:[]}],'pm',21);
+    assert.ok(!ids(sc,retNight).some(x=>x===2||x===4),`a retinoid still runs the very next night (${ids(sc,retNight)})`);
+  });
+  t('across three weeks of random retinoid adds, never two retinoid nights in a row after an add',()=>{
+    for(let k=0;k<14;k++){const d=add(T,k);if(ids(base,d).some(x=>x===2||x===4))continue;
+      [2,4].forEach(pid=>{const sc=build(prods,[],[{date:d,session:'pm',productId:pid,bumps:[]}],'pm',21);
+        assert.ok(!ids(sc,add(d,1)).some(x=>x===2||x===4),`adding ${pid} on ${d} leaves a retinoid on ${add(d,1)}`);
+        assert.ok(!ids(sc,add(d,-1)).some(x=>x===2||x===4)||ids(base,add(d,-1)).some(x=>x===2||x===4),'a night before the add changed');});}
+  });
+  t('a non-retinoid add the night before a tretinoin night leaves the tretinoin alone',()=>{
+    const sc=build(prods,[],[{date:before,session:'pm',productId:60,bumps:[]}],'pm',21);
+    assert.ok(ids(sc,tretNight).includes(4),'tretinoin moved for a non-retinoid add');
+  });
+}
+console.log('his Nov 25 retinol (migration retinol_used_2026_11_25_v1)');
+{
+  const g=load([2026,10,26]);const fs=require('fs');const path=require('path');
+  const M=g('MIGRATIONS').find(m=>m.id==='retinol_used_2026_11_25_v1');
+  const tretP={...P(4,'Topical Retinoid Cream 0.05%','pm','three-weekly',{brandName:'Ret-Avit (Tretinoin 0.05% w/w)'})};
+  const retP={...P(2,'Retinol Serum','pm','weekly',{brandName:'La Roche-Posay Retinol B3 Serum'})};
+  const prof=(extra={})=>({...g('EMPTY_PROFILE'),products:[cl,mo,tretP,retP],logs:[],pins:[],...extra});
+  t('records the retinol as a ticked, added step on Nov 25',()=>{
+    const r=M.apply(prof());
+    assert.deepStrictEqual(r.logs.map(l=>[l.date,l.session,l.productId,l.done]),[['2026-11-25','pm',2,true]]);
+    assert.deepStrictEqual(r.pins.map(p=>[p.date,p.session,p.productId]),[['2026-11-25','pm',2]]);
+  });
+  t('drops a Skip tapped on tonight\'s tretinoin, keeps everything else',()=>{
+    const keep={id:7,date:'2026-11-26',session:'pm',productId:1,done:true},skip={id:8,date:'2026-11-26',session:'pm',productId:4,skipped:true};
+    const r=M.apply(prof({logs:[keep,skip]}));
+    assert.ok(r.logs.includes(keep)&&!r.logs.includes(skip));
+  });
+  t('a second run changes nothing; already recorded → untouched',()=>{
+    const once=M.apply(prof());assert.strictEqual(M.apply(once),once);
+  });
+  t('no retinol in the library, or malformed data → profile unchanged, no throw',()=>{
+    const p0=prof({products:[cl,mo,tretP]});assert.strictEqual(M.apply(p0),p0);
+    [{...prof(),logs:null,pins:undefined},{...prof(),logs:[null,{}],pins:[null]},{...prof(),products:[null,retP]}].forEach(x=>{const r=M.apply(x);assert.ok(r&&Array.isArray(r.logs));});
+  });
+  t('his real data: tonight has no retinoid, and no two retinoid nights in a row for 30 days',()=>{
+    const rep=path.join('/home/claude/data2/report.txt');if(!fs.existsSync(rep))return;
+    const real=g('applyMigrations')(JSON.parse(fs.readFileSync(rep,'utf8')).profile);
+    const prods=real.products,byId=new Map(prods.map(p=>[p.id,p]));
+    const sc=g('buildSessionSchedule')(prods,real.logs,'pm',g('computeEpoch')(prods,'pm'),g('addDaysStr')('2026-11-26',30),g('SESSION_CAP'),real.pins,real.procedures);
+    const isRet=d=>(sc[d]||[]).some(e=>g('detectType')(byId.get(e.productId))==='retinoid');
+    assert.ok(!isRet('2026-11-26'),'tonight still has a retinoid');
+    for(let i=0;i<30;i++){const d=g('addDaysStr')('2026-11-25',i);assert.ok(!(isRet(d)&&isRet(g('addDaysStr')(d,1))),`retinoids on ${d} and the night after`);}
+  });
+}
 console.log(`\n${pass} passed, ${fail} failed`);process.exit(fail?1:0);
