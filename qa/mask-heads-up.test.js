@@ -7,7 +7,7 @@ const prof=seedProfile(get);const pl=plan(get,prof,63);const today=get('todayStr
 const by=re=>prof.products.find(p=>re.test(p.genericName+' '+(p.brandName||'')));
 const red=by(/Red Bean Refreshing Pore/),aztec=by(/Indian Healing Clay/),mel=by(/Dubai Peptide/),vino=by(/VinoHydra/),tret=by(/tretinoin/i),gel=by(/Gel Cleanser|Cleanser/);
 t('a clay mask on tonight\'s plan: heads-up with the mask and its time from its own instructions',()=>{const h=H([gel,red],[],today,today);assert.ok(h);assert.strictEqual(h.product.id,red.id);assert.strictEqual(h.minutes,'5–10 minutes');assert.strictEqual(h.early,true);});
-t('Aztec "10 minutes max" → 10 minutes; no minutes in the instructions → about 10 minutes',()=>{assert.strictEqual(H([aztec],[],today,today).minutes,'10 minutes');assert.strictEqual(H([mel],[],today,today).minutes,'about 10 minutes');assert.strictEqual(H([{...red,howTo:''}],[],today,today).minutes,'about 10 minutes');});
+t('Aztec "10 minutes max" → 10 minutes; Dr.Melaxin its 5 minutes; no minutes in the instructions → about 10 minutes',()=>{assert.strictEqual(H([aztec],[],today,today).minutes,'10 minutes');assert.strictEqual(H([mel],[],today,today).minutes,'5 minutes');assert.strictEqual(H([{...red,howTo:''}],[],today,today).minutes,'about 10 minutes');});
 t('no heads-up for the leave-on cream mask, or an evening without a clay mask',()=>{assert.strictEqual(H([gel,vino],[],today,today),null);assert.strictEqual(H([gel],[],today,today),null);assert.strictEqual(H([],[],today,today),null);});
 t('gone once the mask is done or skipped; a done different step doesn\'t hide it',()=>{
   assert.strictEqual(H([red],[{date:today,session:'pm',productId:red.id,done:true}],today,today),null);

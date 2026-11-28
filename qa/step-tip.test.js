@@ -63,4 +63,60 @@ t('the countdown reads m:ss',()=>{const f=get('fmtCountdown');assert.strictEqual
 t('his real two weeks: every wait is between 30 seconds and 10 minutes',()=>{const pl=plan(get,seedProfile(get),14);let n=0;
   Object.values(pl).forEach(l=>{for(let i=0;i<l.length-1;i++){const r=tip(l[i],l[i+1]);if(r&&r.waitSec){n++;assert.ok(r.waitSec>=30&&r.waitSec<=600,`${l[i].genericName} → ${l[i+1].genericName}: ${r.waitSec}`);}}});
   assert.ok(n>0,'some tips in his routine have a countdown');});
+console.log('clay mask timer (2026-11-28)');
+const NEWD="On clean, dry skin, a thin even layer — a bit more on the nose, forehead and chin, away from the eyes and lips. 10 minutes, don't let it dry and crack. Then rinse with lukewarm water, massaging gently, and pat dry.";
+const pan=P(43,'Panthenol Barrier Cream (moisturizer)','pm','daily',{brandName:'Purito Seoul Mighty Bamboo Panthenol Cream'});
+t('ticking the Détox mask on: leave it 10 minutes (counted down), then rinse — and a "rinse now" when it ends',()=>{
+  const r=tip({...clay,howTo:NEWD},pan);assert.ok(r,'a tip');assert.strictEqual(r.waitSec,600);
+  assert.ok(/^Leave it on 10 minutes, then rinse it off with lukewarm water and pat dry\.$/.test(r.lines[0]),r.lines[0]);
+  assert.ok(/rinse the mask off now/.test(r.endText),r.endText);});
+t('the mask time comes from its own how-to: "5–10 minutes" → 10, "10 minutes max" → 10, "15 min" → 15',()=>{
+  const S=get('maskLeaveSeconds');
+  assert.strictEqual(S({howTo:'Even layer on clean, dry skin. 5–10 minutes, then massage with warm water and rinse well.'}),600);
+  assert.strictEqual(S({howTo:'Thin layer, away from eyes and mouth. 10 minutes max, then rinse with warm water.'}),600);
+  assert.strictEqual(S({howTo:'Leave 15 min.'}),900);assert.strictEqual(S({howTo:'Leave 1 minute.'}),60);
+  [null,{},{howTo:''},{howTo:'Roll the capsules until the colour changes, then rinse.'},{howTo:'0 minutes'},{howTo:42}].forEach(x=>assert.strictEqual(S(x),0,JSON.stringify(x)));
+  assert.strictEqual(S({howTo:'999 minutes'}),1800);});
+t('a mask with no time in its how-to keeps the plain rinse line and no countdown',()=>{
+  const mel=P(33,'Dubai Peptide Clay Mask','pm','weekly',{brandName:'Dr.Melaxin',howTo:'Spread over dry skin. Roll the capsules until the colour changes, then rinse with warm water.'});
+  const r=tip(mel,pan);assert.ok(/Rinse the mask off/.test(r.lines[0]));assert.strictEqual(r.waitSec,undefined);assert.strictEqual(r.endText,undefined);});
+t('only wash-off masks get an end note — other timed tips close by themselves as before',()=>{
+  assert.strictEqual(tip(cl,ret).endText,undefined);assert.strictEqual(tip(bha,ton).endText,undefined);
+  const vino=P(10,'hydrating cream mask','pm','weekly',{brandName:'Caudalie VinoHydra Masque-Crème Hydratant',howTo:'A generous layer, 10 minutes, then wipe off.'});
+  assert.strictEqual(tip(vino,mo).endText,undefined);});
+t('the Détox how-to: old text replaced, his own words kept, an empty one filled, idempotent',()=>{
+  const M=get('MIGRATIONS').find(m=>m.id==='detox_mask_howto_v2');assert.ok(M);
+  const mk=h=>({products:[{...clay,howTo:h},{...pan}]});
+  const a=M.apply(mk('A light layer on clean skin. 5–10 minutes, then rinse off.'));assert.strictEqual(a.products[0].howTo,NEWD);assert.strictEqual(a.products[1].howTo,undefined);
+  assert.strictEqual(M.apply(a),a,'second run changes nothing');
+  const own=mk('My own way.');assert.strictEqual(M.apply(own),own);
+  assert.strictEqual(M.apply(mk('')).products[0].howTo,NEWD);
+  assert.strictEqual(get('maskLeaveSeconds')(a.products[0]),600);
+  assert.ok(NEWD.length<240&&/away from the eyes/.test(NEWD)&&/dry skin/.test(NEWD)&&/lukewarm/.test(NEWD));
+  assert.doesNotThrow(()=>M.apply({}));});
+console.log('the other gaps (2026-11-28)');
+const G=get('MIGRATIONS').find(m=>m.id==='how_to_gaps_2026_11_28_v1');
+const peel=P(22,'chemical exfoliant / peeling solution','pm','8-weekly',{brandName:'The Ordinary AHA 30% + BHA 2% Peeling Solution'});
+t('the AHA 30% peel: whole-face use, dry skin, eyes; and a 10-minute countdown with "rinse now"',()=>{
+  const out=G.apply({products:[{...peel,howTo:'Spot use: dab on the spot only, 10 minutes max, then rinse.'}]}).products[0];
+  assert.ok(/Spot use/.test(out.howTo)&&/whole face/.test(out.howTo)&&/dry skin/.test(out.howTo)&&/away from the eyes/.test(out.howTo)&&/10 minutes max/.test(out.howTo),out.howTo);
+  const r=tip(out,pan);assert.strictEqual(r.waitSec,600);assert.ok(/Leave it on 10 minutes at most/.test(r.lines[0])&&/rinse sooner if it burns/.test(r.lines[0]),r.lines[0]);assert.ok(/rinse it off now/.test(r.endText));
+  const bare=tip(peel,pan);assert.ok(/10 minutes max/.test(bare.lines[0]));assert.strictEqual(bare.waitSec,undefined);});
+t('Dr.Melaxin gets its 5 minutes (a timer); the Red Bean mask its eyes and lips and lukewarm water',()=>{
+  const mel=P(33,'Dubai Peptide Clay Mask','pm','weekly',{brandName:'Dr.Melaxin',howTo:"Spread over dry skin, away from eyes and mouth. Roll the capsules until they're crushed and the colour changes, then rinse with warm water."});
+  const red=P(24,'Clay/Pore Cleansing Mask','pm','weekly',{brandName:'Beauty of Joseon Red Bean Refreshing Pore Mask',howTo:'Even layer on clean, dry skin. 5–10 minutes, then massage with warm water and rinse well.'});
+  const [m2,r2]=G.apply({products:[mel,red]}).products;
+  assert.ok(/5 minutes/.test(m2.howTo)&&/lukewarm/.test(m2.howTo)&&/away from the eyes and lips/.test(m2.howTo),m2.howTo);
+  assert.strictEqual(tip(m2,pan).waitSec,300);assert.ok(/Leave it on 5 minutes/.test(tip(m2,pan).lines[0]));
+  assert.ok(/away from the eyes and lips/.test(r2.howTo)&&/lukewarm/.test(r2.howTo)&&/5–10 minutes/.test(r2.howTo),r2.howTo);assert.strictEqual(tip(r2,pan).waitSec,600);});
+t('the two evening gel cleansers get the wash line; the toner, essences and his own words do not change',()=>{
+  const anua=P('anua-hyaluronic-gel-cleanser-v1','8 Hyaluronic Acid Moisturizing Gentle Gel Cleanser','pm','daily',{brandName:'Anua'});
+  const cau=P(29,'Purifying Gel Cleanser','pm','twice-weekly',{brandName:'Caudalie Vinopure Purifying Gel Cleanser (Paris)'});
+  const ton2=P(25,'Hydrating/Soothing Toner','both','daily',{brandName:'Anua Heartleaf 77% Soothing Toner'});
+  const mine=P(30,'Glycolic Acid 7% Toning Solution','pm','weekly',{brandName:'The Ordinary',howTo:'My own way.'});
+  const out=G.apply({products:[anua,cau,ton2,snail,mine]}).products;
+  assert.ok(/30 seconds/.test(out[0].howTo)&&/30 seconds/.test(out[1].howTo));assert.ok(!out[2].howTo&&!out[3].howTo);assert.strictEqual(out[4].howTo,'My own way.');
+  const once=G.apply({products:[anua,cau]});assert.strictEqual(G.apply(once),once,'idempotent');assert.doesNotThrow(()=>G.apply({}));});
+t('every new how-to fits a tip line (under 240 characters)',()=>{const pr=[P(22,'peeling solution','pm','weekly',{brandName:'AHA 30%'}),P(33,'Dubai Peptide Clay Mask','pm','weekly'),P(24,'x','pm','weekly',{brandName:'Red Bean Refreshing Pore Mask'}),P(30,'Glycolic Acid 7% Toning Solution','pm','weekly'),P(29,'Vinopure Purifying Gel Cleanser','pm','weekly')];
+  G.apply({products:pr}).products.forEach(p=>assert.ok(p.howTo&&p.howTo.length<240,p.genericName+' '+(p.howTo||'').length));});
 console.log(`\n${pass} passed, ${fail} failed`);process.exit(fail?1:0);

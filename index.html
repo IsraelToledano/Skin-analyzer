@@ -127,7 +127,7 @@ const T = {
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2026-11-28.2";
+const APP_VERSION = "2026-11-28.3";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -3791,6 +3791,61 @@ const MIGRATIONS = [{
     if (hasPlan && !changed) return profile;
     return { ...profile, products: changed ? next : products, procedures: hasPlan ? procs : [...procs, { date: "2026-11-28", type: "rotation", plan: "winterPores" }] };
   }
+}, {
+  id: "detox_mask_howto_v2",
+  // Israel, 2026-11-28 (mid-mask): the Masque Instant Détox instructions were
+  // too thin. Caudalie's own: a thin layer on cleansed skin, away from the
+  // eyes, 5 or 10 minutes, rinse well with warm water. Written out in full
+  // (10 minutes — the step tip counts it down), only over our old text, so
+  // anything he wrote himself stays.
+  apply: profile => {
+    const OLD = "A light layer on clean skin. 5–10 minutes, then rinse off.";
+    const NEW = "On clean, dry skin, a thin even layer — a bit more on the nose, forehead and chin, away from the eyes and lips. 10 minutes, don't let it dry and crack. Then rinse with lukewarm water, massaging gently, and pat dry.";
+    let changed = false;
+    const products = (profile.products || []).map(p => {
+      if (!p || !/instant d[eé]tox/i.test([p.genericName, p.brandName].filter(Boolean).join(" "))) return p;
+      if (typeof p.howTo === "string" && p.howTo.trim() && p.howTo.trim() !== OLD) return p;
+      changed = true;
+      return { ...p, howTo: NEW };
+    });
+    return changed ? { ...profile, products } : profile;
+  }
+}, {
+  id: "how_to_gaps_2026_11_28_v1",
+  // Israel, 2026-11-28, after the Détox mask: "check whether you missed it in
+  // more products". The other gaps, from each maker's own directions:
+  //  - Red Bean pore mask and Dr.Melaxin clay: away from the eyes and lips,
+  //    lukewarm water; Dr.Melaxin gets its 5 minutes (so it gets a timer);
+  //  - the AHA 30% peel only spoke of spot use — the routine runs it on the
+  //    whole face every ~8 weeks; dry skin, away from the eyes, 10 minutes
+  //    max (counted down);
+  //  - Glycolic 7%: evening, dry skin, away from the eyes;
+  //  - the two evening gel cleansers had nothing — the same line as the
+  //    Cetaphil wash.
+  // Only over our own earlier text (or an empty one), never his words.
+  apply: profile => {
+    const GEL = "Massage onto damp skin for about 30 seconds, then rinse with lukewarm water.";
+    const RULES = [
+      [/red bean refreshing pore mask/, "Even layer on clean, dry skin. 5–10 minutes, then massage with warm water and rinse well.", "On clean, dry skin, an even layer, away from the eyes and lips. 5–10 minutes, then massage gently in small circles with lukewarm water and rinse well."],
+      [/dubai peptide clay/, "Spread over dry skin, away from eyes and mouth. Roll the capsules until they're crushed and the colour changes, then rinse with warm water.", "On clean, dry skin, away from the eyes and lips. Massage gently in small circles until the capsules burst and the colour changes. Leave it 5 minutes, then rinse well with lukewarm water."],
+      [/aha 30%.*peeling|peeling solution/, "Spot use: dab on the spot only, 10 minutes max, then rinse.", "Spot use: dab on the spot only. On its ~8-weekly night, a thin layer over the whole face instead. Either way on clean, completely dry skin, away from the eyes and lips; 10 minutes max, then rinse well with lukewarm water."],
+      [/glycolic acid 7%/, "Sweep over clean skin with a cotton pad. Don't rinse.", "In the evening, on clean, dry skin: sweep over the face with a cotton pad, away from the eyes and lips. Don't rinse."],
+      [/anua.*gel cleanser|gentle gel cleanser.*anua|hyaluronic acid moisturizing gentle gel cleanser/, "", GEL],
+      [/vinopure purifying gel cleanser|purifying gel cleanser.*vinopure/, "", GEL]
+    ];
+    const hay = p => [p.genericName, p.brandName].filter(Boolean).join(" ").toLowerCase();
+    let changed = false;
+    const products = (profile.products || []).map(p => {
+      if (!p) return p;
+      const rule = RULES.find(([re]) => re.test(hay(p)));
+      if (!rule) return p;
+      const cur = typeof p.howTo === "string" ? p.howTo.trim() : "";
+      if (cur && cur !== rule[1]) return p;
+      changed = true;
+      return { ...p, howTo: rule[2] };
+    });
+    return changed ? { ...profile, products } : profile;
+  }
 }];
 const applyMigrations = profile => {
   if (!profile) return profile;
@@ -5567,18 +5622,39 @@ const isHyaluronicLeaveOn = p => !!p && /hyaluron/i.test([p.genericName, p.brand
 // A leave-on acid exfoliant (a BHA liquid or serum, an AHA toner) — not a
 // wash, not a rinse-off peel or powder.
 const isLeaveOnAcid = p => !!p && !isRinseOffProduct(p) && classifyActiveGroups(p).includes("acid-exfoliant") && !isWashOffMask(p) && !/microfoliant|powder exfoliant|peeling solution|gel peel/.test([p.genericName, p.brandName].filter(Boolean).join(" ").toLowerCase());
+// Israel, 2026-11-28: ticking a wash-off (clay) mask on shows how long it
+// stays on and counts it down — the mask's own how-to says how long ("10
+// minutes", "5–10 minutes" → the top, "10 minutes max" → 10). 0 when it
+// names no time (the colour-change mask), so that one keeps the plain
+// rinse line.
+const maskLeaveSeconds = p => {
+  const t = p && typeof p.howTo === "string" ? p.howTo.replace(/[–—]/g, "-") : "";
+  const m = t.match(/(\d+)(?:\s*(?:-|to)\s*(\d+))?\s*(?:minutes?|mins?)\b/i);
+  const n = m ? parseInt(m[2] || m[1], 10) : 0;
+  return n > 0 ? Math.min(n, 30) * 60 : 0;
+};
+const fmtMaskTime = sec => sec % 60 ? `${Math.round(sec / 60)} minutes` : `${sec / 60} minute${sec === 60 ? "" : "s"}`;
 const stepTip = (done, next) => {
   if (!done || !next) return null;
   const dt = detectType(done), nt = detectType(next);
   const hay = p => [p.genericName, p.brandName].filter(Boolean).join(" ").toLowerCase();
   const nn = next.genericName;
   const lines = [];
+  let endText = "";
   // after the step just done
   if (dt === "cleanser_oil" && nt === "cleanser") lines.push("Rinse the oil off fully (it should have turned milky with water), then wash with the gel cleanser.");
-  else if (isWashOffMask(done)) lines.push("Rinse the mask off with lukewarm water and pat dry.");
+  else if (isWashOffMask(done)) {
+    const sec = maskLeaveSeconds(done);
+    if (sec) { lines.push(`Leave it on ${fmtMaskTime(sec)}, then rinse it off with lukewarm water and pat dry.`); endText = "Time's up — rinse the mask off now."; }
+    else lines.push("Rinse the mask off with lukewarm water and pat dry.");
+  }
   else if (/microfoliant|powder exfoliant/.test(hay(done))) lines.push("Rinse well and pat dry — don't rub.");
   else if (dt === "mask" && /vinohydra|cream mask|sleeping mask|masque-cr/.test(hay(done))) lines.push(`Leave it on about 10 minutes, then wipe off what hasn't sunk in — don't rinse. (Or keep it on overnight as a sleeping mask and go light on ${nn}.)`);
-  else if (/peeling solution|gel peel/.test(hay(done))) lines.push("Rinse it off (10 minutes max) and pat dry — a little tingling is normal.");
+  else if (/peeling solution|gel peel/.test(hay(done))) {
+    const sec = maskLeaveSeconds(done);
+    if (sec) { lines.push(`Leave it on ${fmtMaskTime(sec)} at most — rinse sooner if it burns — then rinse well with lukewarm water and pat dry.`); endText = "Time's up — rinse it off now."; }
+    else lines.push("Rinse it off (10 minutes max) and pat dry — a little tingling is normal.");
+  }
   else if (!isRinseOffProduct(done) && classifyActiveGroups(done).includes("acid-exfoliant")) lines.push(`It stays on — don't rinse it off. Let it absorb for 2–3 minutes before ${nn}.`);
   else if (dt === "vitc") lines.push(`Give it about a minute to sink in before ${nn}.`);
   else if (dt === "retinoid") lines.push(`Let it absorb for a minute before ${nn}.`);
@@ -5602,7 +5678,8 @@ const stepTip = (done, next) => {
   // how to apply the next product itself (its own instructions)
   if (typeof next.howTo === "string" && next.howTo.trim()) lines.push(next.howTo.trim());
   if (!lines.length) return null;
-  return waitSec ? { title: `Before ${nn}`, lines, waitSec } : { title: `Before ${nn}`, lines };
+  if (!waitSec) return { title: `Before ${nn}`, lines };
+  return endText ? { title: `Before ${nn}`, lines, waitSec, endText } : { title: `Before ${nn}`, lines, waitSec };
 };
 // Israel, 2026-11-26: a tip that says to wait ("wait 1–2 minutes", "let it
 // absorb for a minute", "about 10 minutes after washing") gets a countdown
@@ -5643,6 +5720,8 @@ const StepTipToast = ({ tip, onClose }) => {
   const waitSec = Number.isFinite(tip.waitSec) && tip.waitSec > 0 ? Math.round(tip.waitSec) : 0;
   const [kept, setKept] = useState(false);
   const [left, setLeft] = useState(waitSec);
+  const [ended, setEnded] = useState(false);
+  const endText = typeof tip.endText === "string" && tip.endText.trim() ? tip.endText.trim() : "";
   const startRef = useRef(Date.now());
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -5653,7 +5732,13 @@ const StepTipToast = ({ tip, onClose }) => {
         if (done) return;
         const rem = Math.max(0, Math.ceil(waitSec - (Date.now() - startRef.current) / 1000));
         setLeft(rem);
-        if (rem <= 0) { done = true; closeRef.current(); }
+        if (rem <= 0) {
+          done = true;
+          // a mask timer stays up when it ends ("rinse it off now") — closing
+          // by itself right then is when it would be missed
+          if (endText) { setEnded(true); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {} }
+          else closeRef.current();
+        }
       };
       const iv = setInterval(tick, 250);
       document.addEventListener("visibilitychange", tick);
@@ -5668,6 +5753,7 @@ const StepTipToast = ({ tip, onClose }) => {
     "data-testid": "step-tip",
     "data-kept": kept ? "1" : "0",
     "data-wait": waitSec ? String(waitSec) : undefined,
+    "data-ended": ended ? "1" : undefined,
     role: "status",
     onClick: () => { if (!waitSec) setKept(true); },
     style: { position: "fixed", left: 12, right: 12, bottom: "calc(64px + env(safe-area-inset-bottom))", zIndex: 1050, maxWidth: 420, margin: "0 auto", background: T.text, color: "#fff", borderRadius: 14, boxShadow: "0 8px 28px rgba(44,36,32,0.28)", overflow: "hidden", fontFamily: font, cursor: waitSec ? "default" : "pointer", animation: "sr-expand .18s ease" }
@@ -5677,10 +5763,12 @@ const StepTipToast = ({ tip, onClose }) => {
       h("div", { style: { flex: 1, minWidth: 0 } },
         h("div", { style: { fontSize: 13, fontWeight: 700, marginBottom: 2 } }, tip.title),
         tip.lines.map((l, i) => h("div", { key: i, "data-testid": "step-tip-line", style: { fontSize: 13, lineHeight: 1.45, opacity: 0.95, marginTop: i ? 4 : 0 } }, l)),
-        waitSec
+        ended
+          ? h("div", { "data-testid": "step-tip-ended", style: { fontSize: 15, fontWeight: 700, marginTop: 8, color: "#FFD9CF" } }, `⏰ ${endText}`)
+          : waitSec
           ? h("div", { style: { display: "flex", alignItems: "baseline", gap: 8, marginTop: 8 } },
               h("span", { "data-testid": "step-tip-countdown", "aria-live": "off", style: { fontSize: 22, fontWeight: 700, fontVariantNumeric: "tabular-nums", letterSpacing: "0.02em", lineHeight: 1 } }, fmtCountdown(left)),
-              h("span", { style: { fontSize: 11, opacity: 0.7 } }, "left · closes by itself, ✕ to close now"))
+              h("span", { style: { fontSize: 11, opacity: 0.7 } }, endText ? "left · ✕ to close" : "left · closes by itself, ✕ to close now"))
           : h("div", { style: { fontSize: 10.5, opacity: 0.6, marginTop: 6 } }, kept ? "Kept open — tap ✕ to close" : "Tap to keep open")),
       h("button", {
         "data-testid": "step-tip-close",
@@ -5688,9 +5776,9 @@ const StepTipToast = ({ tip, onClose }) => {
         onClick: e => { e.stopPropagation(); onClose(); },
         style: { flexShrink: 0, width: 28, height: 28, borderRadius: 100, border: "none", background: "rgba(255,255,255,0.14)", color: "#fff", fontSize: 13, cursor: "pointer", padding: 0 }
       }, "✕")),
-    waitSec
+    waitSec && !ended
       ? h("div", { "data-testid": "step-tip-bar", style: { height: 3, background: T.accent, transformOrigin: "left", transform: `scaleX(${Math.max(0, Math.min(1, left / waitSec))})`, transition: "transform 1s linear" } })
-      : !kept && h("div", { style: { height: 3, background: T.accent, transformOrigin: "left", animation: "sr-tipbar 5s linear forwards" } }));
+      : !kept && !waitSec && h("div", { style: { height: 3, background: T.accent, transformOrigin: "left", animation: "sr-tipbar 5s linear forwards" } }));
 };
 // Shown before an added/swapped-in step goes in when it clashes with what
 // ran in the last day: why, in plain words, and the two choices.

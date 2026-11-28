@@ -5,7 +5,7 @@ const get=load([2026,10,1]);const type=get('detectType');const prof=seedProfile(
 const M=()=>get('MIGRATIONS').find(m=>m.id==='how_to_notes_v1');
 const by=re=>prof.products.find(p=>re.test(p.genericName+' '+(p.brandName||'')));
 const need=[[/cleansing oil/,/dry hands.*milky/],[/Exfoliating SA Cleanser/,/30 seconds/],[/Microfoliant/,/½ teaspoon.*wet hands.*minute/],[/2% BHA/,/Don't rinse/],
-  [/Vinopure Blemish/,/Don't rinse/],[/Indian Healing Clay/,/water.*non-metal.*10 minutes max/],[/Red Bean Refreshing Pore/,/5–10 minutes/],[/Instant Détox/,/5–10 minutes/],
+  [/Vinopure Blemish/,/Don't rinse/],[/Indian Healing Clay/,/water.*non-metal.*10 minutes max/],[/Red Bean Refreshing Pore/,/5–10 minutes/],[/Instant Détox/,/dry skin.*away from the eyes.*10 minutes.*lukewarm/],
   [/Dubai Peptide/,/colour changes/],[/VinoHydra/,/No extra water.*still slightly damp.*retinoid night.*10 minutes.*without rinsing.*overnight/],[/Tretinoin/,/pea-sized/],[/Vitamin C Serum/,/few drops/],[/Niacinamide 10%/,/few drops/],
   [/Sunscreen/,/¼ teaspoon/],[/Tan-Luxe/,/2–4 drops/],[/AHA 30%/,/Spot use/],
   [/St\. Tropez/,/wash your hands.*4–8 hours/],[/Retinol B3/,/few drops.*evening/],[/Glycolic Acid 7%/,/cotton pad/],[/AHA\/BHA Clarifying/,/cotton pad.*eyes and mouth/],
