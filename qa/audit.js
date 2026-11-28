@@ -118,7 +118,9 @@ function audit(get,profile,planObj,days){
     const r=s.fallback&&!scheduled.some(p=>role(p)===s.role)?s.fallback:s.role;
     // a trip keeps only tretinoin's slots; a packed trip only what he packed
     if(tripOf(d)){if(kitDay(d)){if(!tripOf(d).kit.some(k=>{const p=profile.products.find(x=>x.id===k.productId);return p&&role(p)===r;}))return;}else if(r!=='tretinoin')return;}
-    slotsExp[r]=(slotsExp[r]||0)+1/7;});});
+    // a slot that runs every other week (everyWeeks: 2) counts half
+    const ew=Number.isInteger(s.everyWeeks)&&s.everyWeeks>1?s.everyWeeks:1;
+    slotsExp[r]=(slotsExp[r]||0)+1/(7*ew);});});
   Object.entries(slotsExp).forEach(([r,exp])=>{
     const members=scheduled.filter(p=>role(p)===r);if(!members.length)return;
     const total=members.reduce((n,p)=>n+((counts[p.id]||{}).pm||0),0);

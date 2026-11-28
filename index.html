@@ -127,7 +127,7 @@ const T = {
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2026-11-26.3";
+const APP_VERSION = "2026-11-28.1";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -4395,7 +4395,18 @@ const ROTATION_PLANS = {
   // (BHA) first; the other acids (AHAs, the peels, Microfoliant) share one
   // of those nights every two weeks (`othersEvery`), counted from the day
   // this plan starts.
-  winterFull: [{ role: "exfoliant", offsetDays: 0, prefer: "salicylic", othersEvery: 14 }, { role: "tretinoin", offsetDays: 1 }, { role: "exfoliant", offsetDays: 2, prefer: "salicylic", othersEvery: 14 }, { role: "retinol", offsetDays: 3, fallback: "tretinoin" }, { role: "mask", offsetDays: 4 }, { role: "tretinoin", offsetDays: 5 }]
+  winterFull: [{ role: "exfoliant", offsetDays: 0, prefer: "salicylic", othersEvery: 14 }, { role: "tretinoin", offsetDays: 1 }, { role: "exfoliant", offsetDays: 2, prefer: "salicylic", othersEvery: 14 }, { role: "retinol", offsetDays: 3, fallback: "tretinoin" }, { role: "mask", offsetDays: 4 }, { role: "tretinoin", offsetDays: 5 }],
+  // 2026-11-28 — ready, not switched on yet (it squeezes the self-tans,
+  // vitamin C and the clay masks; his call): a dated "rotation" entry with
+  // plan "winterBHA" turns it on. He still felt short of salicylic acid. With a retinoid in
+  // the routine, the usual advice for oily skin with blackheads and big
+  // pores is a 2% leave-on BHA on the nights the retinoid doesn't run — so
+  // every non-retinoid night but one gets it: three BHA nights between the
+  // three retinoid nights. The clay-mask night moves to the last night and
+  // runs every other week (`everyWeeks`); the other week that night rests.
+  //   day 0 BHA · 1 tretinoin · 2 BHA · 3 retinol · 4 BHA · 5 tretinoin ·
+  //   6 clay mask / rest (alternating weeks)
+  winterBHA: [{ role: "exfoliant", offsetDays: 0, prefer: "salicylic", othersEvery: 14 }, { role: "tretinoin", offsetDays: 1 }, { role: "exfoliant", offsetDays: 2, prefer: "salicylic", othersEvery: 14 }, { role: "retinol", offsetDays: 3, fallback: "tretinoin" }, { role: "exfoliant", offsetDays: 4, prefer: "salicylic", othersEvery: 14 }, { role: "tretinoin", offsetDays: 5 }, { role: "mask", offsetDays: 6, everyWeeks: 2 }]
 };
 const ROTATION_SLOTS = ROTATION_PLANS.winter;
 // The plan in force on `ds`: the latest "rotation" entry on or before it
@@ -4943,7 +4954,9 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
         if (capUsed() >= cap) return; // same deliberate allowance pattern as the cleanser/moisturizer guarantee above — a foundational slot can push slightly past cap, but not compound further once already there
         const slotDate = addDaysStr(anchor, slot.offsetDays);
         const offset = daysBetween(slotDate, ds);
-        if (offset < 0 || offset % 7 !== 0) return;
+        // `everyWeeks: 2` — a slot that runs every other week (winterBHA's mask night)
+        const period = 7 * (Number.isInteger(slot.everyWeeks) && slot.everyWeeks > 1 ? slot.everyWeeks : 1);
+        if (offset < 0 || offset % period !== 0) return;
         // Weighted fairness: divide each candidate's servedCount by its
         // RANK_WEIGHT (poolWeightFor) before comparing, so a higher-ranked
         // member needs proportionally more real serves before it stops
@@ -4982,8 +4995,13 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
           const since = lastOtherOn[slot.role] || rotationStartOn(procedures, ds);
           const othersDue = !since || daysBetween(since, ds) >= (slot.othersEvery || 14);
           const prefs = pickFrom.filter(c => isSalicylicLeaveOn(c.p)), others = pickFrom.filter(c => !isSalicylicLeaveOn(c.p));
+          // with three BHA nights a week, a night can come when neither BHA is
+          // past its own interval yet: the slot still goes to a BHA (the slot
+          // spacing is the plan), not to whichever other acid happens to be ready
+          const prefsAny = candidates.filter(c => isSalicylicLeaveOn(c.p));
           if (othersDue && others.length) pickFrom = others;
           else if (prefs.length) pickFrom = prefs;
+          else if (prefsAny.length) pickFrom = prefsAny;
         }
         const winner = pickFrom[0].p;
         if (conflictsWithToday(winner)) return;
@@ -7137,6 +7155,88 @@ const RoutineListView = ({ profile, onOpenDay }) => {
   })));
 };
 
+// ─── ACTIVES: HOW OFTEN EACH ONE RUNS ─────────────────────────────────────────
+// Israel, 2026-11-28: "how often do I use salicylic acid?" — days a week
+// each active runs: in the plan for the next 4 weeks, and in what he ticked
+// in the last 4. Washes count by their ingredients (the review's key
+// ingredients), since "Gentle Exfoliating SA Cleanser" never says salicylic.
+const reviewMentions = (p, re) => {
+  const r = getProductRank(p);
+  return re.test([...(Array.isArray(r && r.actives) ? r.actives : []), r && r.general || ""].join(" "));
+};
+const ACTIVE_FAMILIES = [
+  { key: "bha", label: "Salicylic acid — leave-on BHA", test: p => isSalicylicLeaveOn(p) },
+  { key: "bha-wash", label: "Salicylic acid — in a wash", test: p => isRinseOffProduct(p) && reviewMentions(p, /salicylic/i) },
+  { key: "retinoid", label: "Retinoids (tretinoin, retinol)", test: p => detectType(p) === "retinoid" },
+  { key: "aha", label: "Other acids (AHA, PHA, peels)", test: p => !isRinseOffProduct(p) && classifyActiveGroups(p).includes("acid-exfoliant") && !isSalicylicLeaveOn(p) },
+  { key: "azelaic", label: "Azelaic acid", test: p => classifyActiveGroups(p).includes("azelaic") },
+  { key: "vitc", label: "Vitamin C", test: p => classifyActiveGroups(p).includes("vitamin-c") },
+  { key: "niacinamide", label: "Niacinamide serum", test: p => classifyActiveGroups(p).includes("niacinamide") },
+  { key: "benzoyl", label: "Benzoyl peroxide", test: p => classifyActiveGroups(p).includes("benzoyl") },
+  { key: "clay", label: "Clay masks", test: p => conflictGroupsFor(p).includes("clay-mask") }
+];
+const activeUsageSummary = (profile, todayDs, days = 28) => {
+  if (!profile || !isDs(todayDs)) return [];
+  const prods = (Array.isArray(profile.products) ? profile.products : []).filter(p => p && p.id != null);
+  const byId = new Map(prods.map(p => [p.id, p]));
+  // a product he has since removed still counts for what he used
+  (Array.isArray(profile.removedProducts) ? profile.removedProducts : []).forEach(p => { if (p && p.id != null && !byId.has(p.id)) byId.set(p.id, p); });
+  const logs = Array.isArray(profile.logs) ? profile.logs.filter(Boolean) : [];
+  const fams = p => ACTIVE_FAMILIES.filter(f => { try { return f.test(p); } catch (e) { return false; } });
+  const end = addDaysStr(todayDs, days - 1), from = addDaysStr(todayDs, -days);
+  const planned = {}, used = {};
+  const mark = (bag, key, ds) => { (bag[key] = bag[key] || new Set()).add(ds); };
+  ["am", "pm"].forEach(sess => {
+    const sched = buildSessionSchedule(prods, logs, sess, computeEpoch(prods, sess), end, SESSION_CAP, profile.pins || [], profile.procedures || []) || {};
+    Object.keys(sched).forEach(ds => {
+      if (ds < todayDs || ds > end) return;
+      (sched[ds] || []).forEach(e => { const p = e && byId.get(e.productId); if (p) fams(p).forEach(f => mark(planned, f.key, ds)); });
+    });
+  });
+  logs.forEach(l => {
+    if (!l.done || !isDs(l.date) || l.date < from || l.date >= todayDs) return;
+    const p = byId.get(l.productId);
+    if (p) fams(p).forEach(f => mark(used, f.key, l.date));
+  });
+  const perWeek = set => Math.round((set ? set.size : 0) / days * 7 * 10) / 10;
+  return ACTIVE_FAMILIES.filter(f => planned[f.key] || used[f.key]).map(f => ({ key: f.key, label: f.label, planned: perWeek(planned[f.key]), used: perWeek(used[f.key]) }));
+};
+const ActivesCard = ({ profile }) => {
+  const h = React.createElement;
+  const todayDs = dateStr(appToday());
+  // Four weeks of both routines takes a moment on a phone, so it's worked
+  // out after the tab has drawn, not before.
+  const [rows, setRows] = useState(null);
+  useEffect(() => {
+    let live = true;
+    const t = setTimeout(() => {
+      let r = [];
+      try { r = activeUsageSummary(profile, todayDs); } catch (e) { r = []; }
+      if (live) setRows(r);
+    }, 30);
+    return () => { live = false; clearTimeout(t); };
+  }, [profile.products, profile.logs, profile.pins, profile.procedures, profile.removedProducts, todayDs]);
+  const [open, setOpen] = useState(true);
+  if (rows && !rows.length) return null;
+  const font = "'Inter',sans-serif";
+  const num = n => n > 0 ? (Number.isInteger(n) ? String(n) : n.toFixed(1)) : "—";
+  const head = { fontSize: 10, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: T.muted, textAlign: "right", fontFamily: font };
+  return h(Card, { style: { padding: 16 } },
+    h("div", { "data-testid": "actives-card" },
+      h("button", { onClick: () => setOpen(o => !o), "aria-expanded": open, style: { display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", background: "none", border: "none", padding: 0, cursor: "pointer", textAlign: "left", fontFamily: font } },
+        h("div", null,
+          h("div", { style: { fontWeight: 700, color: T.text, fontSize: 14 } }, "🧪 How often each active runs"),
+          h("div", { style: { fontSize: 12, color: T.muted, marginTop: 2 } }, "Days a week — planned for the next 4 weeks, and ticked in the last 4.")),
+        h("span", { style: { color: T.muted, fontSize: 12, marginLeft: 8 } }, open ? "▴" : "▾")),
+      open && !rows && h("div", { "data-testid": "actives-loading", style: { fontSize: 12, color: T.muted, marginTop: 12, fontFamily: font } }, "Working it out\u2026"),
+      open && rows && h("div", { style: { display: "grid", gridTemplateColumns: "1fr auto auto", columnGap: 14, rowGap: 7, alignItems: "baseline", marginTop: 12 } },
+        h("div", null), h("div", { style: head }, "Planned"), h("div", { style: head }, "Ticked"),
+        rows.map(r => [
+          h("div", { key: r.key + ":l", "data-testid": "active-row", "data-key": r.key, style: { fontSize: 13, color: T.text, fontFamily: font, minWidth: 0 } }, r.label),
+          h("div", { key: r.key + ":p", "data-testid": "active-planned", style: { fontSize: 13, fontWeight: 700, color: T.text, textAlign: "right", fontVariantNumeric: "tabular-nums", fontFamily: font } }, num(r.planned)),
+          h("div", { key: r.key + ":u", "data-testid": "active-used", style: { fontSize: 13, color: r.used > 0 ? T.text : T.muted, textAlign: "right", fontVariantNumeric: "tabular-nums", fontFamily: font } }, num(r.used))
+        ]))));
+};
 // ─── CALENDAR ──────────────────────────────────────────────────────────────────
 const CalendarTab = ({
   profile,
@@ -7177,12 +7277,18 @@ const CalendarTab = ({
   };
   return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     "data-testid": "calendar-controls",
+    // sticks under the tab bar, so List ⇄ Day is always one tap away
     style: {
       display: "flex",
       alignItems: "center",
       gap: 6,
-      marginBottom: 12,
-      flexWrap: "nowrap"
+      margin: "-8px -16px 12px",
+      padding: "8px 16px",
+      flexWrap: "nowrap",
+      position: "sticky",
+      top: "var(--sr-tabbar-h, 45px)",
+      zIndex: 40,
+      background: T.bg
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
@@ -7949,7 +8055,7 @@ const ProductsTab = ({
       flexDirection: "column",
       gap: 14
     }
-  }, /*#__PURE__*/React.createElement(Card, null, /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(ActivesCard, { profile }), /*#__PURE__*/React.createElement(Card, null, /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
       alignItems: "center",
@@ -8950,12 +9056,21 @@ function App() {
       cursor: "pointer"
     }
   }, "⟳ Update available (v", newerVersion, ") — tap to refresh"), /*#__PURE__*/React.createElement("div", {
+    // Frozen at the top (Israel, 2026-11-28: the calendar's list view runs
+    // back months, with no way out short of scrolling all the way up). Its
+    // height is published as --sr-tabbar-h so the calendar's own controls
+    // can stick right under it. Below the modals (z-index 100+).
+    "data-testid": "tab-bar",
+    ref: el => { if (el) { try { document.documentElement.style.setProperty("--sr-tabbar-h", `${el.offsetHeight}px`); } catch (e) {} } },
     style: {
       background: "#fff",
       borderBottom: `1px solid ${T.border}`,
       display: "flex",
       overflowX: "auto",
-      padding: "0 8px"
+      padding: "0 8px",
+      position: "sticky",
+      top: 0,
+      zIndex: 50
     }
   }, TABS.map((tab, i) => /*#__PURE__*/React.createElement("button", {
     key: tab,

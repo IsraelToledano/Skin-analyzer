@@ -5,7 +5,9 @@
 const assert=require('assert');const {load,seedProfile,plan}=require('./sim');
 let pass=0,fail=0;const t=(n,fn)=>{try{fn();pass++;console.log('  ok  ',n)}catch(e){fail++;console.log('  FAIL',n,'\n       ',e.message.split('\n')[0])}};
 const get=load([2026,10,10]);const type=get('detectType'),rr=get('rotationRoleFor'),add=get('addDaysStr'),ag=get('classifyActiveGroups');
-const prof=seedProfile(get);const pl=plan(get,prof,70);
+// The winterFull week (Nov 10) as decided — without the later three-BHA
+// week (winterBHA, from Nov 29), which salicylic.test.js covers.
+const prof=(p0=>({...p0,procedures:(p0.procedures||[]).filter(x=>x.plan!=='winterBHA')}))(seedProfile(get));const pl=plan(get,prof,70);
 const by=re=>prof.products.find(p=>re.test(p.genericName+' '+(p.brandName||'')));
 const PAN=by(/PanOxyl/),CREAM=by(/Bamboo Panthenol/),NIA=by(/Niacinamide 10%/),BHA=by(/2% BHA Liquid/),SPF=prof.products.find(p=>p.scheduled&&type(p)==='spf');
 const GIN=by(/Ginseng Essence/),SNAIL=by(/Snail/),MARINE=by(/Marine Hyaluronic/),RED=by(/Red Bean Water Gel/),VINO=by(/VinoHydra/);
