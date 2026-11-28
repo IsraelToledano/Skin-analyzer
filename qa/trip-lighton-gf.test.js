@@ -30,8 +30,8 @@ t('no id collision anywhere in the library',()=>{const all=prof.products.concat(
 
 console.log('a vitamin C derivative is not the strong vitamin C');
 t('the Light On carries no vitamin-c conflict group; the L-ascorbic acid serum still does',()=>{assert.deepStrictEqual(ag(LIGHT),[]);assert.deepStrictEqual(get('strongGroupsOf')(LIGHT),[]);assert.ok(ag(TJ).includes('vitamin-c'));assert.ok(get('strongGroupsOf')(TJ).includes('vitamin-c'));});
-t('so it may share a morning with niacinamide and the PanOxyl wash; the L-ascorbic acid serum may not',()=>{
-  assert.ok(!conf(LIGHT,NIA));assert.ok(!conf(LIGHT,PAN));assert.ok(conf(TJ,NIA));assert.ok(conf(TJ,PAN));assert.ok(!get('blockedOnRecoveryMorning')(LIGHT));assert.ok(get('blockedOnRecoveryMorning')(TJ));});
+t('so it may share a morning with niacinamide and the PanOxyl wash; the L-ascorbic acid serum not with the PanOxyl (with niacinamide it may since 2026-11-28)',()=>{
+  assert.ok(!conf(LIGHT,NIA));assert.ok(!conf(LIGHT,PAN));assert.ok(!conf(TJ,NIA));assert.ok(conf(TJ,PAN));assert.ok(!get('blockedOnRecoveryMorning')(LIGHT));assert.ok(get('blockedOnRecoveryMorning')(TJ));});
 t('two vitamin C serums still never share a session (one-per-session group)',()=>{assert.ok(sg(LIGHT).includes('vitamin-c'));assert.ok(sg(TJ).includes('vitamin-c'));});
 t('only a product that says so in its name: plain vitamin C, ascorbyl and unrelated names are unchanged; notes are never read',()=>{
   const P=(g,b,notes)=>({id:'x',genericName:g,brandName:b||'',notes:notes||''});

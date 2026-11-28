@@ -5,9 +5,9 @@
 const assert=require('assert');const {load,seedProfile,plan}=require('./sim');
 let pass=0,fail=0;const t=(n,fn)=>{try{fn();pass++;console.log('  ok  ',n)}catch(e){fail++;console.log('  FAIL',n,'\n       ',e.message.split('\n')[0])}};
 const get=load([2026,10,1]);const type=get('detectType'),rr=get('rotationRoleFor'),ag=get('classifyActiveGroups'),add=get('addDaysStr');
-// The winterFull week (Nov 10) as decided — without the later three-BHA
-// week (winterBHA, from Nov 29), which salicylic.test.js covers.
-const prof=(p0=>({...p0,procedures:(p0.procedures||[]).filter(x=>x.plan!=='winterBHA')}))(seedProfile(get));const pl=plan(get,prof,61);
+// The winterFull week (Nov 10) as decided — without the later pores
+// week (winterPores, from Nov 28), which pores.test.js covers.
+const prof=(p0=>({...p0,procedures:(p0.procedures||[]).filter(x=>x.plan!=='winterPores')}))(seedProfile(get));const pl=plan(get,prof,61);
 const by=re=>prof.products.find(p=>re.test(p.genericName+' '+(p.brandName||'')));
 const keys=s=>Object.keys(pl).filter(k=>k.endsWith(':'+s)).sort();
 const inTrip=d=>d>='2026-11-04'&&d<='2026-11-24';

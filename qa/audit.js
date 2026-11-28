@@ -44,7 +44,7 @@ function checkDay(get,key,list,add){
     if(has('retinoid')&&has('vitamin-c'))add('high',key,'retinoid and vitamin C in the same session');
     const others=list.filter(p=>type(p)!=='selftan');const oHas=g=>others.some(p=>get('conflictGroupsFor')(p).includes(g));
     if(types.includes('selftan')&&(oHas('retinoid')||oHas('acid-exfoliant')||oHas('vitamin-c')))add('high',key,'self-tan with an active');
-    if(leaveHas('vitamin-c')&&leaveHas('niacinamide'))add('med',key,'vitamin C and niacinamide together');
+    // vitamin C + niacinamide in one morning is allowed since 2026-11-28 (niacinamide runs daily)
     // R7 duplicates
     const dup=(t,label)=>{if(types.filter(x=>x===t).length>1)add('med',key,`two ${label}`)};
     dup('cleanser','water cleansers');dup('toner','toners');dup('essence','essences');dup('moisturizer','moisturizers');dup('retinoid','retinoids');dup('spf','sunscreens');dup('mask','masks');

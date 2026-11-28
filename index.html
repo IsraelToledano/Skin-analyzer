@@ -127,7 +127,7 @@ const T = {
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2026-11-28.1";
+const APP_VERSION = "2026-11-28.2";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -184,11 +184,14 @@ const FREQ_DAYS = {
 // never shares a session with a retinoid or an acid. Found by the 60-day
 // add-step simulation (qa/add-sweep.js): adding a clay mask kept the
 // retinoid on the same night.
+// Niacinamide and vitamin C used to be kept apart here (the old idea that
+// they cancel out); that doesn't hold up, and niacinamide works best daily,
+// so since 2026-11-28 they may share a morning.
 // Azelaic acid: not in one session with low-pH vitamin C (two acids, the
 // sting adds up), a retinoid or a clay mask. A rinse-off acid wash before it
 // is fine, so there's no pair with "acid-exfoliant" — the only leave-on
 // acids he has are evening ones anyway.
-const CATEGORY_CONFLICT_PAIRS = [["acid-exfoliant", "retinoid"], ["vitamin-c", "retinoid"], ["benzoyl", "retinoid"], ["benzoyl", "vitamin-c"], ["niacinamide", "vitamin-c"], ["clay-mask", "retinoid"], ["clay-mask", "acid-exfoliant"], ["azelaic", "vitamin-c"], ["azelaic", "retinoid"], ["azelaic", "clay-mask"]];
+const CATEGORY_CONFLICT_PAIRS = [["acid-exfoliant", "retinoid"], ["vitamin-c", "retinoid"], ["benzoyl", "retinoid"], ["benzoyl", "vitamin-c"], ["clay-mask", "retinoid"], ["clay-mask", "acid-exfoliant"], ["azelaic", "vitamin-c"], ["azelaic", "retinoid"], ["azelaic", "clay-mask"]];
 // Self-tan conflicts with anything that speeds cell turnover or otherwise
 // disrupts an even fake-tan finish — every active EXCEPT niacinamide
 // (gentle, doesn't accelerate turnover), preserving the exact coverage the
@@ -3757,6 +3760,37 @@ const MIGRATIONS = [{
       scheduled: true
     }] };
   }
+}, {
+  id: "pores_week_v1",
+  // Israel, 2026-11-28 — he chose the pore-focused routine: the winterPores
+  // week from today (Saturday → tonight is the clay mask), the BHA nights
+  // always a BHA, niacinamide every morning (the vitamin C pairing is no
+  // longer blocked). The acids that only ran on the BHA nights' "other"
+  // turns — AHAs, the peels, the Microfoliant, the AHA/BHA toners — are
+  // paused: kept in the library, `poresPaused`, scheduled off. The two
+  // BHAs say plainly that they stay on (only if the text is still ours).
+  apply: profile => {
+    if (todayStr() < "2026-11-28") return profile;
+    const procs = profile.procedures || [];
+    const hasPlan = procs.some(x => x && x.type === "rotation" && x.plan === "winterPores");
+    const products = profile.products || [];
+    let changed = false;
+    const OLD_BHA_HOWTO = "Sweep over the face with a cotton pad or press in with your palms. Don't rinse.";
+    const OLD_SERUM_HOWTO = "A few drops over clean, dry skin — focus on the T-zone and breakout areas. Don't rinse.";
+    const next = products.map(p => {
+      if (!p) return p;
+      if (isSalicylicLeaveOn(p)) {
+        const h = [p.genericName, p.brandName].filter(Boolean).join(" ").toLowerCase();
+        if (/2% bha|bha liquid/.test(h) && (!p.howTo || p.howTo === OLD_BHA_HOWTO)) { changed = true; return { ...p, howTo: "Leave-on: don't rinse it off. On dry skin, sweep a thin layer over the whole face with a cotton pad (or press it in with your palms) — nose, forehead and chin included. It stays on all night under your moisturizer." }; }
+        if (p.howTo === OLD_SERUM_HOWTO) { changed = true; return { ...p, howTo: "Leave-on: don't rinse it off. A few drops over clean, dry skin — the T-zone first. It stays on all night under your moisturizer." }; }
+        return p;
+      }
+      if (p.scheduled && rotationRoleFor(p) === "exfoliant") { changed = true; return { ...p, scheduled: false, poresPaused: true }; }
+      return p;
+    });
+    if (hasPlan && !changed) return profile;
+    return { ...profile, products: changed ? next : products, procedures: hasPlan ? procs : [...procs, { date: "2026-11-28", type: "rotation", plan: "winterPores" }] };
+  }
 }];
 const applyMigrations = profile => {
   if (!profile) return profile;
@@ -4353,6 +4387,11 @@ const rotationRoleFor = p => {
   return ROTATION_CATEGORY_ROLES[type];
 };
 const poolWeightFor = p => RANK_WEIGHT[getProductRank(p).tag] || 1;
+// Day of the week (0 = Sunday) of a "YYYY-MM-DD" date, as a local date.
+const weekdayOf = ds => {
+  const [y, m, d] = String(ds).split("-").map(Number);
+  return new Date(y, (m || 1) - 1, d || 1).getDay();
+};
 // The rotation roles that are both a retinoid — never on two nights in a row,
 // whichever of the two ran first.
 const RETINOID_ROLES = ["tretinoin", "retinol"];
@@ -4396,17 +4435,16 @@ const ROTATION_PLANS = {
   // of those nights every two weeks (`othersEvery`), counted from the day
   // this plan starts.
   winterFull: [{ role: "exfoliant", offsetDays: 0, prefer: "salicylic", othersEvery: 14 }, { role: "tretinoin", offsetDays: 1 }, { role: "exfoliant", offsetDays: 2, prefer: "salicylic", othersEvery: 14 }, { role: "retinol", offsetDays: 3, fallback: "tretinoin" }, { role: "mask", offsetDays: 4 }, { role: "tretinoin", offsetDays: 5 }],
-  // 2026-11-28 — ready, not switched on yet (it squeezes the self-tans,
-  // vitamin C and the clay masks; his call): a dated "rotation" entry with
-  // plan "winterBHA" turns it on. He still felt short of salicylic acid. With a retinoid in
-  // the routine, the usual advice for oily skin with blackheads and big
-  // pores is a 2% leave-on BHA on the nights the retinoid doesn't run — so
-  // every non-retinoid night but one gets it: three BHA nights between the
-  // three retinoid nights. The clay-mask night moves to the last night and
-  // runs every other week (`everyWeeks`); the other week that night rests.
-  //   day 0 BHA · 1 tretinoin · 2 BHA · 3 retinol · 4 BHA · 5 tretinoin ·
-  //   6 clay mask / rest (alternating weeks)
-  winterBHA: [{ role: "exfoliant", offsetDays: 0, prefer: "salicylic", othersEvery: 14 }, { role: "tretinoin", offsetDays: 1 }, { role: "exfoliant", offsetDays: 2, prefer: "salicylic", othersEvery: 14 }, { role: "retinol", offsetDays: 3, fallback: "tretinoin" }, { role: "exfoliant", offsetDays: 4, prefer: "salicylic", othersEvery: 14 }, { role: "tretinoin", offsetDays: 5 }, { role: "mask", offsetDays: 6, everyWeeks: 2 }]
+  // 2026-11-28 (his choice, after "what would the ideal 14 days look like
+  // for big pores and blackheads?"): the pore-focused week, pinned to
+  // weekdays (`weekday`, 0 = Sunday) so the clay mask is on Saturday, when
+  // he has time to leave it on. Three retinoid nights, two leave-on BHA
+  // nights that always stay BHA (`othersEvery: 0` — the AHAs, peels and
+  // the Microfoliant do little for pores, so they're paused), a clay mask,
+  // and Wednesday as the rest night.
+  //   Sun tretinoin · Mon BHA · Tue tretinoin · Wed rest ·
+  //   Thu retinol (tretinoin once it's finished) · Fri BHA · Sat clay mask
+  winterPores: [{ role: "tretinoin", weekday: 0 }, { role: "exfoliant", weekday: 1, prefer: "salicylic", othersEvery: 0 }, { role: "tretinoin", weekday: 2 }, { role: "retinol", weekday: 4, fallback: "tretinoin" }, { role: "exfoliant", weekday: 5, prefer: "salicylic", othersEvery: 0 }, { role: "mask", weekday: 6 }]
 };
 const ROTATION_SLOTS = ROTATION_PLANS.winter;
 // The plan in force on `ds`: the latest "rotation" entry on or before it
@@ -4808,10 +4846,13 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
     // Cap accounting ignores cap-exempt steps (lip care) wherever it's
     // consulted below, so a lip balm never costs a cleanser its slot.
     const capUsed = () => dayList.filter(e => countsTowardCap(byId.get(e.productId))).length;
-    ["cleanser", "moisturizer"].forEach(cat => {
+    // Mornings also guarantee the niacinamide serum (2026-11-28: for big
+    // pores and oil it works best every day) — ahead of the hydrating
+    // layers, which give up their place on a busy morning instead.
+    (session === "am" ? ["cleanser", "moisturizer", "niacinamide"] : ["cleanser", "moisturizer"]).forEach(cat => {
       if (kit) return; // a packed trip day is exactly the kit
       if (capUsed() >= cap) return;
-      if (placedGroups.has(`layer:${cat}`)) return;
+      if (placedGroups.has(`layer:${cat}`) || cat === "niacinamide" && placedGroups.has("niacinamide")) return;
       const isCat = p => detectType(p) === cat || cat === "cleanser" && detectType(p) === "cleanser_oil";
       const due = rotating.filter(p => isCat(p) && !placedIds.has(p.id) && !excludedToday.has(p.id)).map(p => {
         const iv = FREQ_DAYS[p.frequency] || 1;
@@ -4952,11 +4993,16 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
         // fallback when nothing of its own role is scheduled at all
         const slot = planSlot.fallback && !poolMembers.some(p => rotationRoleFor(p) === planSlot.role) ? { ...planSlot, role: planSlot.fallback } : planSlot;
         if (capUsed() >= cap) return; // same deliberate allowance pattern as the cleanser/moisturizer guarantee above — a foundational slot can push slightly past cap, but not compound further once already there
-        const slotDate = addDaysStr(anchor, slot.offsetDays);
-        const offset = daysBetween(slotDate, ds);
-        // `everyWeeks: 2` — a slot that runs every other week (winterBHA's mask night)
-        const period = 7 * (Number.isInteger(slot.everyWeeks) && slot.everyWeeks > 1 ? slot.everyWeeks : 1);
-        if (offset < 0 || offset % period !== 0) return;
+        if (Number.isInteger(slot.weekday) && slot.weekday >= 0 && slot.weekday <= 6) {
+          // a weekday slot (winterPores): runs on that day of the week
+          if (weekdayOf(ds) !== slot.weekday) return;
+        } else {
+          const slotDate = addDaysStr(anchor, slot.offsetDays);
+          const offset = daysBetween(slotDate, ds);
+          // `everyWeeks: 2` — a slot that runs every other week
+          const period = 7 * (Number.isInteger(slot.everyWeeks) && slot.everyWeeks > 1 ? slot.everyWeeks : 1);
+          if (offset < 0 || offset % period !== 0) return;
+        }
         // Weighted fairness: divide each candidate's servedCount by its
         // RANK_WEIGHT (poolWeightFor) before comparing, so a higher-ranked
         // member needs proportionally more real serves before it stops
@@ -4993,7 +5039,8 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
         // such night, or from the day the plan started.
         if (slot.prefer === "salicylic") {
           const since = lastOtherOn[slot.role] || rotationStartOn(procedures, ds);
-          const othersDue = !since || daysBetween(since, ds) >= (slot.othersEvery || 14);
+          // othersEvery: 0 — the slot is always a BHA (winterPores)
+          const othersDue = slot.othersEvery !== 0 && (!since || daysBetween(since, ds) >= (slot.othersEvery || 14));
           const prefs = pickFrom.filter(c => isSalicylicLeaveOn(c.p)), others = pickFrom.filter(c => !isSalicylicLeaveOn(c.p));
           // with three BHA nights a week, a night can come when neither BHA is
           // past its own interval yet: the slot still goes to a BHA (the slot
@@ -5517,6 +5564,9 @@ const useVisualViewportInsets = () => {
 // null when there's nothing worth saying. A product's own waitInstruction
 // (vitamin C, sunscreen, retinoids) wins over the generic before-tip.
 const isHyaluronicLeaveOn = p => !!p && /hyaluron/i.test([p.genericName, p.brandName].filter(Boolean).join(" ")) && !["cleanser", "cleanser_oil"].includes(detectType(p));
+// A leave-on acid exfoliant (a BHA liquid or serum, an AHA toner) — not a
+// wash, not a rinse-off peel or powder.
+const isLeaveOnAcid = p => !!p && !isRinseOffProduct(p) && classifyActiveGroups(p).includes("acid-exfoliant") && !isWashOffMask(p) && !/microfoliant|powder exfoliant|peeling solution|gel peel/.test([p.genericName, p.brandName].filter(Boolean).join(" ").toLowerCase());
 const stepTip = (done, next) => {
   if (!done || !next) return null;
   const dt = detectType(done), nt = detectType(next);
@@ -5529,7 +5579,7 @@ const stepTip = (done, next) => {
   else if (/microfoliant|powder exfoliant/.test(hay(done))) lines.push("Rinse well and pat dry — don't rub.");
   else if (dt === "mask" && /vinohydra|cream mask|sleeping mask|masque-cr/.test(hay(done))) lines.push(`Leave it on about 10 minutes, then wipe off what hasn't sunk in — don't rinse. (Or keep it on overnight as a sleeping mask and go light on ${nn}.)`);
   else if (/peeling solution|gel peel/.test(hay(done))) lines.push("Rinse it off (10 minutes max) and pat dry — a little tingling is normal.");
-  else if (!isRinseOffProduct(done) && classifyActiveGroups(done).includes("acid-exfoliant")) lines.push(`Let it absorb for 2–3 minutes before ${nn}.`);
+  else if (!isRinseOffProduct(done) && classifyActiveGroups(done).includes("acid-exfoliant")) lines.push(`It stays on — don't rinse it off. Let it absorb for 2–3 minutes before ${nn}.`);
   else if (dt === "vitc") lines.push(`Give it about a minute to sink in before ${nn}.`);
   else if (dt === "retinoid") lines.push(`Let it absorb for a minute before ${nn}.`);
   else if (dt === "selftan") lines.push("Wash your hands now so your palms don't tan.");
@@ -5543,6 +5593,7 @@ const stepTip = (done, next) => {
   else if (nt === "vitc") lines.push(wet ? "Wait 1–2 minutes until your skin isn't wet — strong vitamin C stings more on damp skin." : "Your skin should be dry before it goes on.");
   else if (nt === "spf") lines.push(`Wait until the ${dt === "moisturizer" ? "moisturizer" : "last layer"} isn't tacky (1–2 minutes) so the sunscreen spreads evenly.`);
   else if (nt === "selftan") lines.push("Spread it evenly and blend into the hairline, brows and jawline so there's no line.");
+  else if (isLeaveOnAcid(next)) lines.push(wet ? "Pat dry and wait 1–2 minutes until your skin is dry — on damp skin an acid stings more." : "Your skin should be dry before it goes on.");
   else if (own) lines.push(own);
   // How long to wait, read from the wait lines only — the next product's
   // own how-to (e.g. "5–10 minutes, then rinse") is about leaving IT on,

@@ -4,9 +4,9 @@
 const assert=require('assert');const {load,seedProfile,plan}=require('./sim');
 let pass=0,fail=0;const t=(n,fn)=>{try{fn();pass++;console.log('  ok  ',n)}catch(e){fail++;console.log('  FAIL',n,'\n       ',e.message.split('\n')[0])}};
 const get=load([2026,9,31]);const type=get('detectType'),rr=get('rotationRoleFor'),add=get('addDaysStr'),ag=get('classifyActiveGroups'),sg=get('classifySingletonGroups');
-// The week as decided on Oct 31 — without the later three-BHA week
-// (winterBHA, from Nov 29), which salicylic.test.js covers.
-const prof0=seedProfile(get);const prof={...prof0,procedures:(prof0.procedures||[]).filter(p=>p.plan!=='winterBHA')};const pl=plan(get,prof,56);const pm=Object.keys(pl).filter(k=>k.endsWith(':pm')).sort();
+// The week as decided on Oct 31 — without the later pores week
+// (winterPores, from Nov 28), which pores.test.js covers.
+const prof0=seedProfile(get);const prof={...prof0,procedures:(prof0.procedures||[]).filter(p=>p.plan!=='winterPores')};const pl=plan(get,prof,56);const pm=Object.keys(pl).filter(k=>k.endsWith(':pm')).sort();
 const M=()=>get('MIGRATIONS').find(m=>m.id==='winter_2026_v1');const by=re=>prof.products.find(p=>re.test(p.genericName+' '+(p.brandName||'')));
 const strong=l=>l.some(p=>!/cleanser/.test(type(p))&&ag(p).some(g=>g==='retinoid'||g==='acid-exfoliant'));
 console.log('library');
