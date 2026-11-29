@@ -127,7 +127,7 @@ const T = {
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2026-11-28.3";
+const APP_VERSION = "2026-11-29.1";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -5574,6 +5574,40 @@ const buildAlreadyInRoutine = (activeProducts, excludeProduct, filter) => {
   const q = (filter || "").trim().toLowerCase();
   return (activeProducts || []).filter(p => p.id !== excludeProduct?.id).filter(p => !q || `${p.genericName} ${p.brandName || ""}`.toLowerCase().includes(q));
 };
+// What the general score can't see in a swap: what is being replaced, and
+// when this product was last used (2026-11-29 — the SKIN1004 oil came up as
+// a "Great fit" for the Anua gel cleanser, the evening after he'd used it):
+//  - an oil cleanse is the first half of a double cleanse; swapped in for
+//    the only wash, the evening is left with no real wash. The other way
+//    round (a gel wash for the oil, with a gel wash already in the evening)
+//    is two washes back to back.
+//  - a clay mask again inside its own interval dries skin out (the strong
+//    actives already have their own "Not right now" section for this).
+// Returns a score change and a short line shown under the row.
+const swapFitAdjust = (p, { mode, excludeProduct, otherActiveProducts = [], profile, ds }) => {
+  const notes = [];
+  let delta = 0;
+  if (mode === "swap" && excludeProduct) {
+    const from = detectType(excludeProduct), to = detectType(p);
+    if (from === "cleanser" && to === "cleanser_oil") { delta -= 50; notes.push("An oil cleanse is a first step — on its own it doesn't replace the wash."); }
+    else if (from === "cleanser_oil" && to === "cleanser" && otherActiveProducts.some(q => detectType(q) === "cleanser")) { delta -= 50; notes.push("There's already a wash after this step — this would make it two washes in a row."); }
+  }
+  const iv = FREQ_DAYS[p.frequency];
+  if (iv > 1 && conflictGroupsFor(p).includes("clay-mask") && profile && ds) {
+    // any clay mask counts — Détox on Saturday makes the Red Bean on Sunday
+    // a second clay mask just the same
+    const byId = new Map([...(profile.products || []), ...(profile.removedProducts || [])].map(q => [q.id, q]));
+    const last = (profile.logs || []).filter(l => l && l.done && l.date < ds && byId.has(l.productId) && conflictGroupsFor(byId.get(l.productId)).includes("clay-mask")).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0).pop();
+    const n = last ? daysBetween(last.date, ds) : null;
+    if (n !== null && n < iv) {
+      delta -= 40;
+      const when = n === 1 ? "yesterday" : `${n} days ago`;
+      const what = last.productId === p.id ? `Used ${when}` : `You had a clay mask (${byId.get(last.productId).genericName}) ${when}`;
+      notes.push(`${what} — a clay mask is meant ${FREQ_WORD[p.frequency] || p.frequency}; another this soon dries skin out.`);
+    }
+  }
+  return { delta, note: notes.join(" ") };
+};
 const buildPickerSections = (candidates, excludeProduct) => {
   const category = excludeProduct ? productCategoryGroup(excludeProduct) : null;
   const same = category ? candidates.filter(c => productCategoryGroup(c.p) === category) : candidates;
@@ -5830,10 +5864,14 @@ const SwapPickerModal = ({
   const { height: vvHeight, offsetTop: vvOffsetTop } = useVisualViewportInsets();
   const activeIds = new Set(activeProducts.map(p => p.id));
   const otherActiveProducts = activeProducts.filter(p => p.id !== excludeProduct?.id);
-  const candidates = (profile.products || []).filter(p => p.id !== excludeProduct?.id && !activeIds.has(p.id)).filter(p => !filter || `${p.genericName} ${p.brandName || ""}`.toLowerCase().includes(filter.toLowerCase())).map(p => ({
-    p,
-    score: scoreCandidate(p, { session, ds, profile, otherActiveProducts })
-  })).sort((a, b) => b.score - a.score);
+  const candidates = (profile.products || []).filter(p => p.id !== excludeProduct?.id && !activeIds.has(p.id)).filter(p => !filter || `${p.genericName} ${p.brandName || ""}`.toLowerCase().includes(filter.toLowerCase())).map(p => {
+    const adj = swapFitAdjust(p, { mode, excludeProduct, otherActiveProducts, profile, ds });
+    // a reason against it always lands it under "Not a great fit" — a clay
+    // mask that matches every concern still shouldn't read "Great fit" with
+    // "you had one yesterday" under it
+    const sc = scoreCandidate(p, { session, ds, profile, otherActiveProducts }) + adj.delta;
+    return { p, score: adj.note ? Math.min(sc, 14) : sc, note: adj.note };
+  }).sort((a, b) => b.score - a.score);
   // Anything that would set off the irritation warning is never offered as a
   // fit: it moves to its own section at the bottom, with the reason
   // (2026-10-29 — swap offered exfoliants that then warned).
@@ -5852,7 +5890,7 @@ const SwapPickerModal = ({
   const otherOpen = showOther || filter.trim() !== "" || sameCount <= 1 && otherItems.length > 0;
   const alreadyIn = buildAlreadyInRoutine(activeProducts, excludeProduct, filter);
   const chip = (txt, color) => h("span", { style: { fontSize: 9, fontWeight: 700, background: `${color}18`, color, border: `1px solid ${color}44`, borderRadius: 100, padding: "1px 7px" } }, txt);
-  const renderRow = ({ p }, showCat, last) => {
+  const renderRow = ({ p, note }, showCat, last) => {
     const col = pcolor(p);
     const rank = getProductRank(p);
     return h("div", {
@@ -5864,7 +5902,8 @@ const SwapPickerModal = ({
       h("div", { style: { width: 8, height: 8, borderRadius: "50%", background: col.border, flexShrink: 0 } }),
       h("div", { style: { flex: 1, minWidth: 0 } },
         h("div", { style: { fontSize: 13, fontWeight: 600, color: T.text } }, p.genericName, p.brandName && h("span", { style: { color: T.muted, fontWeight: 400, fontSize: 12 } }, " · ", p.brandName)),
-        showCat && h("div", { style: { fontSize: 11, color: T.muted, marginTop: 1 } }, productCategoryGroup(p))),
+        showCat && h("div", { style: { fontSize: 11, color: T.muted, marginTop: 1 } }, productCategoryGroup(p)),
+        note && h("div", { "data-testid": "picker-note", style: { fontSize: 11, color: T.muted, marginTop: 2, lineHeight: 1.4 } }, note)),
       // Rank verdict stays: you can see you're swapping to a lower-ranked
       // product rather than that only surfacing later in the detail view.
       h("span", { style: { fontSize: 9, fontWeight: 700, background: RANK_STYLE[rank.tag].bg, color: RANK_STYLE[rank.tag].color, border: `1px solid ${RANK_STYLE[rank.tag].color}44`, borderRadius: 100, padding: "1px 7px", flexShrink: 0 } }, RANK_STYLE[rank.tag].label));
