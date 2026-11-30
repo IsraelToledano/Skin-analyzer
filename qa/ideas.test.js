@@ -5,7 +5,7 @@ let pass=0,fail=0;const t=(n,fn)=>{try{fn();pass++;console.log('  ok  ',n)}catch
 const get=load([2026,10,11]);const IDEAS=get('IDEAS'),G=get('IDEA_GROUPS'),sum=get('suggestionSummary'),dec=get('decideSuggestion');
 t('every card has a unique id, a known group, a title and a body',()=>{const ids=IDEAS.map(s=>s.id);assert.strictEqual(new Set(ids).size,ids.length);
   IDEAS.forEach(s=>{assert.ok(G.some(([g])=>g===s.group),s.id);assert.ok(s.title&&s.body&&s.body.length>30,s.id);});});
-t('all three groups have cards: UX, UI and the monthly check-up',()=>G.forEach(([g])=>assert.ok(IDEAS.filter(s=>s.group===g).length>=3,g)));
+t('every card sits in a known group (a group whose cards were all built is simply not shown)',()=>{const keys=G.map(([g])=>g);IDEAS.forEach(s=>assert.ok(keys.includes(s.group),s.id));assert.ok(IDEAS.length>=1);});
 t('summary: all open at first',()=>assert.deepStrictEqual(sum({}),{open:IDEAS.length,accepted:0,rejected:0}));
 t('accept / reject / undo',()=>{let p={};const a=IDEAS[0].id,b=IDEAS[1].id;
   p={...p,...dec(p,a,'accept')};p={...p,...dec(p,b,'reject')};assert.deepStrictEqual(sum(p),{open:IDEAS.length-2,accepted:1,rejected:1});

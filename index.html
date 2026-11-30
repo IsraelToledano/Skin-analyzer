@@ -120,14 +120,105 @@ const T = {
   shadowMd: "0 2px 6px rgba(44,36,32,0.07), 0 12px 32px rgba(44,36,32,0.10)",
   // A barely-there top highlight; on the warm background it gives surfaces
   // a subtle sheen without tinting them.
-  gloss: "linear-gradient(180deg,#FFFFFF 0%,#FDFBF9 100%)"
+  gloss: "linear-gradient(180deg,#FFFFFF 0%,#FDFBF9 100%)",
+  toastBg: "#2C2420"
 };
+// ─── DARK MODE (idea "ui-dark", 2026-11-30) ───────────────────────────────────
+// T is read at render time everywhere, so switching swaps its values and
+// re-renders. "auto" (the default) is dark when the phone is in dark mode
+// or between sunset and sunrise at home (Tel Aviv); ⋯ → Appearance can pin
+// it to light or dark.
+const THEME_LIGHT = { ...T };
+const THEME_DARK = {
+  bg: "#1B1715",
+  card: "#262120",
+  border: "#3A3330",
+  accent: "#EE8F86",
+  accentSoft: "#EE8F8624",
+  peach: "#F2A98A",
+  peachSoft: "#F2A98A1F",
+  text: "#F1EAE5",
+  muted: "#A8988F",
+  faint: "#2E2826",
+  green: "#6CC296",
+  greenSoft: "#6CC29622",
+  red: "#EC7A7A",
+  redSoft: "#EC7A7A20",
+  blue: "#82B4D4",
+  blueSoft: "#82B4D422",
+  purple: "#B5A6DE",
+  purpleSoft: "#B5A6DE22",
+  orange: "#EDB088",
+  orangeSoft: "#EDB08822",
+  shadow: "0 1px 2px rgba(0,0,0,0.35), 0 4px 16px rgba(0,0,0,0.25)",
+  shadowMd: "0 2px 6px rgba(0,0,0,0.4), 0 12px 32px rgba(0,0,0,0.45)",
+  gloss: "linear-gradient(180deg,#2A2422 0%,#262120 100%)",
+  toastBg: "#4A3F3A"
+};
+const HOME_LAT = 32.08, HOME_LON = 34.81;
+// Sunrise and sunset for a local calendar day (the NOAA almanac method,
+// good to a few minutes); null in polar day/night.
+const sunTimes = (day, lat = HOME_LAT, lon = HOME_LON) => {
+  const rad = Math.PI / 180;
+  const y = day.getFullYear(), m = day.getMonth(), d = day.getDate();
+  const N = Math.round((Date.UTC(y, m, d) - Date.UTC(y, 0, 1)) / 864e5) + 1;
+  const lngHour = lon / 15;
+  const calc = rising => {
+    const t = N + ((rising ? 6 : 18) - lngHour) / 24;
+    const M = 0.9856 * t - 3.289;
+    let L = M + 1.916 * Math.sin(M * rad) + 0.020 * Math.sin(2 * M * rad) + 282.634;
+    L = (L % 360 + 360) % 360;
+    let RA = Math.atan(0.91764 * Math.tan(L * rad)) / rad;
+    RA = (RA % 360 + 360) % 360;
+    RA = (RA + Math.floor(L / 90) * 90 - Math.floor(RA / 90) * 90) / 15;
+    const sinDec = 0.39782 * Math.sin(L * rad), cosDec = Math.cos(Math.asin(sinDec));
+    const cosH = (Math.cos(90.833 * rad) - sinDec * Math.sin(lat * rad)) / (cosDec * Math.cos(lat * rad));
+    if (cosH > 1 || cosH < -1) return null;
+    const H = (rising ? 360 - Math.acos(cosH) / rad : Math.acos(cosH) / rad) / 15;
+    let UT = (H + RA - 0.06571 * t - 6.622 - lngHour) % 24;
+    if (UT < 0) UT += 24;
+    // UT is a time of day; put it on the phone's own calendar day (east of
+    // Greenwich a sunrise can fall on the previous UTC date)
+    let ev = Date.UTC(y, m, d) + UT * 3600e3;
+    const start = new Date(y, m, d).getTime(), end = new Date(y, m, d + 1).getTime();
+    while (ev >= end) ev -= 864e5;
+    while (ev < start) ev += 864e5;
+    return new Date(ev);
+  };
+  return { sunrise: calc(true), sunset: calc(false) };
+};
+// Away from home the phone's clock says roughly where he is: Israel's
+// offsets use home; elsewhere the offset gives a longitude (15° an hour),
+// at home's latitude — close enough for "is it dark out".
+const lonFor = d => { const off = -d.getTimezoneOffset(); return off === 120 || off === 180 ? HOME_LON : off / 4; };
+const isAfterDark = (now = new Date()) => {
+  const { sunrise, sunset } = sunTimes(now, HOME_LAT, lonFor(now));
+  if (!sunrise || !sunset) return false;
+  return now < sunrise || now >= sunset;
+};
+const THEME_KEY = "skinritual_theme";
+const readThemePref = () => { try { const v = localStorage.getItem(THEME_KEY); return v === "light" || v === "dark" ? v : "auto"; } catch (e) { return "auto"; } };
+const phoneIsDark = () => { try { return !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches); } catch (e) { return false; } };
+const wantsDark = (pref, now, phoneDark) => pref === "dark" || pref === "auto" && (!!phoneDark || isAfterDark(now));
+const applyTheme = dark => {
+  Object.assign(T, dark ? THEME_DARK : THEME_LIGHT);
+  try {
+    const de = document.documentElement;
+    de.dataset.theme = dark ? "dark" : "light";
+    de.style.colorScheme = dark ? "dark" : "light";
+    de.style.background = T.bg;
+    if (document.body) document.body.style.background = T.bg;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", T.bg);
+  } catch (e) {}
+};
+try { if (typeof window !== "undefined" && typeof document !== "undefined" && typeof document.querySelector === "function") applyTheme(wantsDark(readThemePref(), new Date(), phoneIsDark())); } catch (e) {}
 
 // ─── CONSTANTS ────────────────────────────────────────────────────────────────
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2026-11-29.1";
+const APP_VERSION = "2026-11-30.1";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -1132,9 +1223,9 @@ const IngredientFacts = ({ rank, fontSize }) => {
             h("div", { style: { fontSize: fs - 0.5, lineHeight: 1.45, color: T.text } }, typeof inci.ask === "string" && inci.ask.trim() ? inci.ask.trim() : INCI_DEFAULT_ASK))));
 };
 const RANK_STYLE = {
-  best: { color: T.green, bg: T.greenSoft, label: "Best" },
-  good: { color: T.blue, bg: T.blueSoft, label: "Good" },
-  bad: { color: T.red, bg: T.redSoft, label: "Bad" }
+  best: { get color() { return T.green; }, get bg() { return T.greenSoft; }, label: "Best" },
+  good: { get color() { return T.blue; }, get bg() { return T.blueSoft; }, label: "Good" },
+  bad: { get color() { return T.red; }, get bg() { return T.redSoft; }, label: "Bad" }
 };
 // Weight used to bias ROTATION_SLOTS fairness toward higher-ranked
 // products — a "best"-tagged pool member should win roughly twice as many
@@ -3846,6 +3937,25 @@ const MIGRATIONS = [{
     });
     return changed ? { ...profile, products } : profile;
   }
+}, {
+  id: "ginseng_to_evenings_v1",
+  // Israel, 2026-11-30: "Ginseng Essence Water with 2% niacinamide on the
+  // same morning as the niacinamide 10% — redundant?" Yes: with niacinamide
+  // every morning now (the pore week), the essence's 2% adds nothing on top
+  // of 10%. It goes back to the evenings (no niacinamide there), taking
+  // turns with the snail essence and Marine Hyaluronics as before 2026-11-10;
+  // the morning keeps the Anua toner. Only from the morning — if he set it
+  // somewhere himself, it stays.
+  apply: profile => {
+    if (todayStr() < "2026-11-30") return profile;
+    let changed = false;
+    const products = (profile.products || []).map(p => {
+      if (!p || !/ginseng essence/i.test([p.genericName, p.brandName].filter(Boolean).join(" ")) || p.session !== "am") return p;
+      changed = true;
+      return { ...p, session: "pm" };
+    });
+    return changed ? { ...profile, products } : profile;
+  }
 }];
 const applyMigrations = profile => {
   if (!profile) return profile;
@@ -4094,7 +4204,7 @@ const ConcernsSelector = ({
   }, /*#__PURE__*/React.createElement("div", {
     onClick: e => e.stopPropagation(),
     style: {
-      background: "#fff",
+      background: T.card,
       borderRadius: "24px 24px 0 0",
       width: "100%",
       maxWidth: 560,
@@ -5491,13 +5601,13 @@ const unscheduledReason = p => {
     blocked: true,
     title: "Overlaps with something already in your routine",
     detail: overlapCon,
-    fix: "Auto-Schedule skips it on purpose. Schedule it yourself if you want it anyway."
+    fix: "It stays out on purpose. Schedule it yourself if you want it anyway."
   };
   return {
     blocked: false,
     title: "Nothing's wrong with it — it just hasn't been set up",
     detail: !p.session || !p.frequency ? "No session or frequency picked yet, so there's nothing to schedule from." : "It has a session and frequency, but was removed from the routine.",
-    fix: "Tap Schedule above, or use Auto-Schedule to do it for you."
+    fix: "Tap Schedule above."
   };
 };
 // Bulk-schedule eligibility for Auto-Schedule: a
@@ -5561,9 +5671,9 @@ const fitLabel = score => {
 // everything sits in the tier blocks.
 const fitTier = score => score >= 40 ? "great" : score >= 15 ? "good" : "weak";
 const FIT_TIER_STYLE = {
-  great: { title: "Great fit", color: T.green },
-  good: { title: "Good fit", color: T.accent },
-  weak: { title: "Not a great fit", color: T.muted }
+  great: { title: "Great fit", get color() { return T.green; } },
+  good: { title: "Good fit", get color() { return T.accent; } },
+  weak: { title: "Not a great fit", get color() { return T.muted; } }
 };
 // A product already in today's list for this session used to be filtered
 // out of the picker entirely, with nothing said about it. That reads as
@@ -5656,6 +5766,32 @@ const isHyaluronicLeaveOn = p => !!p && /hyaluron/i.test([p.genericName, p.brand
 // A leave-on acid exfoliant (a BHA liquid or serum, an AHA toner) — not a
 // wash, not a rinse-off peel or powder.
 const isLeaveOnAcid = p => !!p && !isRinseOffProduct(p) && classifyActiveGroups(p).includes("acid-exfoliant") && !isWashOffMask(p) && !/microfoliant|powder exfoliant|peeling solution|gel peel/.test([p.genericName, p.brandName].filter(Boolean).join(" ").toLowerCase());
+// Israel, 2026-11-30 (ideas "ui-night-badge" + "ux-week-glance"): what kind
+// of evening it is, from the steps planned for it. A retinoid decides it;
+// then an acid that isn't just a face wash (the BHA night vs the other
+// acids); then a clay mask; anything else is a rest night (moisture,
+// hydrating masks and an acid face wash don't make it a treatment night).
+const NIGHT_KINDS = {
+  tretinoin: { label: "Tretinoin night", short: "Tret", color: "purple" },
+  retinol: { label: "Retinol night", short: "Retinol", color: "purple" },
+  bha: { label: "BHA night", short: "BHA", color: "orange" },
+  acid: { label: "Acid night", short: "Acid", color: "orange" },
+  mask: { label: "Mask night", short: "Mask", color: "green" },
+  rest: { label: "Rest night", short: "Rest", color: "muted" }
+};
+const nightKind = prods => {
+  const list = (prods || []).filter(p => p && p.id !== undefined);
+  const name = p => [p.genericName, p.brandName].filter(Boolean).join(" ").toLowerCase();
+  const ret = list.filter(p => classifyActiveGroups(p).includes("retinoid"));
+  let key = "rest";
+  if (ret.length) key = ret.some(p => /tretinoin|retinoid cream|retin-a|\bretacnyl|airol/.test(name(p))) ? "tretinoin" : "retinol";
+  else {
+    const acids = list.filter(p => !isRinseOffProduct(p) && classifyActiveGroups(p).includes("acid-exfoliant") && !isAzelaic(p));
+    if (acids.length) key = acids.every(isSalicylicLeaveOn) ? "bha" : "acid";
+    else if (list.some(p => conflictGroupsFor(p).includes("clay-mask"))) key = "mask";
+  }
+  return { key, ...NIGHT_KINDS[key] };
+};
 // Israel, 2026-11-28: ticking a wash-off (clay) mask on shows how long it
 // stays on and counts it down — the mask's own how-to says how long ("10
 // minutes", "5–10 minutes" → the top, "10 minutes max" → 10). 0 when it
@@ -5790,7 +5926,7 @@ const StepTipToast = ({ tip, onClose }) => {
     "data-ended": ended ? "1" : undefined,
     role: "status",
     onClick: () => { if (!waitSec) setKept(true); },
-    style: { position: "fixed", left: 12, right: 12, bottom: "calc(64px + env(safe-area-inset-bottom))", zIndex: 1050, maxWidth: 420, margin: "0 auto", background: T.text, color: "#fff", borderRadius: 14, boxShadow: "0 8px 28px rgba(44,36,32,0.28)", overflow: "hidden", fontFamily: font, cursor: waitSec ? "default" : "pointer", animation: "sr-expand .18s ease" }
+    style: { position: "fixed", left: 12, right: 12, bottom: "calc(64px + env(safe-area-inset-bottom))", zIndex: 1050, maxWidth: 420, margin: "0 auto", background: T.toastBg, color: "#fff", borderRadius: 14, boxShadow: "0 8px 28px rgba(44,36,32,0.28)", overflow: "hidden", fontFamily: font, cursor: waitSec ? "default" : "pointer", animation: "sr-expand .18s ease" }
   },
     h("div", { style: { display: "flex", alignItems: "flex-start", gap: 10, padding: "12px 10px 12px 14px" } },
       h("span", { "aria-hidden": "true", style: { fontSize: 16, lineHeight: "20px" } }, "⏱"),
@@ -5827,7 +5963,7 @@ const IrritationWarning = ({ product, risks, sessionLabel, onAddAnyway, onCancel
     style: { position: "fixed", inset: 0, background: "rgba(44,36,32,0.55)", zIndex: 1100, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }
   }, h("div", {
     onClick: e => e.stopPropagation(),
-    style: { background: "#fff", borderRadius: 16, maxWidth: 400, width: "100%", maxHeight: "85vh", overflowY: "auto", padding: "18px 18px 14px", boxShadow: "0 10px 40px rgba(44,36,32,0.25)", fontFamily: font }
+    style: { background: T.card, borderRadius: 16, maxWidth: 400, width: "100%", maxHeight: "85vh", overflowY: "auto", padding: "18px 18px 14px", boxShadow: "0 10px 40px rgba(44,36,32,0.25)", fontFamily: font }
   },
     h("div", { style: { fontSize: 16, fontWeight: 700, color: T.text } }, "⚠️ This may irritate your skin"),
     h("div", { style: { fontSize: 13, color: T.muted, marginTop: 4 } }, "Adding ", h("b", { style: { color: T.text } }, product.genericName), " ", sessionLabel, ":"),
@@ -5845,7 +5981,7 @@ const IrritationWarning = ({ product, risks, sessionLabel, onAddAnyway, onCancel
       h("button", {
         "data-testid": "risk-add-anyway",
         onClick: onAddAnyway,
-        style: { flex: 1, padding: "11px 10px", borderRadius: 12, border: `1.5px solid ${T.border}`, background: "#fff", color: T.text, fontWeight: 600, fontSize: 13, cursor: "pointer", fontFamily: font }
+        style: { flex: 1, padding: "11px 10px", borderRadius: 12, border: `1.5px solid ${T.border}`, background: T.card, color: T.text, fontWeight: 600, fontSize: 13, cursor: "pointer", fontFamily: font }
       }, "Add anyway"))));
 };
 const SwapPickerModal = ({
@@ -5897,7 +6033,7 @@ const SwapPickerModal = ({
       key: p.id,
       "data-testid": "picker-row",
       onClick: () => onSelect(p),
-      style: { display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", borderBottom: last ? "none" : `1px solid ${T.border}`, cursor: "pointer", background: "#fff" }
+      style: { display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", borderBottom: last ? "none" : `1px solid ${T.border}`, cursor: "pointer", background: T.card }
     },
       h("div", { style: { width: 8, height: 8, borderRadius: "50%", background: col.border, flexShrink: 0 } }),
       h("div", { style: { flex: 1, minWidth: 0 } },
@@ -5925,7 +6061,7 @@ const SwapPickerModal = ({
   },
     h("div", {
       onClick: e => e.stopPropagation(),
-      style: { background: "#fff", borderRadius: "24px 24px 0 0", width: "100%", maxWidth: 580, maxHeight: `min(80vh, ${vvHeight}px)`, display: "flex", flexDirection: "column", boxShadow: T.shadowMd }
+      style: { background: T.card, borderRadius: "24px 24px 0 0", width: "100%", maxWidth: 580, maxHeight: `min(80vh, ${vvHeight}px)`, display: "flex", flexDirection: "column", boxShadow: T.shadowMd }
     },
       h("div", { style: { padding: "14px 20px 10px", borderBottom: `1px solid ${T.border}`, flexShrink: 0 } },
         h("div", { style: { width: 40, height: 4, background: T.border, borderRadius: 2, margin: "0 auto 10px" } }),
@@ -5962,7 +6098,7 @@ const SwapPickerModal = ({
             key: p.id,
             "data-testid": "risky-row",
             onClick: () => onSelect(p),
-            style: { padding: "10px 12px", borderBottom: i === riskyCandidates.length - 1 ? "none" : `1px solid ${T.border}`, cursor: "pointer", background: "#fff", opacity: 0.85 }
+            style: { padding: "10px 12px", borderBottom: i === riskyCandidates.length - 1 ? "none" : `1px solid ${T.border}`, cursor: "pointer", background: T.card, opacity: 0.85 }
           },
             h("div", { style: { fontSize: 13, fontWeight: 600, color: T.text } }, p.genericName, p.brandName && h("span", { style: { color: T.muted, fontWeight: 400, fontSize: 12 } }, " \u00b7 ", p.brandName)),
             h("div", { style: { fontSize: 11.5, color: T.red, marginTop: 2, lineHeight: 1.4 } }, risksById.get(p.id)[0].text)))),
@@ -5976,7 +6112,7 @@ const SwapPickerModal = ({
           alreadyIn.map((p, i) => h("div", {
             key: p.id,
             "data-testid": "already-in-row",
-            style: { display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", borderBottom: i === alreadyIn.length - 1 ? "none" : `1px solid ${T.border}`, background: "#fff" }
+            style: { display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", borderBottom: i === alreadyIn.length - 1 ? "none" : `1px solid ${T.border}`, background: T.card }
           },
             h("div", { style: { width: 8, height: 8, borderRadius: "50%", background: pcolor(p).border, flexShrink: 0 } }),
             h("div", { style: { flex: 1, minWidth: 0 } },
@@ -6445,7 +6581,10 @@ const RoutineBlock = ({
     style: {
       display: "flex",
       alignItems: "center",
+      flexWrap: "wrap",
       gap: 8,
+      rowGap: 4,
+      minWidth: 0,
       fontWeight: 700,
       color: accent,
       fontSize: 14,
@@ -6465,7 +6604,25 @@ const RoutineBlock = ({
       color: T.muted,
       fontFamily: "'Inter',sans-serif"
     }
-  }, doneCount, "/", prods.length)), /*#__PURE__*/React.createElement("button", {
+  }, doneCount, "/", prods.length), session === "pm" && prods.length > 0 && (() => {
+    const nk = nightKind(prods);
+    const c = T[nk.color] || T.muted;
+    return /*#__PURE__*/React.createElement("span", {
+      "data-testid": "night-badge",
+      "data-kind": nk.key,
+      style: {
+        fontSize: 10.5,
+        fontWeight: 700,
+        color: c,
+        background: `${c}1A`,
+        border: `1px solid ${c}40`,
+        borderRadius: 100,
+        padding: "1px 8px",
+        whiteSpace: "nowrap",
+        fontFamily: "'Inter',sans-serif"
+      }
+    }, nk.label);
+  })()), /*#__PURE__*/React.createElement("button", {
     onClick: e => {
       e.stopPropagation();
       markAll(prods, session);
@@ -7036,10 +7193,10 @@ const classifyLogStatus = (log, ds, todayDs) => {
 };
 
 const LIST_STATUS_STYLE = {
-  done: { color: T.green, label: "Done", strike: true },
-  skipped: { color: T.muted, label: "Skipped", strike: true },
-  missed: { color: T.red, label: "Missed", strike: false },
-  upcoming: { color: T.muted, label: "", strike: false }
+  done: { get color() { return T.green; }, label: "Done", strike: true },
+  skipped: { get color() { return T.muted; }, label: "Skipped", strike: true },
+  missed: { get color() { return T.red; }, label: "Missed", strike: false },
+  upcoming: { get color() { return T.muted; }, label: "", strike: false }
 };
 
 // Read-only compact step row used inside the list view. Mirrors the visual
@@ -7416,6 +7573,53 @@ const ActivesCard = ({ profile }) => {
         ]))));
 };
 // ─── CALENDAR ──────────────────────────────────────────────────────────────────
+// The week at a glance (idea "ux-week-glance"): Sunday to Saturday around
+// the day on screen, each evening's kind, so a clay-mask night isn't news
+// at bedtime. Tapping a day opens it.
+const weekOf = cursor => {
+  const start = addDays(new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate()), -cursor.getDay());
+  return Array.from({ length: 7 }, (_, i) => addDays(start, i));
+};
+const WeekGlance = ({ cursor, today, profile, pmSchedule, onPick }) => {
+  const todayDs = dateStr(today), curDs = dateStr(cursor);
+  return /*#__PURE__*/React.createElement("div", {
+    "data-testid": "week-glance",
+    style: { display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 4, margin: "0 0 12px" }
+  }, weekOf(cursor).map(d => {
+    const ds = dateStr(d);
+    const nk = nightKind(queueFor(pmSchedule, profile.products || [], d));
+    const c = T[nk.color] || T.muted;
+    const sel = ds === curDs, past = ds < todayDs;
+    return /*#__PURE__*/React.createElement("button", {
+      key: ds,
+      "data-testid": "week-day",
+      "data-date": ds,
+      "data-kind": nk.key,
+      onClick: () => onPick(d),
+      "aria-label": `${DAYS[d.getDay()]}: ${nk.label}`,
+      style: {
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        gap: 2,
+        padding: "6px 0 7px",
+        borderRadius: 10,
+        border: `1.5px solid ${sel ? T.accent : T.border}`,
+        background: sel ? T.accentSoft : T.card,
+        opacity: past && !sel ? 0.55 : 1,
+        cursor: "pointer",
+        fontFamily: "'Inter',sans-serif",
+        minWidth: 0
+      }
+    }, /*#__PURE__*/React.createElement("span", {
+      style: { fontSize: 10, fontWeight: 600, color: T.muted }
+    }, DAYS[d.getDay()].slice(0, 3)), /*#__PURE__*/React.createElement("span", {
+      style: { fontSize: 13, fontWeight: 700, color: ds === todayDs ? T.accent : T.text, lineHeight: 1.1 }
+    }, d.getDate()), /*#__PURE__*/React.createElement("span", {
+      style: { fontSize: 9.5, fontWeight: 700, color: c, background: `${c}1A`, borderRadius: 100, padding: "1px 5px", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }
+    }, nk.short));
+  }));
+};
 const CalendarTab = ({
   profile,
   onUpdate
@@ -7532,7 +7736,16 @@ const CalendarTab = ({
       cursor: isToday ? "default" : "pointer",
       fontFamily: "'Inter',sans-serif"
     }
-  }, "Today"))), view === "day" ? /*#__PURE__*/React.createElement(DayAgenda, {
+  }, "Today"))), view === "day" && /*#__PURE__*/React.createElement(WeekGlance, {
+    cursor: cursor,
+    today: today,
+    profile: profile,
+    pmSchedule: pmSchedule,
+    onPick: d => setCursor(new Date(d.getFullYear(), d.getMonth(), d.getDate()))
+  }), view === "day" && isToday && /*#__PURE__*/React.createElement(SkinCheckin, {
+    profile: profile,
+    onUpdate: onUpdate
+  }), view === "day" ? /*#__PURE__*/React.createElement(DayAgenda, {
     date: cursor,
     profile: profile,
     onUpdate: onUpdate,
@@ -7760,7 +7973,7 @@ const ProductRow = ({
     style: { border: "none", background: T.red, color: "#fff", borderRadius: 8, padding: "6px 14px", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "'Inter',sans-serif" }
   }, "Delete"), /*#__PURE__*/React.createElement("button", {
     onClick: () => setConfirmDelete(false),
-    style: { border: `1px solid ${T.border}`, background: "#fff", color: T.text, borderRadius: 8, padding: "6px 14px", fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "'Inter',sans-serif" }
+    style: { border: `1px solid ${T.border}`, background: T.card, color: T.text, borderRadius: 8, padding: "6px 14px", fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "'Inter',sans-serif" }
   }, "Cancel"))), !p.scheduled && !isEditing && /*#__PURE__*/React.createElement("div", {
     style: { marginLeft: 22, marginTop: 6 }
   }, /*#__PURE__*/React.createElement("button", {
@@ -8069,7 +8282,7 @@ const ProductDetailModal = ({ product, onClose }) => {
   }, /*#__PURE__*/React.createElement("div", {
     onClick: e => e.stopPropagation(),
     style: {
-      background: "#fff",
+      background: T.card,
       borderRadius: "16px 16px 0 0",
       padding: 20,
       width: "100%",
@@ -8258,21 +8471,9 @@ const ProductsTab = ({
       flexShrink: 0,
       alignItems: "center"
     }
-  }, autoSchedulable.length > 0 && /*#__PURE__*/React.createElement("button", {
-    onClick: autoScheduleAll,
-    title: "Suggests session, frequency, and order for unscheduled products using skincare-layering rules — no AI. Skips products flagged as redundant/overlapping with something already in your routine; those need a manual decision. Review each product afterward and adjust as needed.",
-    style: {
-      padding: "8px 14px",
-      borderRadius: 100,
-      border: `1.5px solid ${T.border}`,
-      background: T.faint,
-      color: T.text,
-      fontSize: 12,
-      fontWeight: 600,
-      cursor: "pointer",
-      fontFamily: "'Inter',sans-serif"
-    }
-  }, "✨ Auto-Schedule (", autoSchedulable.length, ")"), /*#__PURE__*/React.createElement(Btn, {
+    // Israel, 2026-11-30 (idea "ux-cleanup"): the Auto-Schedule button is
+    // gone — Claude sets the routine now.
+  }, /*#__PURE__*/React.createElement(Btn, {
     onClick: () => setShowAdd(true)
   }, "+ Add")), saved && /*#__PURE__*/React.createElement("span", {
     style: {
@@ -8319,7 +8520,7 @@ const ProductsTab = ({
       top: "calc(100% + 4px)",
       left: 0,
       right: 0,
-      background: "#fff",
+      background: T.card,
       border: `1px solid ${T.border}`,
       borderRadius: 10,
       boxShadow: T.shadowMd,
@@ -8421,7 +8622,7 @@ const ProductsTab = ({
       color: T.muted,
       marginBottom: 20
     }
-  }, "Cleansers, serums, treatments, masks — anything you use. Or import them from the Claude.ai version via Sync."), /*#__PURE__*/React.createElement(Btn, {
+  }, "Cleansers, serums, treatments, masks — anything you use."), /*#__PURE__*/React.createElement(Btn, {
     onClick: () => setShowAdd(true)
   }, "+ Add First Product")), conflicts.length > 0 && /*#__PURE__*/React.createElement("div", {
     style: {
@@ -8577,7 +8778,145 @@ const shareReport = async (files, nav = navigator) => {
 const AiSparkIcon = () => React.createElement("svg", { "data-testid": "ai-icon", width: 20, height: 20, viewBox: "0 0 24 24", fill: "currentColor", "aria-hidden": "true", style: { display: "block", margin: "0 auto" } },
   React.createElement("path", { d: "M10 2.5l1.9 5.6 5.6 1.9-5.6 1.9L10 17.5l-1.9-5.6L2.5 10l5.6-1.9z" }),
   React.createElement("path", { d: "M18.5 13.5l.95 2.55 2.55.95-2.55.95-.95 2.55-.95-2.55-2.55-.95 2.55-.95z" }));
-const ReportButton = ({ profile, tabName }) => {
+// ─── BACKUP (idea "mech-backup", 2026-11-30) ─────────────────────────────────
+// So the monthly check that runs on its own can see what he ticked, the app
+// copies its data (the same file as a ✦ report, photos left out) to a
+// private GitHub repository of his: skin-ritual-data.json, replaced each
+// time — the repository's history keeps every earlier copy. Set up once on
+// this phone (repository + a token that can write only to it); kept in this
+// browser's storage, never in the profile, so it's never in a report.
+const BACKUP_KEY = "skinritual_backup";
+const BACKUP_FILE = "skin-ritual-data.json";
+const BACKUP_MIN_GAP_MS = 30 * 60 * 1000;
+const readBackupCfg = () => {
+  try {
+    const c = JSON.parse(localStorage.getItem(BACKUP_KEY) || "null");
+    return c && typeof c === "object" ? c : {};
+  } catch (e) { return {}; }
+};
+const writeBackupCfg = patch => {
+  const next = { ...readBackupCfg(), ...patch };
+  try { localStorage.setItem(BACKUP_KEY, JSON.stringify(next)); } catch (e) {}
+  return next;
+};
+const validBackupRepo = r => typeof r === "string" && /^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/.test(r.trim());
+const backupConfigured = c => !!(c && validBackupRepo(c.repo) && typeof c.token === "string" && c.token.trim().length >= 20);
+// UTF-8 safe base64 (the data has Hebrew and é in it)
+const toBase64Utf8 = str => {
+  const bytes = new TextEncoder().encode(str);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+};
+// Is a backup due? Only when set up, the data changed since the last copy,
+// and the last one is at least half an hour old (or "now" was asked).
+const backupDue = (cfg, profileStamp, nowMs, force = false) => {
+  if (!backupConfigured(cfg)) return false;
+  if (force) return true;
+  if (cfg.lastStamp === profileStamp) return false;
+  return !cfg.lastAt || nowMs - Date.parse(cfg.lastAt) >= BACKUP_MIN_GAP_MS;
+};
+// A short fingerprint of the data (photos aside), to tell "changed since
+// the last copy" without keeping a second copy around.
+const profileStamp = profile => {
+  const { skinImgs, ...rest } = profile || {};
+  const str = JSON.stringify(rest);
+  let h1 = 5381, h2 = 52711;
+  for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = (h1 * 33) ^ c; h2 = (h2 * 33) ^ c; }
+  return `${str.length}:${(h1 >>> 0).toString(36)}${(h2 >>> 0).toString(36)}`;
+};
+const runBackup = async (profile, { force = false, fetchFn = (typeof fetch !== "undefined" ? fetch : null) } = {}) => {
+  const cfg = readBackupCfg();
+  const stamp = profileStamp(profile);
+  if (!fetchFn || !backupDue(cfg, stamp, Date.now(), force)) return { skipped: true };
+  const repo = cfg.repo.trim(), token = cfg.token.trim();
+  const url = `https://api.github.com/repos/${repo}/contents/${BACKUP_FILE}`;
+  const headers = { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" };
+  try {
+    let sha;
+    const head = await fetchFn(url, { headers, cache: "no-store" });
+    if (head.status === 200) { const j = await head.json(); sha = j && j.sha; }
+    else if (head.status !== 404) throw new Error(head.status === 401 ? "the token was refused" : head.status === 403 ? "the token can't write there" : `GitHub answered ${head.status}`);
+    const body = { message: `Backup ${new Date().toISOString().slice(0, 16).replace("T", " ")}`, content: toBase64Utf8(buildReportData(profile, { purpose: "backup" })) };
+    if (sha) body.sha = sha;
+    const put = await fetchFn(url, { method: "PUT", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (put.status !== 200 && put.status !== 201) throw new Error(put.status === 404 ? "the repository wasn't found (or the token can't see it)" : put.status === 401 ? "the token was refused" : `GitHub answered ${put.status}`);
+    writeBackupCfg({ lastAt: new Date().toISOString(), lastStamp: stamp, lastError: "" });
+    return { ok: true };
+  } catch (e) {
+    writeBackupCfg({ lastError: String(e && e.message || e), lastTriedAt: new Date().toISOString() });
+    return { ok: false, error: String(e && e.message || e) };
+  }
+};
+const BackupPanel = ({ profile }) => {
+  const h = React.createElement;
+  const [cfg, setCfg] = useState(readBackupCfg);
+  const [repo, setRepo] = useState(cfg.repo || "");
+  const [token, setToken] = useState("");
+  const [busy, setBusy] = useState(false);
+  const on = backupConfigured(cfg);
+  const field = { width: "100%", padding: "9px 11px", borderRadius: 10, border: `1.5px solid ${T.border}`, background: T.faint, color: T.text, fontSize: 13, fontFamily: "'Inter',sans-serif", marginTop: 6 };
+  const save = async () => {
+    const next = writeBackupCfg({ repo: repo.trim(), ...(token.trim() ? { token: token.trim() } : {}), lastStamp: "" });
+    setCfg(next); setToken(""); setBusy(true);
+    await runBackup(profile, { force: true });
+    setCfg(readBackupCfg()); setBusy(false);
+  };
+  const now = async () => { setBusy(true); await runBackup(profile, { force: true }); setCfg(readBackupCfg()); setBusy(false); };
+  const off = () => { try { localStorage.removeItem(BACKUP_KEY); } catch (e) {} setCfg({}); setRepo(""); setToken(""); };
+  const when = cfg.lastAt ? new Date(cfg.lastAt) : null;
+  return h("div", { "data-testid": "backup-panel", style: { border: `1px solid ${T.border}`, borderRadius: 14, padding: "12px 14px", marginBottom: 18, background: T.faint } },
+    h("div", { style: { fontSize: 14, fontWeight: 700, color: T.text } }, "Automatic backup"),
+    h("div", { style: { fontSize: 12.5, color: T.muted, lineHeight: 1.5, marginTop: 3 } }, on
+      ? "Your data is copied to your private GitHub repository after changes (at most every 30 minutes), so the monthly check can see what you ticked."
+      : "Copies your data to a private GitHub repository of yours, so the monthly check can see what you ticked. Set up once: the repository, and a token that can write only to it."),
+    on && h("div", { "data-testid": "backup-status", style: { fontSize: 12.5, marginTop: 8, color: cfg.lastError ? T.red : T.green, fontWeight: 600 } },
+      cfg.lastError ? `Last try failed: ${cfg.lastError}` : when ? `\u2713 Backed up ${when.toLocaleDateString(undefined, { day: "numeric", month: "short" })}, ${when.toTimeString().slice(0, 5)} \u2192 ${cfg.repo}` : "Set up — first copy pending"),
+    !on && h("div", null,
+      h("input", { "data-testid": "backup-repo", value: repo, onChange: e => setRepo(e.target.value), placeholder: "owner/repository (private)", autoCapitalize: "off", autoCorrect: "off", spellCheck: false, style: field }),
+      h("input", { "data-testid": "backup-token", value: token, onChange: e => setToken(e.target.value), placeholder: "token (github_pat_…)", type: "password", autoComplete: "off", style: field })),
+    h("div", { style: { display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" } },
+      !on && h("button", { "data-testid": "backup-save", disabled: busy || !validBackupRepo(repo) || token.trim().length < 20, onClick: save, style: { padding: "7px 14px", borderRadius: 100, border: "none", background: T.accent, color: "#fff", fontSize: 12.5, fontWeight: 700, cursor: "pointer", opacity: busy || !validBackupRepo(repo) || token.trim().length < 20 ? 0.5 : 1, fontFamily: "'Inter',sans-serif" } }, busy ? "Saving\u2026" : "Turn on"),
+      on && h("button", { "data-testid": "backup-now", disabled: busy, onClick: now, style: { padding: "7px 14px", borderRadius: 100, border: `1.5px solid ${T.accent}55`, background: T.accentSoft, color: T.accent, fontSize: 12.5, fontWeight: 700, cursor: "pointer", fontFamily: "'Inter',sans-serif" } }, busy ? "Backing up\u2026" : "Back up now"),
+      on && h("button", { "data-testid": "backup-off", onClick: off, style: { padding: "7px 14px", borderRadius: 100, border: `1.5px solid ${T.border}`, background: "transparent", color: T.muted, fontSize: 12.5, fontWeight: 600, cursor: "pointer", fontFamily: "'Inter',sans-serif" } }, "Turn off")));
+};
+// Idea "ui-header" (2026-11-30): Sync and "load the latest version" are
+// rare, so they live behind ⋯ rather than taking the header.
+const HeaderMenu = ({ onSync, onRefresh, refreshing, newerVersion, themePref = "auto", isDark = false, onTheme }) => {
+  const h = React.createElement;
+  const [open, setOpen] = useState(false);
+  const item = { display: "flex", alignItems: "center", gap: 10, width: "100%", padding: "11px 14px", background: "transparent", border: "none", color: T.text, fontSize: 13, fontWeight: 600, textAlign: "left", cursor: "pointer", fontFamily: "'Inter',sans-serif", whiteSpace: "nowrap" };
+  return h("div", { style: { position: "relative" } },
+    h("button", {
+      "data-testid": "header-menu",
+      "aria-label": "More",
+      "aria-expanded": open ? "true" : "false",
+      onClick: () => setOpen(o => !o),
+      style: { position: "relative", zIndex: open ? 902 : "auto", width: 34, height: 32, borderRadius: 100, border: `1.5px solid ${T.border}`, background: "transparent", color: T.muted, fontSize: 17, lineHeight: 1, padding: 0, cursor: "pointer", fontFamily: "'Inter',sans-serif" }
+    }, "\u22ef", newerVersion && h("span", { "data-testid": "header-menu-dot", style: { position: "absolute", top: -2, right: -2, width: 9, height: 9, borderRadius: "50%", background: T.accent, border: `2px solid ${T.card}` } })),
+    open && h("div", { onClick: () => setOpen(false), style: { position: "fixed", inset: 0, zIndex: 900 } }),
+    open && h("div", {
+      "data-testid": "header-menu-list",
+      style: { position: "absolute", right: 0, top: 38, zIndex: 901, background: T.card, border: `1px solid ${T.border}`, borderRadius: 12, boxShadow: T.shadowMd, overflow: "hidden", minWidth: 210 }
+    },
+      h("button", { "data-testid": "menu-sync", style: item, onClick: () => { setOpen(false); onSync(); } }, "\u21c4 Sync & backup"),
+      h("div", { style: { height: 1, background: T.border } }),
+      h("button", {
+        "data-testid": "menu-theme",
+        "data-pref": themePref,
+        style: item,
+        onClick: () => { if (onTheme) onTheme(); }
+      }, isDark ? "\u263e" : "\u2600", " Appearance: ", h("span", { style: { color: T.accent } }, themePref === "auto" ? `Auto (${isDark ? "dark now" : "light now"})` : themePref === "dark" ? "Dark" : "Light")),
+      h("div", { style: { height: 1, background: T.border } }),
+      h("button", {
+        "data-testid": "refresh-app",
+        title: "Load the latest version",
+        "aria-label": "Load the latest version",
+        style: { ...item, color: newerVersion ? T.accent : T.text },
+        onClick: () => { onRefresh(); }
+      }, h("span", { style: { display: "inline-block", animation: refreshing ? "spin 0.8s linear infinite" : "none" } }, "\u27f3"), newerVersion ? `Update to v${newerVersion}` : "Load the latest version")));
+};
+const ReportButton = ({ profile, tabName, inBar, purpose, label }) => {
   const h = React.createElement;
   const [status, setStatus] = useState("idle"); // idle | working | ready
   const [msg, setMsg] = useState("");
@@ -8625,41 +8964,53 @@ const ReportButton = ({ profile, tabName }) => {
     const dateEl = document.querySelector("[data-testid=calendar-date]");
     const meta = {
       tab: tabName || null,
+      ...(purpose ? { purpose } : {}),
       screenDate: dateEl ? dateEl.textContent : null,
       viewport: { w: window.innerWidth, h: window.innerHeight, scrollY: Math.round(window.scrollY) }
     };
     const files = await prepareReportFiles(profile, meta);
     return handle(await shareReport(files), files);
   };
+  // Israel, 2026-11-30 (idea "ui-header"): it no longer floats over the
+  // routine — it sits at the end of the sticky tab bar, so it's one tap away
+  // at any scroll and the screenshot shows what he was looking at.
   return h("div", {
     "data-report-ui": "1",
-    style: { position: "fixed", left: 10, bottom: "calc(14px + env(safe-area-inset-bottom))", zIndex: 1000, display: "flex", alignItems: "center", gap: 8, pointerEvents: "none" }
+    style: label
+      ? { display: "inline-flex", alignItems: "center", gap: 8 }
+      : inBar
+      ? { position: "sticky", right: 0, marginLeft: "auto", flexShrink: 0, display: "flex", alignItems: "center", padding: "0 2px 0 8px", background: T.card, zIndex: 1 }
+      : { position: "fixed", left: 10, bottom: "calc(14px + env(safe-area-inset-bottom))", zIndex: 1000, display: "flex", alignItems: "center", gap: 8, pointerEvents: "none" }
   },
     h("button", {
       onClick: onTap,
-      "data-testid": "report-button",
+      "data-testid": label ? "checkup-send" : "report-button",
       "aria-label": "Ask Claude",
       title: "Ask Claude — sends a screenshot and your data",
       style: {
         pointerEvents: "auto",
-        height: 38,
-        minWidth: 38,
-        padding: status === "ready" ? "0 14px" : 0,
+        height: label ? 36 : inBar ? 32 : 38,
+        minWidth: inBar ? 32 : 38,
+        padding: status === "ready" ? "0 12px" : 0,
         borderRadius: 100,
         border: `1.5px solid ${T.accent}`,
-        background: status === "ready" ? T.accent : "rgba(255,255,255,0.92)",
+        background: status === "ready" ? T.accent : inBar ? T.accentSoft : "rgba(255,255,255,0.92)",
         color: status === "ready" ? "#fff" : T.accent,
-        boxShadow: "0 2px 10px rgba(44,36,32,0.15)",
-        fontSize: status === "ready" ? 12 : 17,
+        boxShadow: inBar ? "none" : "0 2px 10px rgba(44,36,32,0.15)",
+        fontSize: status === "ready" ? 12 : inBar ? 15 : 17,
+        whiteSpace: "nowrap",
         fontWeight: 700,
         cursor: "pointer",
         fontFamily: "'Inter',sans-serif",
-        lineHeight: 1
+        lineHeight: 1,
+        ...(label ? { padding: "0 16px", fontSize: 13, background: status === "ready" ? T.accent : T.card, boxShadow: "none" } : {})
       }
-    }, status === "working" ? "…" : status === "ready" ? "Tap to send" : h(AiSparkIcon, null)),
+    }, status === "working" ? "…" : status === "ready" ? "Tap to send" : label || h(AiSparkIcon, null)),
     msg && h("div", {
       "data-testid": "report-msg",
-      style: { pointerEvents: "auto", background: T.text, color: "#fff", fontSize: 12, padding: "7px 11px", borderRadius: 10, maxWidth: 240, fontFamily: "'Inter',sans-serif" }
+      style: inBar || label
+        ? { position: "fixed", left: "50%", transform: "translateX(-50%)", bottom: "calc(18px + env(safe-area-inset-bottom))", zIndex: 1000, background: T.toastBg, color: "#fff", fontSize: 12, padding: "8px 12px", borderRadius: 10, maxWidth: 280, fontFamily: "'Inter',sans-serif", boxShadow: T.shadowMd }
+        : { pointerEvents: "auto", background: T.text, color: "#fff", fontSize: 12, padding: "7px 11px", borderRadius: 10, maxWidth: 240, fontFamily: "'Inter',sans-serif" }
     }, msg));
 };
 // Israel, 2026-11-11: Claude's proposals (UX, UI, the monthly check-up)
@@ -8670,24 +9021,65 @@ const ReportButton = ({ profile, tabName }) => {
 // a built or withdrawn card is removed from the list, its decision stays.
 const IDEA_GROUPS = [["ux", "חוויית שימוש"], ["ui", "עיצוב"], ["mech", "בדיקה חודשית"]];
 const IDEAS = [
-  { id: "ux-week-glance", group: "ux", title: "מבט שבועי", body: "פס בראש היומן שמראה מה מחכה בכל ערב השבוע: טרטינואין, חומצה, מסכה או מנוחה. ככה לא מגלים מסכת חימר רק לפני השינה." },
   { id: "ux-compact-rows", group: "ux", title: "שורות קצרות ברוטינה", body: "כל שלב בשורה אחת. Swap ו־Skip נפתחים בלחיצה על השלב במקום לתפוס מקום בכל שורה. היום חמישה שלבים לא נכנסים במסך אחד." },
   { id: "ux-finished", group: "ux", title: "כפתור \"נגמר\" למוצר", body: "לחיצה אחת כשמוצר נגמר: הוא יוצא מהרוטינה, החלופה שמחכה על המדף נכנסת במקומו, ו־Claude רואה את זה בדוח הבא." },
   { id: "ux-missed-quiet", group: "ux", title: "ימים שלא סומנו", body: "ברשימה, כל שלב שלא סומן מקבל \"Missed\" באדום, גם בימי טיול. במקום זה: אפור שקט, וכפתור \"סמן את כל היום כבוצע\" לימים שעברו." },
   { id: "ux-brand-first", group: "ux", title: "שם המוצר קודם", body: "להציג \"Red Bean Water Gel\" במקום \"water gel moisturizer · Beauty of Joseon Red Bean Water Gel\". שמות קצרים שמזהים את הבקבוק מהר." },
-  { id: "ux-cleanup", group: "ux", title: "ניקוי שאריות", body: "להסיר את כפתור Auto-Schedule ואת ההערה על \"Claude.ai version\" בעמוד הפרופיל. שניהם מגרסה ישנה, והיום Claude קובע את הרוטינה." },
-  { id: "ui-night-badge", group: "ui", title: "סוג הלילה על כותרת הערב", body: "תג קטן ליד Evening Routine: ליל טרטינואין, ליל חומצה, ליל מסכה או ליל מנוחה. רואים מיד איזה ערב זה, גם כשהרשימה סגורה." },
   { id: "ui-fewer-chips", group: "ui", title: "פחות תגיות בכל שורה", body: "הקטגוריה והדירוג (Best / Good) יופיעו רק כשפותחים שלב. בשורה עצמה יישאר רק מה שחריג, כמו דירוג Bad." },
-  { id: "ui-header", group: "ui", title: "כותרת רזה", body: "כפתור ✦ עובר לכותרת, כי היום הוא צף ומכסה טקסט. Sync ורענון נכנסים לתפריט ⋯, כי משתמשים בהם לעיתים רחוקות." },
   { id: "ui-progress", group: "ui", title: "טבעת התקדמות", body: "טבעת קטנה ליד התאריך שמתמלאת כשמסמנים שלבים, ומספר הימים ברצף שבהם הרוטינה הושלמה." },
-  { id: "ui-dark", group: "ui", title: "מצב כהה בערב", body: "צבעים כהים אוטומטית אחרי השקיעה, או לפי הגדרת הטלפון. נעים יותר לעיניים ברוטינת הערב." },
-  { id: "ui-hebrew", group: "ui", title: "ממשק בעברית", body: "כל האפליקציה בעברית ומימין לשמאל. שמות המוצרים נשארים באנגלית. זה שינוי גדול יחסית." },
-  { id: "mech-monthly-ask", group: "mech", title: "בדיקה חודשית כשאתה פונה", body: "האפליקציה זוכרת מתי הייתה הבדיקה האחרונה. אחרי 30 יום מופיעה כאן תזכורת עם כפתור לשליחת דוח, וגם בלי הכפתור, בפנייה הראשונה שלך ל־Claude אחרי 30 יום (כל שאלה) הוא מריץ את הבדיקה: שהרוטינה תקינה, מה סימנת מול מה שתוכנן (דילוגים, החלפות, תוספות), ואם יצאו מוצרים טובים יותר מההמלצות. התוצאות מגיעות לעמוד הזה." },
-  { id: "mech-auto", group: "mech", title: "בדיקה עצמאית ב־1 בכל חודש", body: "משימה מתוזמנת שרצה לבד: מריצה את כל בדיקות האפליקציה, מחפשת מוצרים טובים יותר מההמלצות הקיימות, ומוסיפה הצעות לעמוד הזה. מגבלה: היא לא רואה מה סימנת, כי הנתונים נמצאים רק בטלפון. לכן היא משלימה את הבדיקה־בפנייה ולא מחליפה אותה." },
-  { id: "mech-backup", group: "mech", title: "גיבוי אוטומטי של הנתונים", body: "כדי שהבדיקה העצמאית תראה גם מה סימנת, האפליקציה תגבה את הנתונים לאחסון פרטי שלך. דורש הגדרה חד־פעמית מצדך, והנתונים יוצאים מהטלפון." },
-  { id: "mech-rules", group: "mech", title: "מה משתנה לבד ומה רק מוצע", body: "שינויים קטנים Claude עושה לבד ומדווח: תדירות של מוצר שדילגת עליו שוב ושוב, או ערב קבוע שנוח לך יותר. שינויים גדולים, כמו להוסיף, להוציא או להחליף מוצר, מופיעים כאן כהצעה ומחכים לאישור שלך." },
-  { id: "mech-checkin", group: "mech", title: "שאלה שבועית: איך העור?", body: "פעם בשבוע, שאלה אחת עם ארבע תשובות: טוב, יבש, מגורה או שמנוני. זה נותן לבדיקה החודשית מידע על העור עצמו ולא רק על מה שסומן. (זה לא כפתור הגירוי שדחית: זו שאלה קבועה, לא דיווח חריג.)" }
+  { id: "ui-hebrew", group: "ui", title: "ממשק בעברית", body: "כל האפליקציה בעברית ומימין לשמאל. שמות המוצרים נשארים באנגלית. זה שינוי גדול יחסית." }
 ];
+// The monthly check-up (idea "mech-monthly-ask", 2026-11-30). Claude moves
+// LAST_CHECKUP forward with the push that carries a check-up's results; 30
+// days on, this page asks for a report. (Claude also runs one on its own at
+// his first question after the 30 days.)
+const LAST_CHECKUP = "2026-11-30";
+const CHECKUP_EVERY_DAYS = 30;
+const checkupStatus = (today = todayStr(), last = LAST_CHECKUP) => {
+  const next = addDaysStr(last, CHECKUP_EVERY_DAYS);
+  return { last, next, due: today >= next, daysLeft: Math.max(0, daysBetween(today, next)) };
+};
+// What Claude changed on its own (idea "mech-rules"): small changes are made
+// and listed here; big ones (adding, removing or replacing a product) come
+// as a card above and wait for him. Newest first.
+const CLAUDE_CHANGES = [
+  { date: "2026-11-30", text: "ה־Ginseng Essence Water עבר לערבים: בבוקר הוא נפגש עם הניאצינמיד 10%, ו־2% הניאצינמיד שבו היו כפילות." },
+  { date: "2026-11-30", text: "נבנו עשרת הרעיונות שאישרת: מבט שבועי, סוג הלילה, כותרת רזה, מצב כהה, ניקוי הפרופיל, שאלה שבועית, בדיקה חודשית, גיבוי, בדיקה עצמאית וכללי השינויים." },
+  { date: "2026-11-29", text: "בהחלפת שלב: שמן ניקוי לא מוצע במקום הסבון, ומסכת חימר לא מוצעת שוב בתוך שבוע." },
+  { date: "2026-11-28", text: "טיימר למסכות ולפילינג, והוראות מלאות ל־Détox ולעוד חמישה מוצרים." }
+];
+// The weekly "how's your skin" (idea "mech-checkin"): one tap, four
+// answers, kept in the profile so the check-up sees the skin and not only
+// the ticks.
+const CHECKIN_ANSWERS = [["good", "😊", "Good"], ["dry", "🏜️", "Dry"], ["irritated", "🔥", "Irritated"], ["oily", "💧", "Oily"]];
+const checkinDue = (profile, today = todayStr()) => {
+  const list = Array.isArray(profile && profile.skinCheckins) ? profile.skinCheckins.filter(c => c && typeof c.date === "string") : [];
+  if (profile && profile.checkinSnooze === today) return false;
+  const last = list.map(c => c.date).filter(d => d <= today).sort().pop();
+  return !last || daysBetween(last, today) >= 7;
+};
+const recordCheckin = (profile, answer, today = todayStr()) => {
+  const list = (Array.isArray(profile && profile.skinCheckins) ? profile.skinCheckins : []).filter(c => c && c.date !== today);
+  return { skinCheckins: [...list, { date: today, answer }].slice(-104), checkinSnooze: null };
+};
+const SkinCheckin = ({ profile, onUpdate }) => {
+  const h = React.createElement;
+  const today = todayStr();
+  if (!checkinDue(profile, today)) return null;
+  return h("div", {
+    "data-testid": "skin-checkin",
+    style: { background: T.card, border: `1px solid ${T.border}`, borderRadius: 16, padding: "12px 14px", margin: "0 0 12px", boxShadow: T.shadow, fontFamily: "'Inter',sans-serif" }
+  },
+    h("div", { style: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8, marginBottom: 10 } },
+      h("div", { style: { fontSize: 14, fontWeight: 700, color: T.text } }, "How's your skin this week?"),
+      h("button", { "data-testid": "checkin-later", onClick: () => onUpdate({ checkinSnooze: today }), style: { background: "none", border: "none", color: T.muted, fontSize: 12, textDecoration: "underline", cursor: "pointer", padding: 0, fontFamily: "'Inter',sans-serif" } }, "Later")),
+    h("div", { style: { display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 6 } },
+      CHECKIN_ANSWERS.map(([key, icon, label]) => h("button", {
+        key, "data-testid": `checkin-${key}`,
+        onClick: () => onUpdate(recordCheckin(profile, key, today)),
+        style: { display: "flex", flexDirection: "column", alignItems: "center", gap: 3, padding: "8px 2px", borderRadius: 12, border: `1.5px solid ${T.border}`, background: T.faint, color: T.text, fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "'Inter',sans-serif" }
+      }, h("span", { style: { fontSize: 18, lineHeight: 1 } }, icon), label))));
+};
 // { open, accepted, rejected } over the cards currently in the list.
 const suggestionSummary = profile => {
   const d = profile && profile.suggestionDecisions || {};
@@ -8714,7 +9106,26 @@ const SuggestionsTab = ({ profile, onUpdate }) => {
       h("div", { style: { fontSize: 20, fontWeight: 700, color: T.text, marginBottom: 4 } }, "הצעות לשיפור"),
       h("div", { "data-testid": "suggestions-summary", style: { fontSize: 13, color: T.muted, lineHeight: 1.5 } }, `${sum.open} ממתינות · ${sum.accepted} אושרו · ${sum.rejected} נדחו`),
       h("div", { style: { fontSize: 13, color: T.text, lineHeight: 1.5, marginTop: 8 } }, "אשר או דחה כל הצעה. כשתסיים, לחץ על ✦ ושלח ל־Claude: מה שאישרת ייבנה, ומה שדחית לא יחזור.")),
-    IDEA_GROUPS.map(([g, label]) => h("div", { key: g, style: { display: "flex", flexDirection: "column", gap: 10 } },
+    (() => {
+      const cs = checkupStatus();
+      const fmt = ds => { const [y, m, dd] = ds.split("-").map(Number); return `${dd}.${m}`; };
+      return h("div", {
+        "data-testid": "checkup-card", "data-due": cs.due ? "1" : "0",
+        style: { background: cs.due ? T.accentSoft : T.card, border: `1px solid ${cs.due ? T.accent + "66" : T.border}`, borderRadius: 16, padding: "14px 16px" }
+      },
+        h("div", { style: { fontSize: 15, fontWeight: 700, color: T.text, marginBottom: 4 } }, cs.due ? "הגיע הזמן לבדיקה החודשית" : "בדיקה חודשית"),
+        h("div", { style: { fontSize: 13, color: T.muted, lineHeight: 1.5 } }, cs.due
+          ? `הבדיקה האחרונה הייתה ב־${fmt(cs.last)}. שלח דוח, או פשוט שאל את Claude משהו: בפנייה הראשונה אחרי 30 יום הוא בודק את הרוטינה, את מה שסימנת מול מה שתוכנן, ואם יצאו מוצרים טובים יותר.`
+          : `הבאה ב־${fmt(cs.next)} (עוד ${cs.daysLeft} ימים). חוץ מזה, ב־1 בכל חודש רצה בדיקה אוטומטית שמוסיפה כאן הצעות.`),
+        cs.due && h("div", { style: { marginTop: 12 } }, h(ReportButton, { profile, tabName: "💡 Ideas", purpose: "monthly-checkup", label: "✦ שלח דוח לבדיקה" })));
+    })(),
+    h("div", { "data-testid": "claude-changes", style: { background: T.card, border: `1px solid ${T.border}`, borderRadius: 16, padding: "14px 16px" } },
+      h("div", { style: { fontSize: 15, fontWeight: 700, color: T.text, marginBottom: 2 } }, "מה Claude שינה"),
+      h("div", { style: { fontSize: 12.5, color: T.muted, lineHeight: 1.5, marginBottom: 10 } }, "שינויים קטנים Claude עושה לבד ומדווח כאן. שינויים גדולים, כמו להוסיף, להוציא או להחליף מוצר, מופיעים כהצעה ומחכים לאישור שלך."),
+      CLAUDE_CHANGES.slice(0, 8).map((c, i) => h("div", { key: i, "data-testid": "claude-change", style: { display: "flex", gap: 10, fontSize: 13, color: T.text, lineHeight: 1.5, padding: "6px 0", borderTop: i ? `1px solid ${T.border}` : "none" } },
+        h("span", { style: { color: T.muted, flexShrink: 0, fontSize: 12, paddingTop: 1 } }, c.date.slice(8) + "." + String(+c.date.slice(5, 7))),
+        h("span", null, c.text)))),
+    IDEA_GROUPS.filter(([g]) => IDEAS.some(s => s.group === g)).map(([g, label]) => h("div", { key: g, "data-testid": `idea-group-${g}`, style: { display: "flex", flexDirection: "column", gap: 10 } },
       h("div", { style: { fontSize: 12, fontWeight: 700, color: T.muted, letterSpacing: "0.04em", padding: "4px 6px 0" } }, label),
       IDEAS.filter(s => s.group === g).map(s => {
         const dec = d[s.id] && d[s.id].decision;
@@ -8741,6 +9152,43 @@ function App() {
     };
   });
   const [savedFlash, setSavedFlash] = useState(false);
+  // Dark mode: re-checked every minute (sunset), when the app comes back to
+  // the front, and when the phone's own setting flips.
+  const [themePref, setThemePref] = useState(readThemePref);
+  const [isDark, setIsDark] = useState(() => wantsDark(readThemePref(), new Date(), phoneIsDark()));
+  useEffect(() => {
+    const check = () => {
+      const d = wantsDark(themePref, new Date(), phoneIsDark());
+      setIsDark(cur => { if (cur !== d || T.bg !== (d ? THEME_DARK : THEME_LIGHT).bg) applyTheme(d); return d; });
+    };
+    check();
+    const iv = setInterval(check, 60000);
+    const onVis = () => { if (!document.hidden) check(); };
+    document.addEventListener("visibilitychange", onVis);
+    let mq = null;
+    try { mq = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)"); if (mq && mq.addEventListener) mq.addEventListener("change", check); } catch (e) {}
+    return () => { clearInterval(iv); document.removeEventListener("visibilitychange", onVis); try { if (mq && mq.removeEventListener) mq.removeEventListener("change", check); } catch (e) {} };
+  }, [themePref]);
+  // Automatic backup: a minute after the last change, and when the app goes
+  // to the background; runBackup itself skips it when not set up, nothing
+  // changed, or the last copy is under 30 minutes old.
+  const profileRef = useRef(null);
+  useEffect(() => {
+    profileRef.current = profile;
+    if (!backupConfigured(readBackupCfg())) return;
+    const t = setTimeout(() => { runBackup(profileRef.current); }, 60000);
+    return () => clearTimeout(t);
+  }, [profile]);
+  useEffect(() => {
+    const onHide = () => { if (document.hidden && profileRef.current) runBackup(profileRef.current); };
+    document.addEventListener("visibilitychange", onHide);
+    return () => document.removeEventListener("visibilitychange", onHide);
+  }, []);
+  const cycleTheme = () => {
+    const nextPref = themePref === "auto" ? "dark" : themePref === "dark" ? "light" : "auto";
+    try { if (nextPref === "auto") localStorage.removeItem(THEME_KEY); else localStorage.setItem(THEME_KEY, nextPref); } catch (e) {}
+    setThemePref(nextPref);
+  };
   const [showData, setShowData] = useState(false);
   const [importText, setImportText] = useState("");
   const [dataMsg, setDataMsg] = useState("");
@@ -9090,17 +9538,7 @@ function App() {
             padding: "10px 12px",
             borderRadius: 8
           }
-        }, "⚠️ ", imgError)), /*#__PURE__*/React.createElement("div", {
-          style: {
-            background: T.blueSoft,
-            border: `1px solid ${T.blue}33`,
-            borderRadius: 12,
-            padding: "12px 14px",
-            fontSize: 12,
-            color: T.text,
-            lineHeight: 1.5
-          }
-        }, "💡 AI skin analysis, product scanning, and auto-routine-building live in the ", /*#__PURE__*/React.createElement("strong", null, "Claude.ai version"), " of Skin Ritual. Use ", /*#__PURE__*/React.createElement("strong", null, "Sync"), " (top right) to move products and photos between this phone app and that version."));
+        }, "⚠️ ", imgError)));
       case 2:
         return /*#__PURE__*/React.createElement(ProductsTab, {
           profile: profile,
@@ -9121,27 +9559,24 @@ function App() {
       background: T.bg,
       fontFamily: "'Inter',sans-serif"
     }
-  }, /*#__PURE__*/React.createElement(ReportButton, {
-    profile: profile,
-    tabName: TABS[activeTab]
-  }), /*#__PURE__*/React.createElement("style", null, `
+  }, /*#__PURE__*/React.createElement("style", null, `
         input:focus,select:focus{border-color:${T.accent}!important;box-shadow:0 0 0 3px ${T.accentSoft}!important;}
         button:hover:not(:disabled){opacity:0.88;transform:translateY(-1px);}
         button:active:not(:disabled){transform:translateY(0);}
       `), /*#__PURE__*/React.createElement("div", {
     style: {
-      background: `linear-gradient(135deg,#fff,${T.accentSoft})`,
+      background: `linear-gradient(135deg,${T.card},${T.accentSoft})`,
       borderBottom: `1px solid ${T.border}`,
-      padding: "14px 20px",
+      padding: "10px 16px",
       display: "flex",
       alignItems: "center",
-      gap: 14,
+      gap: 12,
       boxShadow: "0 1px 12px rgba(232,131,122,0.08)"
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      width: 38,
-      height: 38,
+      width: 32,
+      height: 32,
       borderRadius: "50%",
       background: `linear-gradient(135deg,${T.accent},${T.peach})`,
       display: "flex",
@@ -9184,45 +9619,19 @@ function App() {
       color: T.green,
       fontWeight: 600
     }
-  }, "✓ Saved"), /*#__PURE__*/React.createElement("button", {
-    onClick: () => {
+  }, "✓ Saved"), /*#__PURE__*/React.createElement(HeaderMenu, {
+    onSync: () => {
       setShowData(true);
       setDataMsg("");
       setImportText("");
     },
-    style: {
-      background: T.accentSoft,
-      color: T.accent,
-      border: `1.5px solid ${T.accent}44`,
-      borderRadius: 100,
-      padding: "6px 14px",
-      fontSize: 12,
-      fontWeight: 600,
-      cursor: "pointer",
-      fontFamily: "'Inter',sans-serif",
-      whiteSpace: "nowrap"
-    }
-  }, "⇄ Sync"), /*#__PURE__*/React.createElement("button", {
-    onClick: hardRefresh,
-    "data-testid": "refresh-app",
-    title: "Load the latest version",
-    "aria-label": "Load the latest version",
-    style: {
-      width: 34,
-      height: 32,
-      flexShrink: 0,
-      borderRadius: 100,
-      border: `1.5px solid ${newerVersion ? T.accent : T.border}`,
-      background: newerVersion ? T.accent : "transparent",
-      color: newerVersion ? "#fff" : T.muted,
-      fontSize: 15,
-      lineHeight: 1,
-      padding: 0,
-      cursor: "pointer"
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: { display: "inline-block", animation: refreshing ? "spin 0.8s linear infinite" : "none" }
-  }, "\u27f3")))), newerVersion && /*#__PURE__*/React.createElement("div", {
+    onRefresh: hardRefresh,
+    refreshing: refreshing,
+    newerVersion: newerVersion,
+    themePref: themePref,
+    isDark: isDark,
+    onTheme: cycleTheme
+  }))), newerVersion && /*#__PURE__*/React.createElement("div", {
     onClick: hardRefresh,
     style: {
       background: T.accent,
@@ -9241,11 +9650,12 @@ function App() {
     "data-testid": "tab-bar",
     ref: el => { if (el) { try { document.documentElement.style.setProperty("--sr-tabbar-h", `${el.offsetHeight}px`); } catch (e) {} } },
     style: {
-      background: "#fff",
+      background: T.card,
       borderBottom: `1px solid ${T.border}`,
       display: "flex",
+      alignItems: "center",
       overflowX: "auto",
-      padding: "0 8px",
+      padding: "0 6px",
       position: "sticky",
       top: 0,
       zIndex: 50
@@ -9254,7 +9664,7 @@ function App() {
     key: tab,
     onClick: () => setActiveTab(i),
     style: {
-      padding: "13px 11px",
+      padding: "13px 8px",
       background: "none",
       border: "none",
       whiteSpace: "nowrap",
@@ -9277,7 +9687,11 @@ function App() {
       fontSize: 10,
       fontWeight: 700
     }
-  }, suggestionSummary(profile).open)))), /*#__PURE__*/React.createElement("div", {
+  }, suggestionSummary(profile).open))), /*#__PURE__*/React.createElement(ReportButton, {
+    profile: profile,
+    tabName: TABS[activeTab],
+    inBar: true
+  })), /*#__PURE__*/React.createElement("div", {
     style: {
       maxWidth: 860,
       margin: "0 auto",
@@ -9298,7 +9712,7 @@ function App() {
   }, /*#__PURE__*/React.createElement("div", {
     onClick: e => e.stopPropagation(),
     style: {
-      background: "#fff",
+      background: T.card,
       borderRadius: 20,
       width: "100%",
       maxWidth: 520,
@@ -9321,7 +9735,7 @@ function App() {
       fontWeight: 700,
       color: T.text
     }
-  }, "Move data between versions"), /*#__PURE__*/React.createElement("button", {
+  }, "Sync & backup"), /*#__PURE__*/React.createElement("button", {
     onClick: () => setShowData(false),
     style: {
       background: T.faint,
@@ -9333,7 +9747,9 @@ function App() {
       fontSize: 16,
       color: T.muted
     }
-  }, "×")), /*#__PURE__*/React.createElement("div", {
+  }, "×")), /*#__PURE__*/React.createElement(BackupPanel, {
+    profile: profile
+  }), /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 13,
       color: T.muted,

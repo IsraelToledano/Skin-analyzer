@@ -30,7 +30,7 @@ const open=async mode=>{
 {const {ctx,page,errors}=await open('ok');
   await page.mouse.wheel(0,400);await page.waitForTimeout(200);
   const box=await page.locator('[data-testid=report-button]').boundingBox();
-  ok(box&&box.y>700&&box.x<30,'button stays on screen at the bottom-left while scrolled');
+  ok(box&&box.y>=0&&box.y<120&&box.x>300,'button stays on screen, at the end of the sticky tab bar, while scrolled (2026-11-30)');
   await page.locator('[data-testid=report-button]').click();
   await page.waitForFunction(()=>window.__shared.length>0,null,{timeout:20000});
   const shared=await page.evaluate(()=>window.__shared);

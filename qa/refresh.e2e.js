@@ -19,12 +19,16 @@ const b=await chromium.launch({executablePath:require('./chrome'),args:['--no-sa
 const ctx=await b.newContext({viewport:{width:390,height:844}});
 await ctx.addInitScript(({seed})=>{if(!localStorage.getItem('skinritual_v4'))localStorage.setItem('skinritual_v4',JSON.stringify({v:4,profile:seed}));},{seed:profile({products:[P(1,'Gel Cleanser','pm','daily')],migrations:MIG})});
 const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
-await page.goto('http://localhost:8144/');await page.waitForSelector('[data-testid=refresh-app]');
+await page.goto('http://localhost:8144/');await page.waitForSelector('[data-testid=header-menu]');
+const openMenu=async()=>{if(!await page.locator('[data-testid=refresh-app]').count())await page.click('[data-testid=header-menu]');await page.waitForSelector('[data-testid=refresh-app]');};
 const ver=async()=>(await page.locator('text=/^v\\d{4}-\\d{2}-\\d{2}\\.\\d+$/').first().innerText());
 ok((await ver())==='v'+cur,`starts on v${cur}`);
-const hdr=await page.evaluate(()=>{const r=document.querySelector('[data-testid=refresh-app]').getBoundingClientRect();const s=[...document.querySelectorAll('button')].find(x=>x.textContent.includes('Sync')).getBoundingClientRect();return {sameRow:Math.abs((r.top+r.bottom)/2-(s.top+s.bottom)/2)<3,right:r.left>s.left,w:r.width,h:r.height}});
-ok(hdr.sameRow&&hdr.right,'refresh button sits next to Sync');
-ok(hdr.w>=30&&hdr.h>=30,'it is a proper tap target');
+// since 2026-11-30 (idea "ui-header") it lives in the ⋯ menu, under Sync & backup
+await openMenu();
+const hdr=await page.evaluate(()=>{const r=document.querySelector('[data-testid=refresh-app]').getBoundingClientRect();const s=document.querySelector('[data-testid=menu-sync]').getBoundingClientRect();return {below:r.top>=s.bottom-1,w:r.width,h:r.height}});
+ok(hdr.below,'"Load the latest version" sits in the ⋯ menu');
+ok(hdr.w>=150&&hdr.h>=30,'it is a proper tap target');
+await page.click('[data-testid=header-menu]');
 ok(await page.locator('text=Update available').count()===0,'no banner while up to date');
 // leave a marker in the data, then "deploy" a new version
 await page.evaluate(()=>{const d=JSON.parse(localStorage.getItem('skinritual_v4'));d.profile.marker='keep-me';localStorage.setItem('skinritual_v4',JSON.stringify(d))});
@@ -32,12 +36,14 @@ deployed=src.replace(`const APP_VERSION = "${cur}"`,'const APP_VERSION = "2099-0
 // resume from background → banner appears without a relaunch
 await page.evaluate(()=>{Object.defineProperty(document,'visibilityState',{value:'visible',configurable:true});document.dispatchEvent(new Event('visibilitychange'))});
 await page.waitForSelector('text=Update available',{timeout:5000}).then(()=>ok(true,'banner appears when the app is resumed after a deploy')).catch(()=>ok(false,'banner appears when the app is resumed after a deploy'));
+ok(await page.locator('[data-testid=header-menu-dot]').count()===1,'and a dot on ⋯');
 // reopening the same address is served the cached old page (proves the cache is real)
-await page.goto('http://localhost:8144/');await page.waitForSelector('[data-testid=refresh-app]');
+await page.goto('http://localhost:8144/');await page.waitForSelector('[data-testid=header-menu]');
 ok((await ver())==='v'+cur,'control: reopening the app normally still shows the old cached version');
 // the button gets past it
+await openMenu();
 await Promise.all([page.waitForNavigation(),page.locator('[data-testid=refresh-app]').click()]);
-await page.waitForSelector('[data-testid=refresh-app]');
+await page.waitForSelector('[data-testid=header-menu]');
 ok((await ver())==='v2099-01-01.1','refresh button loads the newly deployed version');
 ok(!/[?&]r=/.test(page.url()),'address is tidied back after the refresh');
 const kept=await page.evaluate(()=>JSON.parse(localStorage.getItem('skinritual_v4')).profile.marker);
