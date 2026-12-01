@@ -15,7 +15,9 @@ t('on a tretinoin night any hydrating layer comes after the tretinoin, never bef
   l.forEach((p,i)=>{if(ess(p))assert.ok(i>r,k+': '+l.map(p=>p.genericName).join(' > '));});}));
 t('most tretinoin nights now get a hydrating layer (winter humectants)',()=>{const n=tret.filter(k=>pl[k].some(ess)).length;assert.ok(n>=tret.length*0.7,`${n}/${tret.length}`);});
 t('tretinoin nights keep cleanser and moisturizer',()=>tret.forEach(k=>['cleanser','moisturizer'].forEach(x=>assert.ok(pl[k].some(p=>type(p)===x),k+' missing '+x))));
-t('every non-retinoid night gets one hydrating layer too',()=>{const other=pm.filter(k=>!retN.includes(k));
+// 2026-12-01: acid nights are lean too (cleanser, acid, moisturizer, lip)
+const acidN=pm.filter(k=>pl[k].some(p=>get('isAcidNightStep')(p)));
+t('every night that is neither retinoid nor acid gets one hydrating layer too',()=>{const other=pm.filter(k=>!retN.includes(k)&&!acidN.includes(k));
   const filled=other.filter(k=>pl[k].some(ess)).length;assert.ok(filled>=other.length*0.9,`${filled}/${other.length}`);});
 const toner=p=>sg(p).includes('layer:toner');
 t('OTC retinol is paused for the winter (tretinoin takes its night)',()=>{assert.strictEqual(pm.filter(k=>pl[k].some(p=>rr(p)==='retinol')).length,0);
@@ -24,7 +26,8 @@ t('no toner on any retinoid night; the retinoid comes right after the cleanser',
   assert.ok(!pl[k].some(toner),k);const i=pl[k].findIndex(p=>type(p)==='retinoid');
   assert.ok(pl[k].slice(0,i).every(p=>/cleanser/.test(type(p))),k+': '+pl[k].map(p=>p.genericName).join(' > '));}));
 t('non-retinoid nights keep the toner',()=>{const tonerP=prof.products.find(toner);if(!tonerP||!/pm|both/.test(tonerP.session))return;
-  const other=pm.filter(k=>!retN.includes(k));assert.ok(other.filter(k=>pl[k].some(toner)).length>=other.length*0.8);});
+  const other=pm.filter(k=>!retN.includes(k)&&!acidN.includes(k));assert.ok(other.filter(k=>pl[k].some(toner)).length>=other.length*0.8);});
+t('acid nights carry no toner and no hydrating layer',()=>acidN.forEach(k=>assert.ok(!pl[k].some(toner)&&!pl[k].some(ess),k)));
 t('a toner skipped the night before a retinoid night moves on, it does not land before the retinoid',()=>{
   const k=retN.find(k=>pl[add(k.split(':')[0],-1)+':pm']);const d=k.split(':')[0],prev=add(d,-1);
   const T=prof.products.find(toner);const pl2=plan(get,{...prof,logs:[{id:1,date:prev,session:'pm',productId:T.id,done:false,skipped:true}]},12);

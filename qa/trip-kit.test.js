@@ -57,7 +57,11 @@ t('the other acids get one night every two weeks, never closer',()=>{const o=exN
 t('no acid on the first night home, right after the last trip night\'s BHA',()=>{assert.ok(!pl['2026-11-25:pm'].some(p=>ag(p).includes('acid-exfoliant')&&!get('isRinseOffProduct')(p)),pl['2026-11-25:pm'].map(p=>p.genericName).join(', '));
   assert.strictEqual(R(BHA,'2026-11-25','pm')!=='',true);});
 t('two exfoliant nights a week still (from the first full week home)',()=>{for(let w='2026-12-02';add(w,6)<='2027-01-18';w=add(w,7))assert.strictEqual(exN.filter(k=>{const d=k.split(':')[0];return d>=w&&d<=add(w,6);}).length,2,w);});
-t('Ginseng essence every morning, never in the evening',()=>{const am=keys('am').filter(home);assert.ok(am.filter(k=>ids(pl[k]).includes(GIN.id)).length>=am.length*0.95);keys('pm').filter(home).forEach(k=>assert.ok(!ids(pl[k]).includes(GIN.id),k));});
+// 2026-11-30: the Ginseng essence carries 2% niacinamide, so it never shares a
+// morning with the niacinamide 10% (every morning since 2026-11-28); the real
+// profile moved it to the evenings (ginseng_to_evenings_v1, not applied in
+// this Nov 10 simulation)
+t('Ginseng essence never on a morning with the niacinamide 10%',()=>keys('am').filter(home).forEach(k=>assert.ok(!(ids(pl[k]).includes(GIN.id)&&ids(pl[k]).includes(NIA.id)),k)));
 t('bamboo cream every evening, Red Bean gel every morning (and never the other way round)',()=>{keys('pm').filter(home).forEach(k=>{assert.ok(ids(pl[k]).includes(CREAM.id),k);assert.ok(!ids(pl[k]).includes(RED.id),k);});keys('am').filter(home).forEach(k=>{assert.ok(ids(pl[k]).includes(RED.id),k);assert.ok(!ids(pl[k]).includes(CREAM.id),k);});});
 t('snail essence and Marine Hyaluronics share the evenings evenly',()=>{const c=[SNAIL,MARINE].map(p=>keys('pm').filter(home).filter(k=>ids(pl[k]).includes(p.id)).length);assert.ok(Math.min(...c)>=6&&Math.abs(c[0]-c[1])<=3,c.join('/'));});
 t('VinoHydra about 3 times a week',()=>{const n=keys('pm').filter(home).filter(k=>ids(pl[k]).includes(VINO.id)).length,w=keys('pm').filter(home).length/7;assert.ok(n/w>=2.5&&n/w<=3.2,(n/w).toFixed(2));});

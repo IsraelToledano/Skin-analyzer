@@ -218,7 +218,7 @@ try { if (typeof window !== "undefined" && typeof document !== "undefined" && ty
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2026-11-30.1";
+const APP_VERSION = "2026-12-01.1";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -595,7 +595,9 @@ const CATEGORY_STEP_ORDER = {
   // Vitamin C goes on before niacinamide when the two share a morning (a
   // gentle derivative can — see isVitaminCDerivative). They used to tie at
   // 35, which left the order to whichever product id sorted first.
-  vitc: 34,
+  // 2026-12-01: and before the essences — an L-ascorbic serum (pH ~3.5)
+  // goes on clean skin, not over a snail essence (the Wednesday evening).
+  vitc: 25,
   niacinamide: 35,
   retinoid: 45,
   serum: 50,
@@ -618,7 +620,14 @@ const CATEGORY_STEP_ORDER = {
 // The type stays "mask" (so the weekly mask rotation is unchanged) — only
 // the position moves. Name/brand only; notes are never read here.
 const isWashOffMask = p => detectType(p) === "mask" && /clay|pore mask|pore cleansing|d[eé]tox|wash.?off|rinse.?off/i.test([p.genericName, p.brandName].filter(Boolean).join(" "));
-const canonicalStepOrder = p => isWashOffMask(p) ? 16 : CATEGORY_STEP_ORDER[detectType(p)] ?? 50;
+// 2026-12-01 (his "why is there so much after the BHA?"): exfoliant sat at
+// 18 for every acid since 2026-10-01 — right for what washes off (the
+// Microfoliant, the peels: anything before them is rinsed away with them),
+// but it put a leave-on acid before the toner, against the makers' own
+// directions (Paula's Choice: after cleansing and toning). A leave-on acid
+// now goes after the toner (22) and before essences and serums.
+const isWashOffExfoliant = p => !!p && detectType(p) === "exfoliant" && (isRinseOffProduct(p) || /microfoliant|powder exfoliant|peeling solution|gel peel/.test([p.genericName, p.brandName].filter(Boolean).join(" ").toLowerCase()));
+const canonicalStepOrder = p => isWashOffMask(p) ? 16 : detectType(p) === "exfoliant" ? (isWashOffExfoliant(p) ? 18 : 22) : CATEGORY_STEP_ORDER[detectType(p)] ?? 50;
 // The step cap is about how much you're asking your FACE to absorb in one
 // session. Lip balm isn't on that skin, competes with nothing, conflicts
 // with nothing — so it shouldn't push a real step off the day. It is
@@ -3956,6 +3965,47 @@ const MIGRATIONS = [{
     });
     return changed ? { ...profile, products } : profile;
   }
+}, {
+  id: "pores_week_v2",
+  // Israel, 2026-12-01 ("כן" to the week he asked for on 2026-11-28/29: the
+  // AHAs back, BHA twice — one evening, one morning with niacinamide —
+  // vitamin C twice for the spots, azelaic left exactly as it is):
+  //   evenings  Sun tretinoin · Mon BHA (Vinopure serum) · Tue tretinoin ·
+  //             Wed vitamin C · Thu retinol · Fri the other acids · Sat clay
+  //   mornings  niacinamide daily · Sun vitamin C · Mon/Wed/Fri azelaic ·
+  //             Thu Paula's BHA (with the gentle cleanser)
+  // The plan entry starts the evenings; fixedDays pins the three products
+  // that now run on set days; the acids paused for the pore week come back
+  // (the AHA 30% peel at its 8-weekly pace). Paula's how-to gains the
+  // morning order, only over our own earlier text.
+  apply: profile => {
+    if (todayStr() < "2026-12-01") return profile;
+    const PAULA_OLD = "Leave-on: don't rinse it off. On dry skin, sweep a thin layer over the whole face with a cotton pad (or press it in with your palms) — nose, forehead and chin included. It stays on all night under your moisturizer.";
+    const PAULA_NEW = "Leave-on: don't rinse it off. On dry skin (after the toner, if it's on), sweep a thin layer over the whole face with a cotton pad (or press it in with your palms) — nose, forehead and chin included. Let it absorb 2–3 minutes, then niacinamide, moisturizer and sunscreen.";
+    const hay = p => [p.genericName, p.brandName].filter(Boolean).join(" ").toLowerCase();
+    let changed = false;
+    const products = (profile.products || []).map(p => {
+      if (!p) return p;
+      let q = p;
+      if (p.poresPaused) {
+        const { poresPaused, ...rest } = p;
+        q = { ...rest, scheduled: true };
+      }
+      if (/paula/.test(hay(p)) && /bha liquid|skin perfecting/.test(hay(p)) && !hasFixedDays(p)) {
+        q = { ...q, session: "am", frequency: "weekly", fixedDays: [{ weekday: 4, session: "am" }], ...(typeof p.howTo !== "string" || !p.howTo.trim() || p.howTo.trim() === PAULA_OLD ? { howTo: PAULA_NEW } : {}) };
+      } else if (/trader joe/.test(hay(p)) && detectType(p) === "vitc" && !hasFixedDays(p)) {
+        q = { ...q, session: "both", frequency: "twice-weekly", fixedDays: [{ weekday: 0, session: "am" }, { weekday: 3, session: "pm" }] };
+      } else if (isAzelaic(p) && !hasFixedDays(p)) {
+        q = { ...q, session: "am", frequency: "three-weekly", fixedDays: [{ weekday: 1, session: "am" }, { weekday: 3, session: "am" }, { weekday: 5, session: "am" }] };
+      }
+      if (q !== p) changed = true;
+      return q;
+    });
+    const procs = profile.procedures || [];
+    const hasPlan = procs.some(x => x && x.type === "rotation" && x.plan === "winterPoresAHA");
+    if (!changed && hasPlan) return profile;
+    return { ...profile, products, procedures: hasPlan ? procs : [...procs, { date: "2026-12-01", type: "rotation", plan: "winterPoresAHA" }] };
+  }
 }];
 const applyMigrations = profile => {
   if (!profile) return profile;
@@ -4609,7 +4659,14 @@ const ROTATION_PLANS = {
   // and Wednesday as the rest night.
   //   Sun tretinoin · Mon BHA · Tue tretinoin · Wed rest ·
   //   Thu retinol (tretinoin once it's finished) · Fri BHA · Sat clay mask
-  winterPores: [{ role: "tretinoin", weekday: 0 }, { role: "exfoliant", weekday: 1, prefer: "salicylic", othersEvery: 0 }, { role: "tretinoin", weekday: 2 }, { role: "retinol", weekday: 4, fallback: "tretinoin" }, { role: "exfoliant", weekday: 5, prefer: "salicylic", othersEvery: 0 }, { role: "mask", weekday: 6 }]
+  winterPores: [{ role: "tretinoin", weekday: 0 }, { role: "exfoliant", weekday: 1, prefer: "salicylic", othersEvery: 0 }, { role: "tretinoin", weekday: 2 }, { role: "retinol", weekday: 4, fallback: "tretinoin" }, { role: "exfoliant", weekday: 5, prefer: "salicylic", othersEvery: 0 }, { role: "mask", weekday: 6 }],
+  // 2026-12-01 (his choice): the AHAs come back and the BHA moves one of
+  // its turns to a morning. Evenings: Sun tretinoin · Mon BHA · Tue
+  // tretinoin · Wed vitamin C (a fixed step, see fixedDays) · Thu retinol ·
+  // Fri the other acids in turn (`prefer: "others"`) · Sat clay mask.
+  // Mornings (fixed days): Paula's BHA Thursday, vitamin C Sunday, azelaic
+  // Mon/Wed/Fri; niacinamide every morning.
+  winterPoresAHA: [{ role: "tretinoin", weekday: 0 }, { role: "exfoliant", weekday: 1, prefer: "salicylic", othersEvery: 0 }, { role: "tretinoin", weekday: 2 }, { role: "retinol", weekday: 4, fallback: "tretinoin" }, { role: "exfoliant", weekday: 5, prefer: "others" }, { role: "mask", weekday: 6 }]
 };
 const ROTATION_SLOTS = ROTATION_PLANS.winter;
 // The plan in force on `ds`: the latest "rotation" entry on or before it
@@ -4694,7 +4751,10 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
   // evening the same day — and the evening run then keeps it out of the
   // next morning — so it belongs to the morning only.
   const onceADayActive = p => p.session === "both" && !isRinseOffProduct(p) && classifyActiveGroups(p).length > 0;
-  const sessionProducts = products.filter(p => p.scheduled && (p.session === session || p.session === "both" && !(session === "pm" && onceADayActive(p))));
+  // A fixed-day product runs only on its days (step 1c) — never through
+  // the frequency machinery.
+  const sessionProducts = products.filter(p => p.scheduled && !hasFixedDays(p) && (p.session === session || p.session === "both" && !(session === "pm" && onceADayActive(p))));
+  const fixedHere = (products || []).filter(p => p && p.scheduled && fixedDaysOf(p).some(f => f.session === session));
   // Rotation-pool members (see ROTATION_CATEGORY_ROLES / step 2d below) are
   // scheduled exclusively through the dedicated pool logic — excluding
   // them here stops them from ALSO being picked up by the normal
@@ -4783,6 +4843,9 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
     const ds = cur;
     const dayList = [];
     const placedIds = new Set();
+    // what was served before today, so the final check (3b) can undo a step
+    // it takes back out
+    const servedBefore = { ...lastServed }, countBefore = { ...servedCount };
     // 1. Pinned one-offs for today.
     oneOffs.forEach(p => {
       if (p.nextDate === ds) {
@@ -4835,6 +4898,7 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
       if (role) pinnedRoleOn[role] = ds;
     });
     let recoveryMorning = false;
+    let acidLastNight = false;
     if (pmPlan) {
       // What actually ran last night. When steps were ticked off that night,
       // the ticked ones are what ran — a step on the plan that was never
@@ -4854,6 +4918,7 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
         if (!placedIds.has(id) && blockedMorningAfter(byId.get(id))) excludedToday.add(id);
       });
       const strongLastNight = [...ranLastNight].map(id => byId.get(id)).filter(isStrongEveningStep);
+      acidLastNight = strongLastNight.some(isAcidEveningStep);
       if (strongLastNight.some(isAcidEveningStep)) {
         sessionProducts.forEach(p => {
           if (placedIds.has(p.id) || !isAzelaic(p)) return;
@@ -4937,6 +5002,31 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
     sessionProducts.forEach(p => {
       if (isDs(p.activeFrom) && ds < p.activeFrom && !placedIds.has(p.id)) excludedToday.add(p.id);
     });
+    // Fixed-day steps due today (step 1c places them). They sit out
+    // whenever the skin needs a break, like any other step: a recovery
+    // morning, azelaic after an acid night, a skin break, a trip, before
+    // activeFrom, a hand-added step that took them out.
+    const fixedToday = kit ? [] : fixedHere.filter(p => {
+      if (!fixedOn(p, ds, session) || placedIds.has(p.id) || excludedToday.has(p.id)) return false;
+      if (isDs(p.activeFrom) && ds < p.activeFrom) return false;
+      if (session === "am" && recoveryMorning && blockedOnRecoveryMorning(p)) return false;
+      if (acidLastNight && isAzelaic(p)) return false;
+      const brk = skinBreakOn(procedures, ds);
+      if (brk && (isAzelaic(p) || isWashOffMask(p) || (session === "am" && blockedOnRecoveryMorning(p)) || isActiveIngredient(p))) return false;
+      if (trip && tripLeavesOut(p)) return false;
+      if (isActiveIngredient(p) && procedureBlocksActives(ds)) return false;
+      return true;
+    });
+    // A morning with a leave-on acid (the BHA morning) washes with the
+    // gentle cleanser: an acid face wash under a leave-on acid is the same
+    // acid twice.
+    const acidMorning = session === "am" && fixedToday.some(p => isLeaveOnAcid(p));
+    if (acidMorning) {
+      const gentleCleanserExists = (products || []).some(p => p.scheduled && detectType(p) === "cleanser" && classifyActiveGroups(p).length === 0);
+      if (gentleCleanserExists) sessionProducts.forEach(p => {
+        if (!placedIds.has(p.id) && ["cleanser", "cleanser_oil"].includes(detectType(p)) && classifyActiveGroups(p).includes("acid-exfoliant")) excludedToday.add(p.id);
+      });
+    }
     excludedToday.forEach(id => { if (placedIds.has(id)) excludedToday.delete(id); });
     // 2. Carried-over skips — guaranteed to reappear, whole group together.
     // Except onto a day where a step the user added (pin) or a one-off
@@ -4983,8 +5073,10 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
     // against everything placed today.
     const placedGroups = new Set();
     const placedConflictGroups = new Set();
+    const placedTreatmentActives = new Set();
     const registerPlaced = prod => {
       if (!prod) return;
+      if (classifyActiveGroups(prod).length || isAzelaic(prod)) keyActivesOf(prod).forEach(a => placedTreatmentActives.add(a));
       classifySingletonGroups(prod).forEach(g => placedGroups.add(g));
       conflictGroupsFor(prod).forEach(g => placedConflictGroups.add(g));
       // Rest-night tracking: registerPlaced is the one hook every placement
@@ -4996,7 +5088,21 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
       if (costsRestNight(prod)) lastActiveDate = ds;
     };
     placedIds.forEach(id => registerPlaced(products.find(p => p.id === id)));
-    const conflictsWithToday = prod => groupsConflict(conflictGroupsFor(prod), Array.from(placedConflictGroups));
+    // An optional hydrating layer also gives way when it would double a
+    // treatment's active (the Ginseng essence's 2% niacinamide on a
+    // niacinamide 10% morning).
+    const conflictsWithToday = prod => groupsConflict(conflictGroupsFor(prod), Array.from(placedConflictGroups)) || isOptionalLayer(prod) && [...keyActivesOf(prod)].some(a => placedTreatmentActives.has(a));
+    // 1c. Fixed-day steps (see fixedDaysOf): placed before the guaranteed
+    // foundations, so the morning's cleanser already knows a leave-on acid
+    // is coming.
+    fixedToday.forEach(p => {
+      if (placedIds.has(p.id) || conflictsWithToday(p)) return;
+      dayList.push({ productId: p.id, carried: false, fixed: true });
+      lastServed[p.id] = ds;
+      servedCount[p.id] = (servedCount[p.id] || 0) + 1;
+      placedIds.add(p.id);
+      registerPlaced(p);
+    });
     // 2c. Guaranteed foundational steps: cleanser and moisturizer claim a
     // slot whenever something in that category is due, ahead of the
     // general competitive fill below — a routine meant to always run 5
@@ -5033,7 +5139,7 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
       // Recovery morning with only an acid cleanser on the morning list:
       // borrow the gentlest scheduled cleanser (no actives; the everyday
       // one first) so the morning still starts with a wash.
-      if (cat === "cleanser" && recoveryMorning && !due.length) {
+      if (cat === "cleanser" && (recoveryMorning || acidMorning) && !due.length) {
         const gentle = (products || []).filter(p => p.scheduled && detectType(p) === "cleanser" && classifyActiveGroups(p).length === 0 && !placedIds.has(p.id) && !excludedToday.has(p.id))
           .sort((a, b) => (FREQ_DAYS[a.frequency] || 99) - (FREQ_DAYS[b.frequency] || 99) || String(a.id).localeCompare(String(b.id)))[0];
         if (gentle) {
@@ -5214,6 +5320,13 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
           if (othersDue && others.length) pickFrom = others;
           else if (prefs.length) pickFrom = prefs;
           else if (prefsAny.length) pickFrom = prefsAny;
+        } else if (slot.prefer === "others") {
+          // the other acids' night (winterPoresAHA Friday): AHAs, the peels,
+          // the Microfoliant in their own fair turn — the BHAs have theirs
+          const others = pickFrom.filter(c => !isSalicylicLeaveOn(c.p));
+          const othersAny = candidates.filter(c => !isSalicylicLeaveOn(c.p));
+          if (others.length) pickFrom = others;
+          else if (othersAny.length) pickFrom = othersAny;
         }
         const winner = pickFrom[0].p;
         if (conflictsWithToday(winner)) return;
@@ -5272,6 +5385,22 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
         placedIds.delete(e.productId);
       }
       placedGroups.add("layer:toner");
+    }
+    // 2f. Acid nights (2026-12-01): cleanser → acid → moisturizer → lip.
+    //    Toner, essences, hydrating masks, self-tan and the rest sit out; a
+    //    step he added by hand, or already ticked, stays. A packed trip day
+    //    is exactly what he packed, so it's left alone.
+    if (!kit && session === "pm" && [...placedIds].some(id => isAcidNightStep(byId.get(id)))) {
+      const extra = p => p && !ACID_NIGHT_TYPES.has(detectType(p));
+      for (let i = dayList.length - 1; i >= 0; i--) {
+        const e = dayList[i];
+        if (e.pinned || e.fixed) continue;
+        if (logs.some(l => l.date === ds && l.session === session && l.productId === e.productId && l.done)) continue;
+        if (!extra(byId.get(e.productId))) continue;
+        dayList.splice(i, 1);
+        placedIds.delete(e.productId);
+      }
+      sessionProducts.forEach(p => { if (!placedIds.has(p.id) && extra(p)) excludedToday.add(p.id); });
     }
     // 3. Fill remaining budget from the group pool, most-overdue-first.
     //    A group's overdue score is its most-overdue member; a group only
@@ -5382,6 +5511,34 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
           remaining -= cost;
         }
       });
+    }
+    // 3b. The session as a whole (2026-12-01): whatever path a step came in
+    //    by (an acid from the general fill, a hydrating layer placed before
+    //    the treatment it doubles), an acid night keeps its recipe and no
+    //    optional layer doubles a treatment's active. Steps he added, fixed
+    //    days and ticked steps stay.
+    {
+      const keep = e => e.pinned || e.fixed || logs.some(l => l.date === ds && l.session === session && l.productId === e.productId && l.done);
+      const drop = i => {
+        const id = dayList[i].productId;
+        dayList.splice(i, 1);
+        placedIds.delete(id);
+        if (Object.prototype.hasOwnProperty.call(servedBefore, id)) lastServed[id] = servedBefore[id]; else delete lastServed[id];
+        servedCount[id] = countBefore[id] || 0;
+      };
+      const now = () => dayList.map(e => byId.get(e.productId)).filter(Boolean);
+      if (!kit && session === "pm" && now().some(isAcidNightStep)) {
+        for (let i = dayList.length - 1; i >= 0; i--) {
+          const p = byId.get(dayList[i].productId);
+          if (p && !ACID_NIGHT_TYPES.has(detectType(p)) && !keep(dayList[i])) drop(i);
+        }
+      }
+      const treatActives = new Set();
+      now().filter(p => classifyActiveGroups(p).length || isAzelaic(p)).forEach(p => keyActivesOf(p).forEach(a => treatActives.add(a)));
+      for (let i = dayList.length - 1; i >= 0; i--) {
+        const p = byId.get(dayList[i].productId);
+        if (p && isOptionalLayer(p) && !keep(dayList[i]) && [...keyActivesOf(p)].some(a => treatActives.has(a))) drop(i);
+      }
     }
     // A finished evening/morning is what actually happened: a step logged
     // done on a past day counts as used even when today's plan for that
@@ -5777,8 +5934,51 @@ const NIGHT_KINDS = {
   bha: { label: "BHA night", short: "BHA", color: "orange" },
   acid: { label: "Acid night", short: "Acid", color: "orange" },
   mask: { label: "Mask night", short: "Mask", color: "green" },
+  vitc: { label: "Vitamin C night", short: "Vit C", color: "peach" },
   rest: { label: "Rest night", short: "Rest", color: "muted" }
 };
+// ─── FIXED DAYS, NIGHT RECIPES, KEY ACTIVES (2026-12-01) ─────────────────────
+// Fixed days: a product with `fixedDays: [{ weekday, session }]` runs on
+// exactly those weekdays and sessions (0 = Sunday) instead of by frequency —
+// the week he chose: BHA Thursday morning, vitamin C Sunday morning and
+// Wednesday evening, azelaic Monday/Wednesday/Friday mornings. A fixed step
+// still sits out when the skin needs it to (a recovery morning, a skin
+// break, a trip, before activeFrom) — it then waits for its next day.
+const fixedDaysOf = p => p && Array.isArray(p.fixedDays) ? p.fixedDays.filter(f => f && Number.isInteger(f.weekday) && f.weekday >= 0 && f.weekday <= 6 && (f.session === "am" || f.session === "pm")) : [];
+const hasFixedDays = p => fixedDaysOf(p).length > 0;
+const fixedOn = (p, ds, session) => fixedDaysOf(p).some(f => f.session === session && f.weekday === weekdayOf(ds));
+const FIXED_DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const fixedDaysLabel = p => fixedDaysOf(p).slice().sort((a, b) => a.weekday - b.weekday || (a.session === "am" ? -1 : 1)).map(f => `${FIXED_DAY_NAMES[f.weekday]} ${f.session.toUpperCase()}`).join(" · ");
+// Night recipes: an acid night is cleanser → acid → moisturizer → lip.
+// The engine used to fill every evening with whatever daily layer was due,
+// up to the cap; with the toner kept off retinoid nights, the toner and the
+// essences piled onto the acid nights (six steps). The hydrating layers now
+// go to the other evenings and the mornings.
+const ACID_NIGHT_TYPES = new Set(["cleanser", "cleanser_oil", "exfoliant", "moisturizer", "lip"]);
+const isAcidNightStep = p => !!p && classifyActiveGroups(p).includes("acid-exfoliant") && !["cleanser", "cleanser_oil"].includes(detectType(p));
+// Key actives by what a product CONTAINS, not only what it is: the Ginseng
+// essence is an "essence" but carries 2% niacinamide, so on a morning with
+// the niacinamide 10% it doubled it unseen. Read from the review's
+// ingredient notes (RANK_DATA actives); a mention marked as a low or trace
+// dose doesn't count.
+const KEY_ACTIVE_PATTERNS = [["niacinamide", /niacinamide/i], ["vitamin-c", /ascorbic|\bvitamin c\b/i], ["retinoid", /retinol|retinal\b|tretinoin|retinoic/i], ["acid-exfoliant", /salicylic|glycolic|lactic acid|mandelic|betaine salicylate|\bahas?\b|\bbha\b/i], ["azelaic", /azelaic/i], ["benzoyl", /benzoyl/i]];
+const LOW_DOSE_NOTE = /low dose|low levels?|\btrace\b|parts per billion|small rinse-off|after the [a-z ]*buffer|a little /i;
+const keyActivesOf = p => {
+  const out = new Set();
+  if (!p) return out;
+  classifyActiveGroups(p).forEach(g => out.add(g));
+  if (isAzelaic(p)) out.add("azelaic");
+  const r = getProductRank(p);
+  (r && Array.isArray(r.actives) ? r.actives : []).forEach(line => {
+    if (typeof line !== "string" || LOW_DOSE_NOTE.test(line)) return;
+    KEY_ACTIVE_PATTERNS.forEach(([k, re]) => { if (re.test(line)) out.add(k); });
+  });
+  return out;
+};
+// An optional layer: a hydrating step with no treatment active of its own
+// (toner, essence, hydrating serum or mask). It gives way when it would
+// double a treatment's active in the same session.
+const isOptionalLayer = p => !!p && ["toner", "mist", "essence", "serum", "mask", "faceoil", "eye"].includes(detectType(p)) && classifyActiveGroups(p).length === 0 && !isAzelaic(p) && !isWashOffMask(p);
 const nightKind = prods => {
   const list = (prods || []).filter(p => p && p.id !== undefined);
   const name = p => [p.genericName, p.brandName].filter(Boolean).join(" ").toLowerCase();
@@ -5789,6 +5989,7 @@ const nightKind = prods => {
     const acids = list.filter(p => !isRinseOffProduct(p) && classifyActiveGroups(p).includes("acid-exfoliant") && !isAzelaic(p));
     if (acids.length) key = acids.every(isSalicylicLeaveOn) ? "bha" : "acid";
     else if (list.some(p => conflictGroupsFor(p).includes("clay-mask"))) key = "mask";
+    else if (list.some(p => detectType(p) === "vitc")) key = "vitc";
   }
   return { key, ...NIGHT_KINDS[key] };
 };
@@ -6792,7 +6993,7 @@ const RoutineBlock = ({
         whiteSpace: "nowrap",
         flexShrink: 0
       }
-    }, FREQS[p.frequency]), p.carried && !done && /*#__PURE__*/React.createElement("span", {
+    }, hasFixedDays(p) ? fixedDaysLabel(p) : FREQS[p.frequency]), p.carried && !done && /*#__PURE__*/React.createElement("span", {
       style: {
         fontSize: 10,
         background: T.faint,
@@ -7900,7 +8101,7 @@ const ProductRow = ({
       fontSize: 11,
       fontWeight: 600
     }
-  }, p.session === "both" ? "AM+PM" : p.session?.toUpperCase(), " · ", FREQS[p.frequency] || p.frequency), isDs(p.activeFrom) && p.activeFrom > todayStr() && /*#__PURE__*/React.createElement("span", {
+  }, hasFixedDays(p) ? fixedDaysLabel(p) : `${p.session === "both" ? "AM+PM" : p.session?.toUpperCase()} · ${FREQS[p.frequency] || p.frequency}`), isDs(p.activeFrom) && p.activeFrom > todayStr() && /*#__PURE__*/React.createElement("span", {
     "data-testid": "active-from",
     style: {
       background: T.blueSoft || T.faint,
@@ -8208,7 +8409,7 @@ const ProductDetailModal = ({ product, onClose }) => {
     }
   }, cat), product.scheduled && /*#__PURE__*/React.createElement("span", {
     style: { fontSize: 11, fontWeight: 600, background: T.faint, color: T.muted, borderRadius: 100, padding: "2px 9px" }
-  }, product.session === "both" ? "AM+PM" : product.session?.toUpperCase(), " · ", FREQS[product.frequency] || product.frequency));
+  }, hasFixedDays(product) ? fixedDaysLabel(product) : `${product.session === "both" ? "AM+PM" : product.session?.toUpperCase()} · ${FREQS[product.frequency] || product.frequency}`));
 
   const stepSection = stepInfo && /*#__PURE__*/React.createElement("div", {
     style: { marginBottom: 14 }
@@ -9043,6 +9244,7 @@ const checkupStatus = (today = todayStr(), last = LAST_CHECKUP) => {
 // and listed here; big ones (adding, removing or replacing a product) come
 // as a card above and wait for him. Newest first.
 const CLAUDE_CHANGES = [
+  { date: "2026-12-01", text: "השבוע החדש: BHA בשני בערב ובחמישי בבוקר, שאר החומצות חוזרות בשישי, ויטמין C בראשון בבוקר וברביעי בערב, אזלאית בשני/רביעי/שישי בבוקר. ערבי חומצה רזים (סבון, חומצה, קרם, שפתיים), טונר לפני חומצה שנשארת על העור, ובדיקה של כל ערב לפני כל שינוי." },
   { date: "2026-11-30", text: "ה־Ginseng Essence Water עבר לערבים: בבוקר הוא נפגש עם הניאצינמיד 10%, ו־2% הניאצינמיד שבו היו כפילות." },
   { date: "2026-11-30", text: "נבנו עשרת הרעיונות שאישרת: מבט שבועי, סוג הלילה, כותרת רזה, מצב כהה, ניקוי הפרופיל, שאלה שבועית, בדיקה חודשית, גיבוי, בדיקה עצמאית וכללי השינויים." },
   { date: "2026-11-29", text: "בהחלפת שלב: שמן ניקוי לא מוצע במקום הסבון, ומסכת חימר לא מוצעת שוב בתוך שבוע." },

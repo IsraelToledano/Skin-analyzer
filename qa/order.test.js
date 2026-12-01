@@ -34,7 +34,9 @@ t('"why this step" ignores a stale stored stepOrder',()=>{
   assert.strictEqual(A.stepInfoFor(stale).name,'Essence');
 });
 console.log('full canonical order');
-const all=[['cleanser_oil','Cleansing Oil'],['cleanser','Gel Cleanser'],['exfoliant','Glycolic Acid 7% Toning Solution'],['toner','Hydrating Toner'],['essence','Snail 96 Mucin Power Essence'],['vitc','Vitamin C Serum'],['retinoid','Retinol Serum'],['serum','Peptide Serum'],['eye','Eye Cream'],['mask','Sheet Mask'],['faceoil','Squalane Face Oil'],['moisturizer','Barrier Cream Moisturizer'],['lip','Lip Balm'],['spf','SPF 50 Sunscreen']];
+// 2026-12-01: a LEAVE-ON acid (the glycolic toner here) now follows the toner,
+// as the makers direct; vitamin C goes on before the essences
+const all=[['cleanser_oil','Cleansing Oil'],['cleanser','Gel Cleanser'],['toner','Hydrating Toner'],['exfoliant','Glycolic Acid 7% Toning Solution'],['vitc','Vitamin C Serum'],['essence','Snail 96 Mucin Power Essence'],['retinoid','Retinol Serum'],['serum','Peptide Serum'],['eye','Eye Cream'],['mask','Sheet Mask'],['faceoil','Squalane Face Oil'],['moisturizer','Barrier Cream Moisturizer'],['lip','Lip Balm'],['spf','SPF 50 Sunscreen']];
 t('each test product classifies into its intended category',()=>{all.forEach(([type,n],i)=>assert.strictEqual(A.detectType(P(i,n,'pm','daily')),type,n))});
 t('strict layering order holds across every category (a night without a retinoid)',()=>{
   const noRet=all.filter(([type])=>type!=='retinoid');

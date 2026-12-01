@@ -8,7 +8,9 @@ const LONG='Extremely Long Hydrating Rice Water Brightening Toner Essence Deluxe
   const b=await chromium.launch({executablePath:require('./chrome'),args:['--no-sandbox']});
   const products=[...baseProducts(),
     P(17,'Snail 96 Mucin Power Essence','pm','daily',{brandName:'COSRX'}),
-    P(30,'Glycolic Acid 7% Toning Solution','pm','daily',{brandName:'The Ordinary'}),
+    // not tonight: since 2026-12-01 an acid night is lean (wash, acid,
+    // moisturizer, lip), which would take the long-named toner off the list
+    P(30,'Glycolic Acid 7% Toning Solution','pm','weekly',{brandName:'The Ordinary',nextDate:'2027-06-01',rotationRole:'none'}),
     P(31,LONG,'pm','daily',{brandName:'Some Very Long Brand Name'})].filter(p=>![2,3,4].includes(p.id));
   for(const width of [320,390,430]){
     const ctx=await b.newContext({viewport:{width,height:900},deviceScaleFactor:2});

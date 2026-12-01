@@ -28,7 +28,9 @@ function checkDay(get,key,list,add){
     // R4 moisturizer every session
     if(!types.includes('moisturizer'))add('med',key,'no moisturizer');
     // R5 layering order (leave-on part): toner < essence < treatments < eye < mask < oil < moisturizer < lip < spf
-    const rank={exfoliant:0.5,toner:1,mist:1,essence:2,vitc:3,niacinamide:3,retinoid:3,serum:3.5,eye:4,mask:5,faceoil:6,moisturizer:7,selftan:7.5,lip:8,spf:9};
+    // 2026-12-01: a leave-on acid follows the toner (the makers' order; what
+    // washes off is out of this leave-on check), vitamin C goes before the essences
+    const rank={toner:1,mist:1,exfoliant:1.5,vitc:1.7,essence:2,niacinamide:3,retinoid:3,serum:3.5,eye:4,mask:5,faceoil:6,moisturizer:7,selftan:7.5,lip:8,spf:9};
     const leave=list.filter(p=>!RINSE_OFF(p));
     // on a retinoid night the hydrating layer (essence / leave-on cream mask)
     // goes after the retinoid, so it ranks just above it there
@@ -130,7 +132,10 @@ function audit(get,profile,planObj,days){
     // members one night every `othersEvery` days between them, so each
     // non-salicylic member is only owed a night when that adds up to one
     const salicylic=p=>{const h=[p.genericName,p.brandName].join(' ').toLowerCase();return /\bbha\b|salicylic/.test(h)&&!/\baha\b|glycolic|lactic|mandelic|\bpha\b|peel/.test(h);};
-    const preferDays=planDays.filter(d=>!tripOf(d)&&get('rotationSlotsOn')(profile.procedures,d).some(s=>s.role===r&&s.prefer==='salicylic'));
+    // a weekday slot only prefers salicylic on its own weekday (winterPoresAHA:
+    // Monday is the BHA, Friday the other acids)
+    const slotOn=(s,d)=>!Number.isInteger(s.weekday)||get('weekdayOf')(d)===s.weekday;
+    const preferDays=planDays.filter(d=>!tripOf(d)&&get('rotationSlotsOn')(profile.procedures,d).some(s=>s.role===r&&s.prefer==='salicylic'&&slotOn(s,d)));
     const othersEvery=(get('rotationSlotsOn')(profile.procedures,preferDays[0]||planDays[0]).find(s=>s.role===r&&s.prefer)||{}).othersEvery||14;
     const others=members.filter(p=>!salicylic(p));
     const owedOther=preferDays.length?preferDays.length/othersEvery/Math.max(1,others.length):Infinity;
@@ -154,7 +159,9 @@ function audit(get,profile,planObj,days){
       // retinoid nights deliberately leave the toner and essence slots empty (lean nights)
       // retinoid nights leave the toner out (the retinoid goes on dry skin);
       // the hydrating layer now comes after it (winter), so only toner is lean
-      const lean=(g==='layer:toner')?Object.entries(planObj).filter(([k,l])=>k.endsWith(':'+s)&&l.some(p=>get('detectType')(p)==='retinoid')).length:0;
+      // and since 2026-12-01 acid nights are lean too: no toner, no essence
+      const acidNight=l=>l.some(p=>!['cleanser','cleanser_oil'].includes(get('detectType')(p))&&get('classifyActiveGroups')(p).includes('acid-exfoliant'));
+      const lean=Object.entries(planObj).filter(([k,l])=>k.endsWith(':'+s)&&((g==='layer:toner'&&l.some(p=>get('detectType')(p)==='retinoid'))||((g==='layer:toner'||g==='layer:essence')&&acidNight(l)))).length;
       const kitN=planDays.filter(kitDay).length;
       if(filled<(days-lean-kitN)*0.9)add('med',`freq:${s}`,`${g} slot filled only ${filled}/${days-lean-kitN} ${s.toUpperCase()}s`);
       // fair turns are judged per unit of share: a product with shareWeight 2
@@ -172,12 +179,24 @@ function audit(get,profile,planObj,days){
       const l=layer(p);const shared=l&&p.frequency==='daily'&&scheduled.some(o=>o!==p&&!role(o)&&o.frequency==='daily'&&layer(o)===l&&(o.session===s||o.session==='both'));
       if(shared)return;
       let exp=expected[p.frequency];if(!exp)return;
+      // fixed days (2026-12-01): owed exactly its weekdays in this session
+      const fx=get('fixedDaysOf')(p);
+      if(fx.length){const ws=fx.filter(f=>f.session===s).map(f=>f.weekday);exp=planDays.filter(d=>ws.includes(get('weekdayOf')(d))).length;if(!exp)return;}
+      // self-tan only goes on an evening without a retinoid, an acid or
+      // vitamin C; the self-tans share those evenings
+      if(type(p)==='selftan'&&s==='pm'){const free=planDays.filter(d=>!(planObj[d+':pm']||[]).some(q=>get('classifyActiveGroups')(q).some(g=>['retinoid','acid-exfoliant','vitamin-c'].includes(g))&&type(q)!=='selftan'&&!['cleanser','cleanser_oil'].includes(type(q)))).length;
+        const tans=scheduled.filter(q=>type(q)==='selftan'&&(q.session==='pm'||q.session==='both')).length||1;exp=Math.min(exp,free/tans);}
       if(tripOut(p))exp*=(days-tripDays)/days; // the trip leaves it out
       // a product starting on a later date (p.activeFrom) is judged only on
       // the days it is active
       if(/^\d{4}-\d{2}-\d{2}$/.test(p.activeFrom||'')){const act=planDays.filter(d=>d>=p.activeFrom).length;if(!act)return;exp*=act/days;}
       const got=c[s]||0;
-      if(got===0)add('high',`freq:${s}`,`"${nameOf(p)}" never appears in ${s.toUpperCase()} (${p.frequency})`);
+      // an optional layer that would double a treatment's active on every
+      // session (2026-11-30: the Ginseng's 2% niacinamide on the niacinamide
+      // 10% mornings) sits out on purpose: med, and it says why
+      const doubles=got===0&&get('isOptionalLayer')(p)&&[...get('keyActivesOf')(p)].find(a=>scheduled.some(o=>o!==p&&(o.session===s||o.session==='both')&&get('classifyActiveGroups')(o).length&&get('keyActivesOf')(o).has(a)&&(o.frequency==='daily')));
+      if(doubles)add('info',`freq:${s}`,`"${nameOf(p)}" sits out every ${s.toUpperCase()}: it would double ${doubles}`);
+      else if(got===0)add('high',`freq:${s}`,`"${nameOf(p)}" never appears in ${s.toUpperCase()} (${p.frequency})`);
       else if(got<exp*0.6)add(p.frequency==='daily'?'info':'med',`freq:${s}`,`"${nameOf(p)}" ${got}× in ${days} ${s.toUpperCase()}s, expected ~${Math.round(exp)} (${p.frequency})`);
       else if(got>exp*1.6+1)add('med',`freq:${s}`,`"${nameOf(p)}" ${got}× in ${days} ${s.toUpperCase()}s, expected ~${Math.round(exp)} (${p.frequency})`);
     });

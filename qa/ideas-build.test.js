@@ -19,7 +19,7 @@ t('leave-on salicylic only → BHA night; any other acid → Acid night',()=>{as
 t('clay mask → Mask night; a hydrating mask, an acid face wash, azelaic or nothing → Rest',()=>{assert.strictEqual(NK([gel,clay,moist]).key,'mask');[[gel,hyd,moist],[sa,moist],[aze,moist],[],null,[null,{}]].forEach(l=>assert.strictEqual(NK(l).key,'rest',JSON.stringify(l&&l.map(p=>p&&p.genericName))));});
 t('every kind has a label and a short tag',()=>Object.values(get('NIGHT_KINDS')).forEach(k=>assert.ok(k.label&&k.short&&k.short.length<=7&&k.color)));
 const repPath=['/home/claude/data6/report.txt','/home/claude/data5/report.txt'].find(f=>fs.existsSync(f));
-if(repPath){const real=get('applyMigrations')(JSON.parse(fs.readFileSync(repPath,'utf8')).profile);const pl=plan(get,real,7);
+if(repPath){const real=get('applyMigrations')(JSON.parse(fs.readFileSync(repPath,'utf8')).profile);const pl=plan(get,real,21);
   t('his week: Sun tret · Mon BHA · Tue tret · Wed rest · Thu retinol · Fri BHA · Sat mask',()=>{
     const want={'2026-11-30':'bha','2026-12-01':'tretinoin','2026-12-02':'rest','2026-12-03':'retinol','2026-12-04':'bha','2026-12-05':'mask','2026-12-06':'tretinoin'};
     Object.entries(want).forEach(([d,k])=>assert.strictEqual(NK(pl[d+':pm']||[]).key,k,d));});
