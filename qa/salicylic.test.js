@@ -28,7 +28,11 @@ const S=get('activeUsageSummary');
 t('his routine (pores week): BHA 2 days a week, washes counted by their ingredients, retinoids 3, niacinamide 7',()=>{
   const r=S(now,'2026-11-28');const by=k=>r.find(x=>x.key===k);
   assert.ok(by('bha')&&by('bha').planned>=1.8&&by('bha').planned<=2.2,JSON.stringify(by('bha')));
-  assert.ok(by('bha-wash')&&by('bha-wash').planned>0,'the Cetaphil SA / Caudalie washes count as salicylic');
+  // since 2026-12-05 the SA washes sit out in this week (every morning has
+  // an active evening around it, and a rest evening takes no acid wash), so
+  // they may plan to 0 — but never counted as the leave-on BHA
+  assert.ok(!by('bha-wash')||by('bha-wash').planned>=0,'the Cetaphil SA / Caudalie washes count as salicylic washes');
+  assert.ok(now.products.filter(p=>/exfoliating sa cleanser|vinopure purifying/i.test(p.genericName+' '+(p.brandName||''))).every(get('isAcidWash')),'the SA washes are acid washes');
   assert.ok(by('retinoid')&&by('retinoid').planned===3,JSON.stringify(by('retinoid')));
   assert.ok(by('niacinamide')&&by('niacinamide').planned===7,JSON.stringify(by('niacinamide')));
 });

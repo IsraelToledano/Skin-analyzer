@@ -56,7 +56,11 @@ t('nothing before the add changes, and the other session only from the next morn
         // evening before it (a product that ran at night sits out the next
         // morning), so an evening add may reflow the mornings after it.
         Object.keys(base).forEach(k=>{const [kd,ks]=k.split(':');
-          const mustHold=kd<d||(ks!==s&&(s==='am'||kd<=d));
+          // (since 2026-12-05 a morning still ahead also reads its own
+          // evening — an acid that night takes the vitamin C and the acid wash
+          // out of that morning — so an evening add on a later day may change
+          // that day's morning; today's morning, already over, holds)
+          const mustHold=kd<d||(ks!==s&&(s==='am'||kd<d||kd===d&&d===T));
           if(mustHold)assert.strictEqual(after[k],base[k],`${p.genericName} on ${d}:${s} changed ${k}`)});
       });
     }}

@@ -29,9 +29,16 @@ t('vitamin C still gets about two mornings a week (6-10 in 28 days) and they are
   const ks=amKeys.slice(0,28).filter(k=>pl[k].some(p=>p.id===vitc.id));assert.ok(ks.length>=6&&ks.length<=10,'vit C mornings: '+ks.length);});
 // 2026-12-05: never an acid wash under L-ascorbic vitamin C (the October
 // stacking), so a free morning with vitamin C gets the gentle wash
-t('the acid cleanser still runs on free mornings without vitamin C',()=>{
-  const free=amKeys.filter(k=>{const prev=pl[add(k.split(':')[0],-1)+':pm'];return prev&&!strongPm(prev)&&!pl[k].some(p=>p.id===vitc.id);});
-  assert.ok(free.length>=4);assert.ok(free.filter(k=>pl[k].some(p=>p.id===sa.id)).length>=free.length*0.6);});
+// and (2026-12-05) not on the morning of a retinoid or acid evening either
+t('the acid cleanser still runs on free mornings without vitamin C and without an active that evening',()=>{
+  const free=amKeys.filter(k=>{const d=k.split(':')[0];const prev=pl[add(d,-1)+':pm'];return prev&&!strongPm(prev)&&!pl[k].some(p=>p.id===vitc.id)&&!strongPm(pl[d+':pm']||[]);});
+  // this library's week leaves no such morning, so the same library without
+  // its retinoid and acids (every evening a quiet one) shows it
+  const quiet={...prof,products:prof.products.filter(p=>!(ag(p).some(g=>g==='retinoid'||g==='acid-exfoliant')&&!/cleanser/.test(type(p))))};
+  const pq=plan(get,quiet,28);const qk=Object.keys(pq).filter(k=>k.endsWith(':am')&&!pq[k].some(p=>p.id===vitc.id));
+  assert.ok(free.length+qk.length>=4);
+  assert.ok(qk.filter(k=>pq[k].some(p=>p.id===sa.id)).length>=qk.length*0.6,`${qk.filter(k=>pq[k].some(p=>p.id===sa.id)).length}/${qk.length}`);
+  assert.ok(free.filter(k=>pl[k].some(p=>p.id===sa.id)).length>=free.length*0.6);});
 // adding a step to an evening updates the next morning right away
 const freeK=amKeys.find(k=>pl[k].some(p=>p.id===vitc.id));const freeD=freeK.split(':')[0],prevD=add(freeD,-1);
 t('adding Microfoliant to the evening before a vitamin C morning takes the vitamin C (and acid wash) out of that morning',()=>{
@@ -44,13 +51,16 @@ t('vitamin C he adds himself on a recovery morning stays',()=>{
   const k=amKeys.find(k=>{const prev=pl[add(k.split(':')[0],-1)+':pm'];return prev&&strongPm(prev);});
   const p2=plan(get,{...prof,pins:[P(k.split(':')[0],'am',vitc.id)]},42);assert.ok(p2[k].some(p=>p.id===vitc.id));});
 t('an exfoliant skipped last night does not make a recovery morning',()=>{
-  const k=amKeys.find(k=>{const prev=pl[add(k.split(':')[0],-1)+':pm'];return prev&&strongPm(prev)&&prev.filter(p=>!/cleanser/.test(type(p))&&ag(p).length).length===1;});
+  // (a morning that isn't a recovery one gets the vitamin C or the acid wash
+  // back — which one depends on the day since 2026-12-05)
+  const k=amKeys.find(k=>{const d=k.split(':')[0];const prev=pl[add(d,-1)+':pm'];return prev&&strongPm(prev)&&prev.filter(p=>!/cleanser/.test(type(p))&&ag(p).length).length===1&&!strongPm(pl[d+':pm']||[]);});
   const d=k.split(':')[0],pd=add(d,-1);const act=pl[pd+':pm'].find(p=>!/cleanser/.test(type(p))&&ag(p).length);
   const p2=plan(get,{...prof,logs:[{id:1,date:pd,session:'pm',productId:act.id,done:false,skipped:true}]},42);
-  assert.ok(p2[k].some(p=>p.id===sa.id),p2[k].map(p=>p.genericName).join(' > '));});
+  assert.ok(!pl[k].some(p=>p.id===sa.id||p.id===vitc.id)&&p2[k].some(p=>p.id===sa.id||p.id===vitc.id),p2[k].map(p=>p.genericName).join(' > '));});
 t('an evening with only a hydrating mask is not a recovery evening',()=>{
   const k=amKeys.find(k=>{const prev=pl[add(k.split(':')[0],-1)+':pm'];return prev&&prev.some(p=>p.id===vino.id)&&!strongPm(prev);});
   if(!k)return;assert.ok(pl[k].some(p=>p.id===sa.id||p.id===vitc.id),k);});
+t('never the acid wash on the morning of a retinoid or acid evening',()=>amKeys.forEach(k=>{const ev=pl[k.split(':')[0]+':pm'];if(ev&&strongPm(ev))assert.ok(!pl[k].some(p=>p.id===sa.id),k);}));
 t('never the acid wash and vitamin C on the same morning',()=>amKeys.forEach(k=>assert.ok(!(pl[k].some(p=>p.id===sa.id)&&pl[k].some(p=>p.id===vitc.id)),k)));
 t('with no gentle cleanser in the library, the acid cleanser stays rather than leaving the morning unwashed',()=>{
   const lib={...prof,products:prof.products.filter(p=>!(/cleanser/.test(type(p))&&p.id!==sa.id&&ag(p).length===0))};

@@ -187,13 +187,26 @@ function audit(get,profile,planObj,days){
       if(fx.length){const ws=fx.filter(f=>f.session===s).map(f=>f.weekday);exp=planDays.filter(d=>ws.includes(get('weekdayOf')(d))).length;if(!exp)return;}
       // self-tan only goes on an evening without a retinoid, an acid or
       // vitamin C; the self-tans share those evenings
-      if(type(p)==='selftan'&&s==='pm'){const free=planDays.filter(d=>!(planObj[d+':pm']||[]).some(q=>get('classifyActiveGroups')(q).some(g=>['retinoid','acid-exfoliant','vitamin-c'].includes(g))&&type(q)!=='selftan'&&!['cleanser','cleanser_oil'].includes(type(q)))).length;
-        const tans=scheduled.filter(q=>type(q)==='selftan'&&(q.session==='pm'||q.session==='both')).length||1;exp=Math.min(exp,free/tans);}
-      if(tripOut(p))exp*=(days-tripDays)/days; // the trip leaves it out
+      // (and since 2026-12-05 not the evening before an acid or clay evening)
+      if(type(p)==='selftan'&&s==='pm'){const strip=d=>(planObj[d+':pm']||[]).some(q=>get('isAcidNightStep')(q)||get('isClayMaskStep')(q));
+        const free=planDays.filter(d=>!(tripOut(p)&&tripOf(d))&&!(planObj[d+':pm']||[]).some(q=>get('classifyActiveGroups')(q).some(g=>['retinoid','acid-exfoliant','vitamin-c'].includes(g))&&type(q)!=='selftan'&&!['cleanser','cleanser_oil'].includes(type(q)))&&!strip(get('addDaysStr')(d,1))).length;
+        const tans=scheduled.filter(q=>type(q)==='selftan'&&(q.session==='pm'||q.session==='both')).length||1;exp=Math.min(exp*(tripOut(p)?(days-tripDays)/days:1),free/tans);}
+      else if(tripOut(p))exp*=(days-tripDays)/days; // the trip leaves it out
       // a product starting on a later date (p.activeFrom) is judged only on
       // the days it is active
       if(/^\d{4}-\d{2}-\d{2}$/.test(p.activeFrom||'')){const act=planDays.filter(d=>d>=p.activeFrom).length;if(!act)return;exp*=act/days;}
       const got=c[s]||0;
+      // the session recipes (2026-12-05) can leave a step few sessions: an
+      // acid wash never under vitamin C, an acid or a retinoid; a cream
+      // mask or essence never over a retinoid or a leave-on acid; strong
+      // vitamin C never the morning after an active evening or before an
+      // acid one. When the recipes are what holds it back, that's by
+      // design: info, with the count
+      const fits=(l,d)=>{if(l.some(q=>q.id===p.id))return true;const r=get('sessionRecipe')(l,s);
+        if(s==='am'&&get('isLAscorbic')(p)){const prev=planObj[get('addDaysStr')(d,-1)+':pm']||[],ev=planObj[d+':pm']||[];if(prev.some(get('isStrongEveningStep'))||ev.some(get('isAcidEveningStep')))return false;}
+        return get('fitsRecipe')(r,p)&&!(r.noOil&&type(p)==='cleanser_oil')&&!(r.noAcidWash&&get('isAcidWash')(p))&&!(r.noCreamMask&&get('isCreamMask')(p))&&!(get('isOptionalLayer')(p)&&r.maxHydrating===0);};
+      const fxw=get('fixedDaysOf')(p).filter(f=>f.session===s).map(f=>f.weekday);
+      const allowed=planDays.filter(d=>!kitDay(d)&&!(tripOut(p)&&tripOf(d))&&(!fxw.length||fxw.includes(get('weekdayOf')(d)))&&fits(planObj[d+':'+s]||[],d)).length;
       // an optional layer that would double a treatment's active on every
       // session (2026-11-30: the Ginseng's 2% niacinamide on the niacinamide
       // 10% mornings) sits out on purpose: med, and it says why
@@ -201,19 +214,13 @@ function audit(get,profile,planObj,days){
       // an acid wash that every session of the plan rules out (a recovery
       // morning after an active night, vitamin C or a leave-on acid on it,
       // a retinoid night — 2026-12-05 recipes) sits out on purpose too
-      const washOut=got===0&&get('isAcidWash')(p)&&planDays.every(d=>{const l=planObj[d+':'+s]||[];return kitDay(d)||l.some(q=>q.recovery&&['cleanser'].includes(type(q)))||get('sessionRecipe')(l,s).noAcidWash;});
+      const washOut=got===0&&(get('isAcidWash')(p)&&planDays.every(d=>{const l=planObj[d+':'+s]||[];return kitDay(d)||l.some(q=>q.recovery&&['cleanser'].includes(type(q)))||get('sessionRecipe')(l,s).noAcidWash;})||allowed<exp*0.6);
       if(doubles)add('info',`freq:${s}`,`"${nameOf(p)}" sits out every ${s.toUpperCase()}: it would double ${doubles}`);
-      else if(washOut)add('info',`freq:${s}`,`"${nameOf(p)}" sits out every ${s.toUpperCase()}: each one follows an active evening or has vitamin C / an acid / a retinoid on it`);
+      else if(washOut)add('info',`freq:${s}`,`"${nameOf(p)}" sits out every ${s.toUpperCase()}: the session recipes leave it ${allowed}`);
+      else if(got===0&&exp<1)return; // less than one expected in this window
       else if(got===0)add('high',`freq:${s}`,`"${nameOf(p)}" never appears in ${s.toUpperCase()} (${p.frequency})`);
       else if(got<exp*0.6){
-        // the session recipes (2026-12-05) can leave a step few sessions: an
-        // acid wash never under vitamin C, an acid or a retinoid; a cream
-        // mask or essence never over a retinoid or a leave-on acid. When the
-        // recipes are what holds it back, that's by design: info, with the count
-        const fits=l=>{if(l.some(q=>q.id===p.id))return true;const r=get('sessionRecipe')(l,s);
-          return get('fitsRecipe')(r,p)&&!(r.noOil&&type(p)==='cleanser_oil')&&!(r.noAcidWash&&get('isAcidWash')(p))&&!(r.noCreamMask&&get('isCreamMask')(p))&&!(get('isOptionalLayer')(p)&&r.maxHydrating===0);};
-        const allowed=planDays.filter(d=>!kitDay(d)&&!(tripOut(p)&&tripOf(d))&&fits(planObj[d+':'+s]||[])).length;
-        // a hydrating layer shares its one-per-night slot with the others, so
+        // (allowed: see above) a hydrating layer shares its one-per-night slot with the others, so
         // a fair cut (≥ 30%) of the nights the recipes leave it is enough
         if(allowed<exp*0.6||allowed<exp&&get('isOptionalLayer')(p)&&got>=allowed*0.3)add('info',`freq:${s}`,`"${nameOf(p)}" ${got}× in ${days} ${s.toUpperCase()}s (${p.frequency}): the session recipes leave it ${allowed}`);
         else add(p.frequency==='daily'?'info':'med',`freq:${s}`,`"${nameOf(p)}" ${got}× in ${days} ${s.toUpperCase()}s, expected ~${Math.round(exp)} (${p.frequency})`);}
@@ -230,7 +237,7 @@ function audit(get,profile,planObj,days){
     const d=k.split(':')[0];const prev=get('addDaysStr')(d,-1)+':pm';if(!planObj[prev])return;
     // a step skipped that evening never ran, so it may run the next morning
     const skippedPm=id=>(profile.logs||[]).some(l=>l&&l.date===prev.split(':')[0]&&l.session==='pm'&&l.productId===id&&l.skipped&&!l.done);
-    planObj[k].filter(p=>!['cleanser','cleanser_oil','moisturizer','spf'].includes(get('detectType')(p))&&!skippedPm(p.id)).forEach(p=>{if(planObj[prev].some(q=>q.id===p.id))add('high',k,`"${nameOf(p)}" runs in the evening and again the next morning`)});
+    planObj[k].filter(p=>!['cleanser','cleanser_oil','moisturizer','spf'].includes(get('detectType')(p))&&!(get('detectType')(p)==='toner'&&!get('classifyActiveGroups')(p).length)&&!skippedPm(p.id)).forEach(p=>{if(planObj[prev].some(q=>q.id===p.id))add('high',k,`"${nameOf(p)}" runs in the evening and again the next morning`)});
   });
   // R13 recovery morning: after an evening with a leave-on retinoid or an
   // exfoliant (acid, peel, Microfoliant — not a cleanser), the next morning
