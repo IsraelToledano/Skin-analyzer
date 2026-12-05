@@ -10,7 +10,9 @@ const peel=(freq='monthly')=>P(22,'chemical exfoliant / peeling solution','pm',f
 // two weekly exfoliants share the pool, as in his library (a lone pool
 // member deliberately fills every slot regardless of its interval)
 const ex=(id,name,brand)=>P(id,name,'pm','weekly',{brandName:brand,nextDate:START,rotationAnchor:START});
-const prods=(f)=>baseProducts().filter(p=>p.id!==4).map(p=>({...p,nextDate:START})).concat(peel(f),ex(60,'powder exfoliant','Dermalogica Daily Microfoliant'),ex(61,'chemical exfoliant toner','Some By Mi AHA.BHA.PHA 30 Days Miracle Toner'));
+// no retinoid here: since 2026-12-05 a peel never runs next to a retinoid
+// night, and in the standard week that would leave it no night at all
+const prods=(f)=>baseProducts().filter(p=>p.id!==4&&p.id!==3).map(p=>({...p,nextDate:START})).concat(peel(f),ex(60,'powder exfoliant','Dermalogica Daily Microfoliant'),ex(61,'chemical exfoliant toner','Some By Mi AHA.BHA.PHA 30 Days Miracle Toner'));
 const nights=(ps,logs,to='2026-12-31',session='pm')=>{const s=get('buildSessionSchedule')(ps,logs,session,START,to,get('SESSION_CAP'),[],[]);
   return d=>(s[d]||[]).map(e=>e.productId);};
 const peelDays=(ps,logs)=>{const n=nights(ps,logs);const out=[];for(let d=START;d<='2026-12-31';d=add(d,1))if(n(d).includes(22))out.push(d);return out;};

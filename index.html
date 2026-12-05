@@ -218,7 +218,7 @@ try { if (typeof window !== "undefined" && typeof document !== "undefined" && ty
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2026-12-01.1";
+const APP_VERSION = "2026-12-06.1";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -1058,7 +1058,9 @@ const RANK_DATA = [
     cons: ["Essentially no active ingredients beyond mineral content — not essential"],
     general: "A soothing thermal-water mist — mild, situational calming step with essentially no active ingredients beyond mineral content.",
     alternatives: [{ name: "La Roche-Posay Thermal Spring Water", relation: "no-better-option", note: "Performs identically — it's essentially just spring water, so there's no meaningful 'better' version to point to." }] },
-  { id: 29, match: ["gel cleanser"], tag: "good",
+  // 2026-12-05: was ["gel cleanser"], which claimed ANY gel cleanser — a
+  // generic one picked up this one's salicylic acid and essential oils
+  { id: 29, match: ["purifying gel cleanser", "vinopure purifying gel"], tag: "good",
     inci: {"status": "active", "source": "Caudalie's key ingredients: natural salicylic acid, grape water, six essential oils"},
     actives: ["Salicylic acid (natural, from wintergreen) — a small rinse-off dose", "Grape water — hydrating base", "Six essential oils: lavender, peppermint, rosemary, lemongrass, geranium, lemon balm"],
     pros: ["Contains salicylic acid, so even a quick wash does a little for pores", "Cleans well without leaving residue"],
@@ -4006,6 +4008,71 @@ const MIGRATIONS = [{
     if (!changed && hasPlan) return profile;
     return { ...profile, products, procedures: hasPlan ? procs : [...procs, { date: "2026-12-01", type: "rotation", plan: "winterPoresAHA" }] };
   }
+}, {
+  id: "shower_wash_counts_v1",
+  // Israel, 2026-12-05: in the evening he showers and washes his face there,
+  // so a wash step after that is a second wash. The gel washes say so.
+  // Only over our own earlier text.
+  apply: profile => {
+    const OLD = "Massage onto damp skin for about 30 seconds, then rinse with lukewarm water.";
+    const NEW = "Massage onto damp skin for about 30 seconds, then rinse with lukewarm water. Washed your face in the shower? That's this step — just tick it.";
+    let changed = false;
+    const products = (profile.products || []).map(p => {
+      if (!p || detectType(p) !== "cleanser" || p.howTo !== OLD) return p;
+      changed = true;
+      return { ...p, howTo: NEW };
+    });
+    return changed ? { ...profile, products } : profile;
+  }
+}, {
+  id: "review_howtos_2026_12_05_v1",
+  // The independent review (2026-12-05) on the how-to texts — each only
+  // over our own earlier wording, never his:
+  //  - tretinoin: say "completely dry skin" (the step tip did, the how-to
+  //    didn't), and that a hot shower needs longer;
+  //  - azelaic: on dry skin;
+  //  - sunscreen: the last step, and reapply outdoors;
+  //  - Tan-Luxe: hands and brows;
+  //  - AHA 30% peel: whole face only (dabbing a 30% acid on a dark spot
+  //    risks a darker ring around it), 5 minutes the first time, and the
+  //    retinoid-free nights around it;
+  //  - VinoHydra: never over a retinoid, vitamin C or acid (wiping it off
+  //    smears them) — it was written for "straight over the retinoid";
+  //  - the second review, same day: the cleansing oil goes on before the
+  //    shower (after it, it's a third wash); the evening leave-on acids
+  //    wait ~20 minutes after a hot shower (warm damp skin takes them in
+  //    deeper and they sting); the Dr.Melaxin capsules with light
+  //    fingertips, no scrubbing on retinoid skin; face self-tan fades
+  //    unevenly on tretinoin and acid nights.
+  apply: profile => {
+    const R = [
+      [/retinoid cream|tretinoin|ret-avit/i, "A pea-sized amount for the whole face: dot it on and spread thinly, away from the eye corners, nostril creases and lips.", "On completely dry skin — about 10 minutes after washing, 20–30 after a hot shower. A pea-sized amount for the whole face: dot it on and spread thinly, away from the eye corners, nostril creases and lips."],
+      [/vitamin c serum|l-ascorbic/i, "A few drops pressed into dry skin, away from the eye area.", "A few drops pressed into dry skin, away from the eye area. Cap it tightly and keep it cool and dark; once it turns dark orange or brown it has oxidized — replace it."],
+      [/azelaic/i, "A thin layer over the whole face, not just on spots — about a pea-sized amount. Keep it off the eyes and lips. A tingle or itch the first weeks is normal; real burning means a day off.", "On dry skin, a thin layer over the whole face, not just on spots — about a pea-sized amount. Keep it off the eyes and lips. A tingle or itch the first weeks is normal; real burning means a day off."],
+      [/sun serum|sunscreen/i, "Use enough: about two finger-lengths (¼ teaspoon) for face and neck.", "The last step of the morning. Use enough: about two finger-lengths (¼ teaspoon) for face and neck, and reapply every 2 hours when you're outdoors."],
+      [/tan-luxe|self-tan drops/i, "2–4 drops (more drops = deeper colour), smoothed over face and neck — or mixed with a little extra moisturizer.", "2–4 drops (more = deeper colour) over face and neck, or mixed with a little moisturizer. Blend lightly at the hairline and jawline, keep it off the brows, wash your hands after. Fades faster and unevenly on tretinoin and acid nights."],
+      [/st\. tropez|bronzing water/i, "A couple of drops on their own or mixed into your moisturizer, massaged evenly over face and neck. Don't rinse — wash your hands right after. The colour develops over 4–8 hours.", "A couple of drops alone or mixed into your moisturizer, massaged evenly over face and neck. Don't rinse; wash your hands right after. The colour develops over 4–8 hours, and fades faster and unevenly on tretinoin and acid nights."],
+      [/cleansing oil/i, "1–2 pumps into dry hands and roll gently over a dry face. Add a little water until it turns milky, then rinse with lukewarm water.", "Before your shower, on a dry face: 1–2 pumps into dry hands and roll gently over the face. Add a little water until it turns milky, then rinse — your face wash in the shower is the second cleanse, nothing more after it."],
+      [/glycolic/i, "In the evening, on clean, dry skin: sweep over the face with a cotton pad, away from the eyes and lips. Don't rinse.", "In the evening, on clean, dry skin: sweep over the face with a cotton pad, away from the eyes and lips. Don't rinse. After a hot shower, wait about 20 minutes, until your face is completely dry."],
+      [/aha\/bha clarifying/i, "On a cotton pad, wiped over the face away from the eyes and mouth. Don't rinse.", "On a cotton pad, wiped over the face away from the eyes and mouth. Don't rinse. After a hot shower, wait about 20 minutes, until your face is completely dry."],
+      [/vinopure blemish|salicylic serum/i, "Leave-on: don't rinse it off. A few drops over clean, dry skin — the T-zone first. It stays on all night under your moisturizer.", "Leave-on: don't rinse it off. A few drops over clean, dry skin — the T-zone first. It stays on all night under your moisturizer. After a hot shower, wait about 20 minutes, until your face is completely dry."],
+      [/some by mi|miracle toner/i, "Wipe over the face with a cotton pad, then pat gently so it sinks in. Don't rinse.", "Wipe over the face with a cotton pad, then pat gently so it sinks in. Don't rinse. After a hot shower, wait about 20 minutes, until your face is completely dry."],
+      [/one step peel/i, "About 5 drops on a cotton pad, wiped over the whole face. Don't rinse.", "About 5 drops on a cotton pad, wiped over the whole face. Don't rinse. After a hot shower, wait about 20 minutes, until your face is completely dry."],
+      [/melaxin|dubai peptide/i, "On clean, dry skin, away from the eyes and lips. Massage gently in small circles until the capsules burst and the colour changes. Leave it 5 minutes, then rinse well with lukewarm water.", "On clean, dry skin, away from the eyes and lips. Spread it with light fingertips until the capsules burst and the colour changes — no scrubbing. Leave it 5 minutes, then rinse well with lukewarm water."],
+      [/peeling solution/i, "Spot use: dab on the spot only. On its ~8-weekly night, a thin layer over the whole face instead. Either way on clean, completely dry skin, away from the eyes and lips; 10 minutes max, then rinse well with lukewarm water.", "Whole face only — not dabbed on spots — on clean, completely dry skin, away from the eyes and lips. The first time 5 minutes; after that up to 10 at most. Rinse well with lukewarm water. No retinoid on the two nights before or the night after, and no other acid that day."],
+      [/vinohydra|hydrating cream mask/i, "No extra water: apply right after the toner, while skin is still slightly damp (on a retinoid night, straight over the retinoid). A generous layer, 10 minutes, then wipe off the excess without rinsing — or leave it on overnight.", "No extra water: right after the toner, or after rinsing a mask or exfoliant, on slightly damp skin. A generous layer, 10 minutes, then wipe off the excess — or leave it on overnight. Never over a retinoid, vitamin C or a leave-on acid."]
+    ];
+    const hay = p => [p.genericName, p.brandName].filter(Boolean).join(" ");
+    let changed = false;
+    const products = (profile.products || []).map(p => {
+      if (!p || typeof p.howTo !== "string") return p;
+      const rule = R.find(([re, from]) => re.test(hay(p)) && p.howTo.trim() === from);
+      if (!rule) return p;
+      changed = true;
+      return { ...p, howTo: rule[2] };
+    });
+    return changed ? { ...profile, products } : profile;
+  }
 }];
 const applyMigrations = profile => {
   if (!profile) return profile;
@@ -5320,7 +5387,8 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
           if (othersDue && others.length) pickFrom = others;
           else if (prefs.length) pickFrom = prefs;
           else if (prefsAny.length) pickFrom = prefsAny;
-        } else if (slot.prefer === "others") {
+        }
+        if (slot.prefer === "others") {
           // the other acids' night (winterPoresAHA Friday): AHAs, the peels,
           // the Microfoliant in their own fair turn — the BHAs have theirs
           const others = pickFrom.filter(c => !isSalicylicLeaveOn(c.p));
@@ -5328,6 +5396,25 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
           if (others.length) pickFrom = others;
           else if (othersAny.length) pickFrom = othersAny;
         }
+        // A wash-off peel (the AHA 30% peeling solution, a gel peel) needs
+        // the two nights before it and the night after it free of retinoids
+        // — otherwise it goes deeper and less predictably, the way clinics
+        // stop retinoids before a peel (independent review, 2026-12-05). In
+        // a week with a retinoid on Thursday, Friday's turn skips it.
+        {
+          // also a leave-on "peel" whose strength isn't known (the One Step
+          // Peel: glycolic + lactic, no verified percentage) — treated as one
+          const isPeel = p => /peeling solution|gel peel|\bpeel\b/.test([p.genericName, p.brandName].filter(Boolean).join(" ").toLowerCase());
+          // only slots the kit can fill: a plan's retinoid night with no
+          // retinoid on the shelf is an ordinary night
+          const retRoles = new Set(products.map(rotationRoleFor).filter(r => RETINOID_ROLES.includes(r)));
+          const retNear = [-2, -1, 1].some(n => rotationSlotsOn(procedures, addDaysStr(ds, n)).some(x => retRoles.has(x.role)));
+          if (retNear) {
+            pickFrom = pickFrom.filter(c => !isPeel(c.p));
+            if (!pickFrom.length) pickFrom = candidates.filter(c => !isPeel(c.p) && (slot.prefer !== "others" || !isSalicylicLeaveOn(c.p)));
+          }
+        }
+        if (!pickFrom.length) return;
         const winner = pickFrom[0].p;
         if (conflictsWithToday(winner)) return;
         // A hand-added step of this same role today or last night takes
@@ -5386,22 +5473,68 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
       }
       placedGroups.add("layer:toner");
     }
-    // 2f. Acid nights (2026-12-01): cleanser → acid → moisturizer → lip.
-    //    Toner, essences, hydrating masks, self-tan and the rest sit out; a
-    //    step he added by hand, or already ticked, stays. A packed trip day
-    //    is exactly what he packed, so it's left alone.
-    if (!kit && session === "pm" && [...placedIds].some(id => isAcidNightStep(byId.get(id)))) {
-      const extra = p => p && !ACID_NIGHT_TYPES.has(detectType(p));
+    // 2f. The session's recipe (sessionRecipe), before the fill: steps that
+    //    don't belong sit out, and a wash that doesn't (the oil before a clay
+    //    mask, an acid wash under an acid or a retinoid) is swapped for the
+    //    gentle one. Steps he added by hand, fixed days and ticked steps stay.
+    //    A packed trip day is exactly what he packed, so it's left alone.
+    const keepStep = e => e.pinned || e.fixed || logs.some(l => l.date === ds && l.session === session && l.productId === e.productId && l.done);
+    const dropStep = i => {
+      const id = dayList[i].productId;
+      dayList.splice(i, 1);
+      placedIds.delete(id);
+      if (Object.prototype.hasOwnProperty.call(servedBefore, id)) lastServed[id] = servedBefore[id]; else delete lastServed[id];
+      servedCount[id] = countBefore[id] || 0;
+    };
+    // borrowed: a wash from the other session standing in (like the
+    // recovery-morning wash above), flagged the same way
+    const placeStep = (p, borrowed = false) => {
+      dayList.push(borrowed ? { productId: p.id, carried: false, recovery: true } : { productId: p.id, carried: false });
+      lastServed[p.id] = ds;
+      servedCount[p.id] = (servedCount[p.id] || 0) + 1;
+      placedIds.add(p.id);
+      registerPlaced(p);
+    };
+    const dueRank = p => {
+      const iv = FREQ_DAYS[p.frequency] || 1, last = lastServed[p.id];
+      const since = last ? daysBetween(last, ds) : daysBetween(p.nextDate, ds);
+      return { due: since >= iv, overdue: (since - iv) / iv, served: servedCount[p.id] || 0 };
+    };
+    const byDue = (a, b) => { const x = dueRank(a), y = dueRank(b); return Number(y.due) - Number(x.due) || y.overdue - x.overdue || x.served - y.served; };
+    const applyRecipe = () => {
+      if (kit) return;
+      const r = sessionRecipe(dayList.map(e => byId.get(e.productId)), session);
+      // a wash is only swapped when a gentle one exists to take its place —
+      // a session never ends up with no wash at all
+      const gentle = p => p && p.scheduled && detectType(p) === "cleanser" && !isAcidWash(p) && !placedIds.has(p.id) && !conflictsWithToday(p);
+      const gentleExists = sessionProducts.some(p => gentle(p) && !excludedToday.has(p.id)) || (products || []).some(gentle) || dayList.some(e => { const q = byId.get(e.productId); return q && detectType(q) === "cleanser" && !isAcidWash(q); });
+      const unwanted = p => !p ? false : !fitsRecipe(r, p) || r.noOil && detectType(p) === "cleanser_oil" || r.noAcidWash && isAcidWash(p) && gentleExists || r.noCreamMask && isCreamMask(p);
+      let washDropped = false;
       for (let i = dayList.length - 1; i >= 0; i--) {
-        const e = dayList[i];
-        if (e.pinned || e.fixed) continue;
-        if (logs.some(l => l.date === ds && l.session === session && l.productId === e.productId && l.done)) continue;
-        if (!extra(byId.get(e.productId))) continue;
-        dayList.splice(i, 1);
-        placedIds.delete(e.productId);
+        const p = byId.get(dayList[i].productId);
+        if (!unwanted(p) || keepStep(dayList[i])) continue;
+        if (["cleanser", "cleanser_oil"].includes(detectType(p))) washDropped = true;
+        dropStep(i);
       }
-      sessionProducts.forEach(p => { if (!placedIds.has(p.id) && extra(p)) excludedToday.add(p.id); });
-    }
+      sessionProducts.forEach(p => { if (!placedIds.has(p.id) && unwanted(p)) excludedToday.add(p.id); });
+      // never leave the session without a wash: the gentlest one, from this
+      // session's own cleansers first, else any scheduled one
+      const hasWash = dayList.some(e => detectType(byId.get(e.productId) || {}) === "cleanser");
+      if (washDropped && !hasWash) {
+        const own = sessionProducts.filter(p => gentle(p) && !excludedToday.has(p.id)).sort(byDue);
+        const any = (products || []).filter(gentle).sort(byDue);
+        const pick = own[0] || any[0];
+        if (pick) placeStep(pick, !own[0]);
+      }
+      // trim hydrating layers past the recipe's count (the later ones go)
+      if (Number.isFinite(r.maxHydrating)) {
+        let seen = 0;
+        dayList.forEach((e, i) => { const p = byId.get(e.productId); if (p && isOptionalLayer(p) && !keepStep(e)) { seen++; if (seen > r.maxHydrating) e.__drop = true; } });
+        for (let i = dayList.length - 1; i >= 0; i--) if (dayList[i].__drop) dropStep(i);
+      }
+      return r;
+    };
+    if (!kit) applyRecipe();
     // 3. Fill remaining budget from the group pool, most-overdue-first.
     //    A group's overdue score is its most-overdue member; a group only
     //    gets scheduled if every not-yet-placed member fits in the budget.
@@ -5512,32 +5645,27 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
         }
       });
     }
-    // 3b. The session as a whole (2026-12-01): whatever path a step came in
-    //    by (an acid from the general fill, a hydrating layer placed before
-    //    the treatment it doubles), an acid night keeps its recipe and no
-    //    optional layer doubles a treatment's active. Steps he added, fixed
-    //    days and ticked steps stay.
-    {
-      const keep = e => e.pinned || e.fixed || logs.some(l => l.date === ds && l.session === session && l.productId === e.productId && l.done);
-      const drop = i => {
-        const id = dayList[i].productId;
-        dayList.splice(i, 1);
-        placedIds.delete(id);
-        if (Object.prototype.hasOwnProperty.call(servedBefore, id)) lastServed[id] = servedBefore[id]; else delete lastServed[id];
-        servedCount[id] = countBefore[id] || 0;
-      };
+    // 3b. The session as a whole, after the fill: whatever path a step came
+    //    in by (an acid from the general fill, a hydrating layer placed
+    //    before the treatment it doubles), the session keeps its recipe, no
+    //    optional layer doubles a treatment's active, and a stripping step
+    //    (clay, a wash-off exfoliant) is followed by a hydrating layer.
+    if (!kit) {
+      const r = applyRecipe();
       const now = () => dayList.map(e => byId.get(e.productId)).filter(Boolean);
-      if (!kit && session === "pm" && now().some(isAcidNightStep)) {
-        for (let i = dayList.length - 1; i >= 0; i--) {
-          const p = byId.get(dayList[i].productId);
-          if (p && !ACID_NIGHT_TYPES.has(detectType(p)) && !keep(dayList[i])) drop(i);
-        }
-      }
       const treatActives = new Set();
       now().filter(p => classifyActiveGroups(p).length || isAzelaic(p)).forEach(p => keyActivesOf(p).forEach(a => treatActives.add(a)));
+      const doubles = p => isOptionalLayer(p) && [...keyActivesOf(p)].some(a => treatActives.has(a));
       for (let i = dayList.length - 1; i >= 0; i--) {
         const p = byId.get(dayList[i].productId);
-        if (p && isOptionalLayer(p) && !keep(dayList[i]) && [...keyActivesOf(p)].some(a => treatActives.has(a))) drop(i);
+        if (p && doubles(p) && !keepStep(dayList[i])) dropStep(i);
+      }
+      if (r && r.hydrateAfter && !now().some(isOptionalLayer)) {
+        const ok = p => p && p.scheduled && isOptionalLayer(p) && !placedIds.has(p.id) && !doubles(p) && !conflictsWithToday(p) && !(r.noCreamMask && isCreamMask(p)) && !(isDs(p.activeFrom) && ds < p.activeFrom);
+        const own = sessionProducts.filter(p => ok(p) && !excludedToday.has(p.id)).sort(byDue);
+        const any = (products || []).filter(p => ok(p) && (p.session === "both" || p.session === session || ["toner", "essence"].includes(detectType(p)))).sort(byDue);
+        const pick = own[0] || any[0];
+        if (pick) placeStep(pick, !own[0]);
       }
     }
     // A finished evening/morning is what actually happened: a step logged
@@ -5979,6 +6107,62 @@ const keyActivesOf = p => {
 // (toner, essence, hydrating serum or mask). It gives way when it would
 // double a treatment's active in the same session.
 const isOptionalLayer = p => !!p && ["toner", "mist", "essence", "serum", "mask", "faceoil", "eye"].includes(detectType(p)) && classifyActiveGroups(p).length === 0 && !isAzelaic(p) && !isWashOffMask(p);
+// ─── SESSION RECIPES (2026-12-05) ──────────────────────────────────────────
+// Every kind of session has a recipe, not only the acid night. His report
+// on Dec 5: an oil cleanse and the Caudalie gel (it carries salicylic) before
+// the Aztec clay, and no hydration after it — the weekly oil had been
+// landing on Saturdays since Saturday became the mask night, the
+// "oil is always followed by a gel" rule pulled in the second wash, and the
+// cap left no room after the mask. Nobody had said what a mask night is.
+//   tretinoin / retinol  washes → retinoid → hydrating layer → moisturizer → lip
+//                        (no toner before it, no acid wash)
+//   BHA / acid, leave-on one gentle wash → acid → moisturizer → lip
+//   acid, wash-off       one gentle wash → exfoliant → one hydrating layer →
+//                        moisturizer → lip (the skin is stripped: put water back)
+//   mask (clay)          one gentle wash → clay → hydrating layer → moisturizer
+//                        → self-tan → lip (no oil, no acid wash: clay strips enough)
+//   vitamin C / rest     washes (the oil cleanse fits here) → toner → … → lip
+//   morning              one wash → … → sunscreen; no acid wash under a
+//                        leave-on acid
+// An acid wash = a face wash with any acid in it, even a small rinse-off dose.
+const ACID_IN_TEXT = /salicylic|glycolic|lactic acid|mandelic|betaine salicylate|\bbha\b|\bahas?\b/i;
+const isAcidWash = p => {
+  if (!p || !["cleanser", "cleanser_oil"].includes(detectType(p))) return false;
+  if (classifyActiveGroups(p).includes("acid-exfoliant") || ACID_IN_TEXT.test([p.genericName, p.brandName].filter(Boolean).join(" "))) return true;
+  const r = getProductRank(p);
+  return !!(r && Array.isArray(r.actives) && r.actives.some(l => typeof l === "string" && ACID_IN_TEXT.test(l)));
+};
+const isClayMaskStep = p => !!p && conflictGroupsFor(p).includes("clay-mask");
+// A wipe-off cream mask (VinoHydra) never goes over a leave-on treatment:
+// wiping it off smears the retinoid into the eye corners and nostril creases
+// and takes an unknown share of the vitamin C or acid with it (independent
+// review, 2026-12-05). It belongs after clay, or on a quiet night.
+const isCreamMask = p => !!p && detectType(p) === "mask" && !isWashOffMask(p) && !isClayMaskStep(p);
+const isLAscorbic = p => !!p && detectType(p) === "vitc" && !isVitaminCDerivative(p);
+const sessionRecipe = (prods, session) => {
+  const list = (prods || []).filter(p => p && p.id !== undefined);
+  // morning: no acid wash under a leave-on acid or a strong vitamin C (an
+  // acid wash before L-ascorbic acid is the October stacking again)
+  if (session === "am") return { kind: "morning", noOil: true, noAcidWash: list.some(p => isLeaveOnAcid(p) || isLAscorbic(p)), noCreamMask: true, allowed: null, maxHydrating: Infinity, hydrateAfter: false };
+  const kind = nightKind(list).key;
+  const r = { kind, noOil: false, noAcidWash: false, noCreamMask: false, allowed: null, maxHydrating: Infinity, hydrateAfter: false };
+  // retinoid nights: wash → retinoid → moisturizer → lip (his "lean
+  // tretinoin nights", 2026-10-15). The winter hydrating layer after the
+  // retinoid (2026-10-29) is gone: a watery essence pressed over a fresh
+  // retinoid re-wets the skin the retinoid needed dry and spreads it to the
+  // eye corners (independent review, 2026-12-05). The humectants run on the
+  // other evenings and in the mornings.
+  if (kind === "tretinoin" || kind === "retinol") Object.assign(r, { noAcidWash: true, noCreamMask: true, allowed: new Set(["cleanser", "cleanser_oil", "retinoid", "moisturizer", "lip"]), maxHydrating: 0 });
+  if (kind === "vitc") Object.assign(r, { noAcidWash: true, noCreamMask: true });
+  if (kind === "bha" || kind === "acid") {
+    const washOff = list.filter(isAcidNightStep).every(isWashOffExfoliant);
+    Object.assign(r, { noOil: true, noAcidWash: true, allowed: ACID_NIGHT_TYPES, maxHydrating: washOff ? 1 : 0, hydrateAfter: washOff });
+  }
+  if (kind === "mask") Object.assign(r, { noOil: true, noAcidWash: true, hydrateAfter: true });
+  return r;
+};
+// does a step fit the recipe's step list (the hydrating layers have their own count)
+const fitsRecipe = (r, p) => !r.allowed || r.allowed.has(detectType(p)) || (r.maxHydrating > 0 && isOptionalLayer(p));
 const nightKind = prods => {
   const list = (prods || []).filter(p => p && p.id !== undefined);
   const name = p => [p.genericName, p.brandName].filter(Boolean).join(" ").toLowerCase();
@@ -6041,6 +6225,7 @@ const stepTip = (done, next) => {
   else if (nt === "spf") lines.push(`Wait until the ${dt === "moisturizer" ? "moisturizer" : "last layer"} isn't tacky (1–2 minutes) so the sunscreen spreads evenly.`);
   else if (nt === "selftan") lines.push("Spread it evenly and blend into the hairline, brows and jawline so there's no line.");
   else if (isLeaveOnAcid(next)) lines.push(wet ? "Pat dry and wait 1–2 minutes until your skin is dry — on damp skin an acid stings more." : "Your skin should be dry before it goes on.");
+  else if (isAzelaic(next)) lines.push(wet || ["serum", "niacinamide", "vitc"].includes(dt) ? `Wait 1–2 minutes until the ${dt === "toner" ? "toner" : "last layer"} has dried — azelaic tingles more on damp skin.` : "Your skin should be dry before it goes on.");
   else if (own) lines.push(own);
   // How long to wait, read from the wait lines only — the next product's
   // own how-to (e.g. "5–10 minutes, then rinse") is about leaving IT on,
@@ -9244,6 +9429,7 @@ const checkupStatus = (today = todayStr(), last = LAST_CHECKUP) => {
 // and listed here; big ones (adding, removing or replacing a product) come
 // as a card above and wait for him. Newest first.
 const CLAUDE_CHANGES = [
+  { date: "2026-12-05", text: "ערב מסכת חימר: סבון עדין אחד (או המקלחת) ← מסכה ← שכבת לחות ← קרם. בלי שמן ובלי סבון עם חומצה לפני חימר. שמן הניקוי עבר לראשון, לפני המקלחת. ערבי רטינואיד: סבון, רטינואיד, קרם, שפתיים. ויטמין C בלי סבון חומצי לפניו, ופילינג לא ליד ערב רטינואיד. בהוראות: לחכות כ־20 דקות אחרי מקלחת חמה לפני חומצה. לכל סוג ערב ובוקר יש עכשיו מתכון, וכל שינוי בשגרה עובר בדיקה של בודק נפרד לפני שהוא עולה." },
   { date: "2026-12-01", text: "השבוע החדש: BHA בשני בערב ובחמישי בבוקר, שאר החומצות חוזרות בשישי, ויטמין C בראשון בבוקר וברביעי בערב, אזלאית בשני/רביעי/שישי בבוקר. ערבי חומצה רזים (סבון, חומצה, קרם, שפתיים), טונר לפני חומצה שנשארת על העור, ובדיקה של כל ערב לפני כל שינוי." },
   { date: "2026-11-30", text: "ה־Ginseng Essence Water עבר לערבים: בבוקר הוא נפגש עם הניאצינמיד 10%, ו־2% הניאצינמיד שבו היו כפילות." },
   { date: "2026-11-30", text: "נבנו עשרת הרעיונות שאישרת: מבט שבועי, סוג הלילה, כותרת רזה, מצב כהה, ניקוי הפרופיל, שאלה שבועית, בדיקה חודשית, גיבוי, בדיקה עצמאית וכללי השינויים." },

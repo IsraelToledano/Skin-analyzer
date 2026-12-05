@@ -34,10 +34,19 @@ t('every exfoliant slot is still filled exactly once',()=>{
   const n=exNights(withEx([micro,sbm,cau]),63);
   assert.deepStrictEqual(n.map(x=>x.d),slotDates(63));
 });
-t('a monthly peel never repeats inside 30 days',()=>{
-  const n=exNights(withEx([micro,sbm,cau,peel]),120).filter(x=>x.id===63);
+// The peel buffer (2026-12-05, independent review): a peel never runs two
+// nights before, the night before or the night after a retinoid night. With
+// a retinoid in the kit the standard week leaves no such slot, so the peel
+// waits; without one it runs monthly.
+t('a monthly peel never repeats inside 30 days (no retinoid in the kit)',()=>{
+  const n=exNights(withEx([micro,sbm,cau,peel]).filter(p=>p.id!==3),120).filter(x=>x.id===63);
   assert.ok(n.length>=2,`only ${n.length} peel nights`);
   for(let i=1;i<n.length;i++)assert.ok(between(n[i-1].d,n[i].d)>=30,`${n[i-1].d} -> ${n[i].d}`);
+});
+t('with a retinoid in the kit, a peel never lands next to a retinoid night',()=>{
+  const prods=withEx([micro,sbm,cau,peel]);const {to,s}=plan(prods,120);
+  const ret=d=>(s[d]||[]).some(e=>e.productId===3);
+  for(let d=T;d<=to;d=add(d,1))if((s[d]||[]).some(e=>e.productId===63))[-2,-1,1].forEach(k=>assert.ok(!ret(add(d,k)),`${d}: retinoid ${k}`));
 });
 console.log('fallback keeps slots from being dropped');
 t('a lone weekly exfoliant still fills both weekly slots (no starved night)',()=>{

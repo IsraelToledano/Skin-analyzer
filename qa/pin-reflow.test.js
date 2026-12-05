@@ -93,13 +93,16 @@ t('a same-role step is replaced (second essence)',()=>{
   const sc=build([cl,ess,mo,ess2],[],[{date:T,session:'pm',productId:18}],'pm',2);
   assert.ok(ids(sc,T).includes(18)&&!ids(sc,T).includes(17));
 });
+// a vitamin C night, not a retinoid one: since 2026-12-05 a retinoid night
+// is lean (wash, retinoid, moisturizer, lip) and never reaches the cap
 t('the cap bump recorded on the pin is applied: one in, one out',()=>{
-  const prods=[cl,ess,nia,mo,tretD,pep];
+  const vitc=P(6,'Vitamin C Serum 15% L-ascorbic acid','pm','daily',{brandName:"Trader Joe's Vitamin C Serum"});
+  const prods=[cl,ess,nia,mo,vitc,pep];
   const list=get('queueFor')(build(prods,[],[],'pm',2),prods,get('parseDate')(T));
   const bumps=get('computeAddStepBumps')(pep,'add',null,list,{session:'pm',ds:T,profile:{logs:[]}});
-  assert.strictEqual(bumps.length,1);
+  assert.ok(bumps.length===1,JSON.stringify({list:list.map(p=>p.id),bumps}));
   const day=ids(build(prods,[],[{date:T,session:'pm',productId:40,bumps}],'pm',2),T);
-  assert.ok(day.includes(40)&&!day.includes(bumps[0]));assert.strictEqual(day.length,list.length);
+  assert.ok(day.includes(40)&&!day.includes(bumps[0]),JSON.stringify({list:list.map(p=>p.id),bumps,day}));assert.ok(day.length===list.length,JSON.stringify({list:list.map(p=>p.id),bumps,day}));
 });
 t('swap: the swapped-out step is off that night',()=>{
   const prods=[cl,ess,nia,mo,pep];const bumps=get('computeAddStepBumps')(pep,'swap',nia,prods,{session:'pm',ds:T,profile:{logs:[]}});

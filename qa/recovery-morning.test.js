@@ -27,8 +27,10 @@ t('the stand-in cleanser is a gentle one (no acids) and is marked as a recovery 
   assert.strictEqual(ag(c).length,0,k+' '+c.genericName);if(c.session==='pm')assert.ok(c.recovery,k);}));
 t('vitamin C still gets about two mornings a week (6-10 in 28 days) and they are free mornings',()=>{
   const ks=amKeys.slice(0,28).filter(k=>pl[k].some(p=>p.id===vitc.id));assert.ok(ks.length>=6&&ks.length<=10,'vit C mornings: '+ks.length);});
-t('the acid cleanser still runs on free mornings',()=>{
-  const free=amKeys.filter(k=>{const prev=pl[add(k.split(':')[0],-1)+':pm'];return prev&&!strongPm(prev);});
+// 2026-12-05: never an acid wash under L-ascorbic vitamin C (the October
+// stacking), so a free morning with vitamin C gets the gentle wash
+t('the acid cleanser still runs on free mornings without vitamin C',()=>{
+  const free=amKeys.filter(k=>{const prev=pl[add(k.split(':')[0],-1)+':pm'];return prev&&!strongPm(prev)&&!pl[k].some(p=>p.id===vitc.id);});
   assert.ok(free.length>=4);assert.ok(free.filter(k=>pl[k].some(p=>p.id===sa.id)).length>=free.length*0.6);});
 // adding a step to an evening updates the next morning right away
 const freeK=amKeys.find(k=>pl[k].some(p=>p.id===vitc.id));const freeD=freeK.split(':')[0],prevD=add(freeD,-1);
@@ -48,7 +50,8 @@ t('an exfoliant skipped last night does not make a recovery morning',()=>{
   assert.ok(p2[k].some(p=>p.id===sa.id),p2[k].map(p=>p.genericName).join(' > '));});
 t('an evening with only a hydrating mask is not a recovery evening',()=>{
   const k=amKeys.find(k=>{const prev=pl[add(k.split(':')[0],-1)+':pm'];return prev&&prev.some(p=>p.id===vino.id)&&!strongPm(prev);});
-  if(!k)return;assert.ok(pl[k].some(p=>p.id===sa.id));});
+  if(!k)return;assert.ok(pl[k].some(p=>p.id===sa.id||p.id===vitc.id),k);});
+t('never the acid wash and vitamin C on the same morning',()=>amKeys.forEach(k=>assert.ok(!(pl[k].some(p=>p.id===sa.id)&&pl[k].some(p=>p.id===vitc.id)),k)));
 t('with no gentle cleanser in the library, the acid cleanser stays rather than leaving the morning unwashed',()=>{
   const lib={...prof,products:prof.products.filter(p=>!(/cleanser/.test(type(p))&&p.id!==sa.id&&ag(p).length===0))};
   const p2=plan(get,lib,21);Object.keys(p2).filter(k=>k.endsWith(':am')).forEach(k=>assert.ok(/cleanser/.test(type(p2[k][0])),k));});

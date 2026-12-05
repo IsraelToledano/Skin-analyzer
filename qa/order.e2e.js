@@ -32,6 +32,7 @@ await page.screenshot({path:'order-390.png'});
 await page.click('[data-testid=calendar-next]').catch(async()=>{await page.click('button:has-text("›")');});await page.waitForTimeout(300);
 order=await readOrder();console.log('   next night:',order.join(' → '));
 ok(order[0].startsWith('8 Hyaluronic')&&order[1].startsWith('powder exfoliant'),'the exfoliant right after the wash');
-ok(!order.some(x=>/Snail|Niacinamide/.test(x))&&order[order.length-1].startsWith('overnight lip'),'acid night: no essence, no niacinamide; lip last');
+// a wash-off acid (rinsed away) gets exactly one hydrating layer after it (2026-12-05)
+ok(order.filter(x=>/Snail/.test(x)).length<=1&&order.findIndex(x=>/Snail/.test(x))!==1&&!order.some(x=>/Niacinamide/.test(x))&&order[order.length-1].startsWith('overnight lip'),'wash-off acid night: at most one hydrating layer, after the exfoliant; no niacinamide; lip last');
 ok(errors.length===0,'no page errors');
 await b.close();server.close();console.log(fails?`\n${fails} FAILED`:'\norder e2e passed');process.exit(fails?1:0);})().catch(e=>{console.error('CRASH',e.message);process.exit(2)});

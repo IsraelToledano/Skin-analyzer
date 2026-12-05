@@ -31,7 +31,9 @@ const morningText=async()=>{if(!(await page.getByText('Sunscreen Serum SPF 50').
 const go=async dir=>{await page.getByRole('button',{name:dir>0?'Next day':'Previous day'}).click();await page.waitForTimeout(200);};
 const pmNames=async()=>page.evaluate(()=>[...document.querySelectorAll('[data-testid=usage-toggle]')].map(b=>b.closest('div[style*="flex-wrap"]').innerText));
 await go(1);const tomorrowBefore=await morningText();console.log('   tomorrow AM before:',tomorrowBefore.replace(/\s+/g,' ').slice(0,200));await go(-1);
-ok(/Vitamin C Serum/.test(tomorrowBefore)&&/Gentle Exfoliating SA/.test(tomorrowBefore),'before: tomorrow morning has vitamin C and the acid wash');
+// since 2026-12-05 a vitamin C morning washes with the gentle cleanser (no
+// acid wash under L-ascorbic acid — the October stacking)
+ok(/Vitamin C Serum/.test(tomorrowBefore)&&!/Gentle Exfoliating SA/.test(tomorrowBefore)&&/Gentle Gel Cleanser/.test(tomorrowBefore),'before: tomorrow morning has vitamin C, with the gentle wash');
 // 1. the picker: an exfoliant after last night's BHA is not offered as a fit
 await page.getByText('+ Add step').last().click();await page.waitForSelector('[data-testid=picker-row]');
 ok(await page.locator('[data-testid=picker-row]',{hasText:'Microfoliant'}).count()===0,'Microfoliant is not listed as a fit');

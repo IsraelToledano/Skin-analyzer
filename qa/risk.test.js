@@ -38,9 +38,14 @@ t('...but not 8 days later',()=>{const r=R(base({logs:[L('2026-10-17','pm',8)]})
 t('inside a microneedling window an exfoliant warns',()=>{const r=R(base({procedures:[{date:T,type:'microneedling'}]}),micro,T,'pm');assert.ok(r.some(x=>/recovery window/.test(x.text)));});
 t('malformed input does not throw',()=>{assert.deepStrictEqual(R(null,micro,T,'pm'),[]);assert.deepStrictEqual(R(base(),null,T,'pm'),[]);R({products:[micro]},micro,T,'pm');R(base({logs:[null,{date:T}]}),micro,T,'pm');});
 // next-morning removals shown in the notice
-t('nextMorningRemovals lists vitamin C and the acid wash after an added exfoliant',()=>{
+// since 2026-12-05 a vitamin C morning never has the acid wash (the October
+// stacking), so the two are checked on their own mornings
+t('nextMorningRemovals lists vitamin C after an added exfoliant, and the acid wash on a morning that has it',()=>{
   const p=base();const pins=[{id:1,date:T,session:'pm',productId:8}];const days=['2026-10-25','2026-10-26','2026-10-27','2026-10-28'];
   const d=days.find(d=>get('buildSessionSchedule')(p.products,[],'am',get('computeEpoch')(p.products,'am'),get('addDaysStr')(d,1),5,[],[])[get('addDaysStr')(d,1)].some(e=>e.productId===5));
   const r=get('nextMorningRemovals')(p,[{id:1,date:d,session:'pm',productId:8}],d).map(x=>x.name);
-  assert.ok(r.includes('Vitamin C Serum')&&r.includes('Gentle Exfoliating SA Cleanser'),JSON.stringify(r));});
+  assert.ok(r.includes('Vitamin C Serum')&&!r.includes('Gentle Exfoliating SA Cleanser'),JSON.stringify(r));
+  const am=d=>get('buildSessionSchedule')(p.products,[],'am',get('computeEpoch')(p.products,'am'),get('addDaysStr')(d,1),5,[],[])[get('addDaysStr')(d,1)];
+  const d2=['2026-10-25','2026-10-26','2026-10-27','2026-10-28','2026-10-29'].find(d=>am(d).some(e=>e.productId===1));assert.ok(d2,'no acid-wash morning');
+  assert.ok(get('nextMorningRemovals')(p,[{id:1,date:d2,session:'pm',productId:8}],d2).map(x=>x.name).includes('Gentle Exfoliating SA Cleanser'),d2);});
 console.log(`\n${pass} passed, ${fail} failed`);process.exit(fail?1:0);

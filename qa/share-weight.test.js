@@ -26,7 +26,10 @@ t('idempotent; keeps a weight the user already has; no-op without ginseng',()=>{
 console.log('scheduling');
 t('ginseng gets clearly more nights than each peer over 60 days, and peers still appear',()=>{
   assert.ok(peers.length>=2,'peers '+peers.length);const c=count(prof.products,60);
-  peers.forEach(p=>{assert.ok((c[p.id]||0)>=6,`${p.genericName} only ${c[p.id]}`);assert.ok((c[G.id]||0)>=(c[p.id]||0)*1.3,`G ${c[G.id]} vs ${p.genericName} ${c[p.id]}`);});
+  // since 2026-12-05 no essence goes over a retinoid and the cream mask
+  // takes the rest nights, so the essence nights are fewer: the peers still
+  // appear, ginseng still leads
+  peers.forEach(p=>{assert.ok((c[p.id]||0)>=2,`${p.genericName} only ${c[p.id]}`);assert.ok((c[G.id]||0)>=(c[p.id]||0)*1.3,`G ${c[G.id]} vs ${p.genericName} ${c[p.id]}`);});
 });
 t('without the weight the three split evenly (weight is what changed it)',()=>{
   const flat=prof.products.map(p=>{const {shareWeight,...r}=p;return r;});const c=count(flat,60);

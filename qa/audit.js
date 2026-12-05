@@ -161,7 +161,10 @@ function audit(get,profile,planObj,days){
       // the hydrating layer now comes after it (winter), so only toner is lean
       // and since 2026-12-01 acid nights are lean too: no toner, no essence
       const acidNight=l=>l.some(p=>!['cleanser','cleanser_oil'].includes(get('detectType')(p))&&get('classifyActiveGroups')(p).includes('acid-exfoliant'));
-      const lean=Object.entries(planObj).filter(([k,l])=>k.endsWith(':'+s)&&((g==='layer:toner'&&l.some(p=>get('detectType')(p)==='retinoid'))||((g==='layer:toner'||g==='layer:essence')&&acidNight(l)))).length;
+      // and since 2026-12-05 retinoid nights have no hydrating layer at all,
+      // while a wash-off acid (rinsed away) gets one
+      const leaveOnAcidNight=l=>l.some(p=>!['cleanser','cleanser_oil'].includes(get('detectType')(p))&&get('classifyActiveGroups')(p).includes('acid-exfoliant')&&!get('isWashOffExfoliant')(p));
+      const lean=Object.entries(planObj).filter(([k,l])=>k.endsWith(':'+s)&&(((g==='layer:toner'||g==='layer:essence')&&l.some(p=>get('detectType')(p)==='retinoid'))||(g==='layer:toner'&&acidNight(l))||(g==='layer:essence'&&leaveOnAcidNight(l)))).length;
       const kitN=planDays.filter(kitDay).length;
       if(filled<(days-lean-kitN)*0.9)add('med',`freq:${s}`,`${g} slot filled only ${filled}/${days-lean-kitN} ${s.toUpperCase()}s`);
       // fair turns are judged per unit of share: a product with shareWeight 2
@@ -195,9 +198,25 @@ function audit(get,profile,planObj,days){
       // session (2026-11-30: the Ginseng's 2% niacinamide on the niacinamide
       // 10% mornings) sits out on purpose: med, and it says why
       const doubles=got===0&&get('isOptionalLayer')(p)&&[...get('keyActivesOf')(p)].find(a=>scheduled.some(o=>o!==p&&(o.session===s||o.session==='both')&&get('classifyActiveGroups')(o).length&&get('keyActivesOf')(o).has(a)&&(o.frequency==='daily')));
+      // an acid wash that every session of the plan rules out (a recovery
+      // morning after an active night, vitamin C or a leave-on acid on it,
+      // a retinoid night — 2026-12-05 recipes) sits out on purpose too
+      const washOut=got===0&&get('isAcidWash')(p)&&planDays.every(d=>{const l=planObj[d+':'+s]||[];return kitDay(d)||l.some(q=>q.recovery&&['cleanser'].includes(type(q)))||get('sessionRecipe')(l,s).noAcidWash;});
       if(doubles)add('info',`freq:${s}`,`"${nameOf(p)}" sits out every ${s.toUpperCase()}: it would double ${doubles}`);
+      else if(washOut)add('info',`freq:${s}`,`"${nameOf(p)}" sits out every ${s.toUpperCase()}: each one follows an active evening or has vitamin C / an acid / a retinoid on it`);
       else if(got===0)add('high',`freq:${s}`,`"${nameOf(p)}" never appears in ${s.toUpperCase()} (${p.frequency})`);
-      else if(got<exp*0.6)add(p.frequency==='daily'?'info':'med',`freq:${s}`,`"${nameOf(p)}" ${got}× in ${days} ${s.toUpperCase()}s, expected ~${Math.round(exp)} (${p.frequency})`);
+      else if(got<exp*0.6){
+        // the session recipes (2026-12-05) can leave a step few sessions: an
+        // acid wash never under vitamin C, an acid or a retinoid; a cream
+        // mask or essence never over a retinoid or a leave-on acid. When the
+        // recipes are what holds it back, that's by design: info, with the count
+        const fits=l=>{if(l.some(q=>q.id===p.id))return true;const r=get('sessionRecipe')(l,s);
+          return get('fitsRecipe')(r,p)&&!(r.noOil&&type(p)==='cleanser_oil')&&!(r.noAcidWash&&get('isAcidWash')(p))&&!(r.noCreamMask&&get('isCreamMask')(p))&&!(get('isOptionalLayer')(p)&&r.maxHydrating===0);};
+        const allowed=planDays.filter(d=>!kitDay(d)&&!(tripOut(p)&&tripOf(d))&&fits(planObj[d+':'+s]||[])).length;
+        // a hydrating layer shares its one-per-night slot with the others, so
+        // a fair cut (≥ 30%) of the nights the recipes leave it is enough
+        if(allowed<exp*0.6||allowed<exp&&get('isOptionalLayer')(p)&&got>=allowed*0.3)add('info',`freq:${s}`,`"${nameOf(p)}" ${got}× in ${days} ${s.toUpperCase()}s (${p.frequency}): the session recipes leave it ${allowed}`);
+        else add(p.frequency==='daily'?'info':'med',`freq:${s}`,`"${nameOf(p)}" ${got}× in ${days} ${s.toUpperCase()}s, expected ~${Math.round(exp)} (${p.frequency})`);}
       else if(got>exp*1.6+1)add('med',`freq:${s}`,`"${nameOf(p)}" ${got}× in ${days} ${s.toUpperCase()}s, expected ~${Math.round(exp)} (${p.frequency})`);
     });
     // (a packed trip's days follow what he packed, not the home sessions)

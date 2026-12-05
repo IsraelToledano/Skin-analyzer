@@ -42,7 +42,9 @@ t('Bad rank means a smaller share: it runs less often than every Good acid, abou
   const prof=seedProfileNoWinter(get);const prods=prof.products;const rr=get('rotationRoleFor');const T=get('todayStr')();
   const sc=get('buildSessionSchedule')(prods,[],'pm',get('computeEpoch')(prods,'pm'),get('addDaysStr')(T,181),get('SESSION_CAP'),[],[]);
   const c={};Object.keys(sc).filter(d=>d>=T).forEach(d=>sc[d].forEach(e=>{const p=prods.find(x=>x.id===e.productId);if(p&&rr(p)==='exfoliant')c[p.id]=(c[p.id]||0)+1}));
-  const good=prods.filter(p=>p.scheduled&&rr(p)==='exfoliant'&&get('getProductRank')(p).tag==='good'&&get('FREQ_DAYS')[p.frequency]===7).map(p=>c[p.id]||0);
+  // peels sit out next to retinoid nights (the peel buffer, 2026-12-05), so
+  // in this week the weekly One Step Peel waits — it isn't part of the share
+  const good=prods.filter(p=>p.scheduled&&rr(p)==='exfoliant'&&get('getProductRank')(p).tag==='good'&&get('FREQ_DAYS')[p.frequency]===7&&!/\bpeel\b/i.test(p.genericName+' '+(p.brandName||''))).map(p=>c[p.id]||0);
   const avg=good.reduce((a,b)=>a+b,0)/good.length;
   assert.ok((c[26]||0)>=2,'COSRX dropped out: '+JSON.stringify(c));
   assert.ok(good.every(n=>n>(c[26]||0)),'a Good acid ran no more than COSRX: '+JSON.stringify(c));

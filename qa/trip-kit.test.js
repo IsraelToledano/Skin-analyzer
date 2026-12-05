@@ -63,8 +63,11 @@ t('two exfoliant nights a week still (from the first full week home)',()=>{for(l
 // this Nov 10 simulation)
 t('Ginseng essence never on a morning with the niacinamide 10%',()=>keys('am').filter(home).forEach(k=>assert.ok(!(ids(pl[k]).includes(GIN.id)&&ids(pl[k]).includes(NIA.id)),k)));
 t('bamboo cream every evening, Red Bean gel every morning (and never the other way round)',()=>{keys('pm').filter(home).forEach(k=>{assert.ok(ids(pl[k]).includes(CREAM.id),k);assert.ok(!ids(pl[k]).includes(RED.id),k);});keys('am').filter(home).forEach(k=>{assert.ok(ids(pl[k]).includes(RED.id),k);assert.ok(!ids(pl[k]).includes(CREAM.id),k);});});
-t('snail essence and Marine Hyaluronics share the evenings evenly',()=>{const c=[SNAIL,MARINE].map(p=>keys('pm').filter(home).filter(k=>ids(pl[k]).includes(p.id)).length);assert.ok(Math.min(...c)>=6&&Math.abs(c[0]-c[1])<=3,c.join('/'));});
-t('VinoHydra about 3 times a week',()=>{const n=keys('pm').filter(home).filter(k=>ids(pl[k]).includes(VINO.id)).length,w=keys('pm').filter(home).length/7;assert.ok(n/w>=2.5&&n/w<=3.2,(n/w).toFixed(2));});
+t('snail essence and Marine Hyaluronics share the evenings evenly',()=>{const c=[SNAIL,MARINE].map(p=>keys('pm').filter(home).filter(k=>ids(pl[k]).includes(p.id)).length);assert.ok(Math.min(...c)>=3&&Math.abs(c[0]-c[1])<=3,c.join('/'));});
+// 2026-12-05: never over a retinoid, vitamin C or acid (wiping it off smears
+// them), so it lives on the other evenings — fewer of them in this week
+t('VinoHydra only on evenings without a retinoid, vitamin C or a leave-on acid, and still about weekly',()=>{const on=keys('pm').filter(home).filter(k=>ids(pl[k]).includes(VINO.id)),w=keys('pm').filter(home).length/7;
+  on.forEach(k=>assert.ok(!pl[k].some(p=>type(p)==='retinoid'||type(p)==='vitc'||get('isAcidNightStep')(p)&&!get('isWashOffExfoliant')(p)),k));assert.ok(on.length/w>=0.8&&on.length/w<=2.2,(on.length/w).toFixed(2));});
 t('sunscreen every morning and never pushes a skincare step out (cap excludes it)',()=>keys('am').filter(home).forEach(k=>{assert.ok(ids(pl[k]).includes(SPF.id),k);assert.ok(pl[k].filter(get('countsTowardCap')).length<=get('SESSION_CAP'),k);}));
 t('70-day plan: routine audit (trip-kit rules included) finds no high issues',()=>{const {issues}=require('./audit').audit(get,prof,pl,70);assert.deepStrictEqual(issues.filter(i=>i.sev==='high').map(i=>i.key+' '+i.msg),[]);});
 
