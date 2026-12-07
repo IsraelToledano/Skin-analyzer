@@ -218,7 +218,7 @@ try { if (typeof window !== "undefined" && typeof document !== "undefined" && ty
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2026-12-06.2";
+const APP_VERSION = "2026-12-07.1";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -1614,6 +1614,9 @@ const addStepIrritationRisks = (profile, product, ds, session) => {
     if (!pg.length) return;
     if (session === "am") {
       if (!isStrongEveningStep(q) || !blockedOnRecoveryMorning(product)) return;
+      // vitamin C the morning after tretinoin is the standard pairing (2026-12-07);
+      // only an acid night keeps it out
+      if (detectType(product) === "vitc" && !isAcidEveningStep(q)) return;
     } else {
       const same = ["retinoid", "acid-exfoliant"].filter(g => pg.includes(g) && nextGroups.includes(g));
       if (!same.length || !isStrongEveningStep(q) || isRinseOffProduct(product)) return;
@@ -4169,6 +4172,62 @@ const MIGRATIONS = [{
     });
     return changed ? { ...profile, products } : profile;
   }
+}, {
+  id: "bha_week_v1",
+  // Israel, 2026-12-07 ("כן וכן"): BHA at least twice a week, an AHA in the
+  // evenings, more vitamin C, niacinamide not every morning, the self-tan
+  // far less often, and the Beauty of Joseon water gel in place of the
+  // Purito cream (it isn't with him any more — it's at his partner's).
+  //   evenings  Sun/Tue/Thu tretinoin · Mon/Wed BHA (Paula's) · Fri rest ·
+  //             Sat the glycolic one week, a clay mask the next (plan bhaWeek)
+  //   mornings  azelaic Mon/Wed · vitamin C Tue/Thu (Light On — the gentle
+  //             derivative, so the BHA evenings around it are fine) and Fri
+  //             (Trader Joe's) · niacinamide Sat/Sun
+  //   self-tan  each one every other week → one tan a fortnight, only after a
+  //             clay mask (never the evening before an acid or clay night)
+  // Only over what we set ourselves (the Dec 1/Dec 5 fixed days and
+  // frequencies, our how-to wording); a setting he chose by hand stays.
+  apply: profile => {
+    if (todayStr() < "2026-12-07") return profile;
+    const hay = p => [p.genericName, p.brandName].filter(Boolean).join(" ").toLowerCase();
+    const same = (p, want) => JSON.stringify(fixedDaysOf(p)) === JSON.stringify(want);
+    const LIGHT_ON_OLD = "A thin layer over face and neck right after washing, before the niacinamide. Give it a minute to sink in.";
+    const LIGHT_ON_NEW = "A thin layer over face and neck after the toner, once it has dried. Give it a minute to sink in before the next step.";
+    const TJ_OLD = "A few drops pressed into dry skin, away from the eyes; give it a minute before the niacinamide. Skip it if your face is red or stinging. Cap tightly, keep it cool and dark; dark orange or brown means oxidized — replace it.";
+    const TJ_NEW = "A few drops pressed into dry skin, away from the eyes; give it a minute before the next step. Skip it if your face is red or stinging. Cap tightly, keep it cool and dark; dark orange or brown means oxidized — replace it.";
+    // the review of this week: the skip rule names tomorrow morning's active
+    // whatever it is (after Thursday it's vitamin C, not azelaic); St. Tropez
+    // names tretinoin among what fades it
+    const TRET_OLD = "On completely dry skin, 20–30 minutes after a hot shower. A pea-sized amount, spread thinly over the face, away from the eye corners, nostril creases and lips. Red, peeling or stinging? Skip tonight and tomorrow's azelaic.";
+    const TRET_NEW = "On completely dry skin, 20–30 minutes after a hot shower. A pea-sized amount, spread thinly, away from the eye corners, nostril creases and lips. Red, peeling or stinging? Skip tonight and tomorrow morning's active.";
+    const STT_OLD = "A couple of drops alone or in your moisturizer, over face and neck; blend lightly at the hairline and jawline, keep it off the brows. Don't rinse; wash your hands after. Develops in 4–8 hours; fades unevenly on acid nights.";
+    const STT_NEW = "A couple of drops alone or in your moisturizer, over face and neck; blend lightly at the hairline and jawline, keep it off the brows. Don't rinse; wash your hands after. Develops in 4–8 hours; tretinoin and acids fade it unevenly.";
+    // azelaic mornings no longer have the niacinamide under them
+    const AZE_OLD = "Once the niacinamide has dried (1–2 minutes), a thin layer over the whole face, not just on spots — about a pea-sized amount. Keep it off the eyes and lips. A tingle the first weeks is normal; real burning means a day off.";
+    const AZE_NEW = "Once the toner has dried (1–2 minutes), a thin layer over the whole face, not just on spots — about a pea-sized amount. Keep it off the eyes and lips. A tingle the first weeks is normal; real burning means a day off.";
+    let changed = false;
+    const products = (profile.products || []).map(p => {
+      if (!p) return p;
+      const h = hay(p), t = detectType(p);
+      let q = p;
+      if (/paula/.test(h) && /bha liquid|skin perfecting/.test(h) && p.session === "pm" && p.frequency === "weekly" && !fixedDaysOf(p).length) q = { ...p, frequency: "twice-weekly" };
+      else if (/glycolic acid 7%/.test(h) && p.frequency === "weekly") q = { ...p, frequency: "bi-weekly" };
+      else if (t === "vitc" && /trader joe/.test(h) && same(p, [{ weekday: 2, session: "am" }, { weekday: 4, session: "am" }])) q = { ...p, frequency: "weekly", fixedDays: [{ weekday: 5, session: "am" }], ...(p.howTo === TJ_OLD ? { howTo: TJ_NEW } : {}) };
+      else if (/light on/.test(h) && t === "vitc" && isVitaminCDerivative(p) && p.scheduled === false && !p.restWeekPaused) q = { ...p, scheduled: true, session: "am", frequency: "twice-weekly", fixedDays: [{ weekday: 2, session: "am" }, { weekday: 4, session: "am" }], ...(p.howTo === LIGHT_ON_OLD ? { howTo: LIGHT_ON_NEW } : {}) };
+      else if (isAzelaic(p) && same(p, [{ weekday: 1, session: "am" }, { weekday: 3, session: "am" }, { weekday: 5, session: "am" }])) q = { ...p, frequency: "twice-weekly", fixedDays: [{ weekday: 1, session: "am" }, { weekday: 3, session: "am" }], ...(p.howTo === AZE_OLD ? { howTo: AZE_NEW } : {}) };
+      else if (t === "niacinamide" && /niacinamide 10%/.test(h) && p.session === "am" && p.frequency === "daily" && !fixedDaysOf(p).length) q = { ...p, frequency: "twice-weekly", fixedDays: [{ weekday: 6, session: "am" }, { weekday: 0, session: "am" }] };
+      else if (/red bean water gel/.test(h) && p.session === "am") q = { ...p, session: "both" };
+      else if (/bamboo panthenol|purito/.test(h) && t === "moisturizer" && p.scheduled) q = { ...p, scheduled: false, bhaWeekPaused: true };
+      else if (t === "selftan" && p.frequency === "weekly") q = { ...p, frequency: "bi-weekly", ...(p.howTo === STT_OLD ? { howTo: STT_NEW } : {}) };
+      else if (t === "retinoid" && p.howTo === TRET_OLD) q = { ...p, howTo: TRET_NEW };
+      if (q !== p) changed = true;
+      return q;
+    });
+    const procs = profile.procedures || [];
+    const hasPlan = procs.some(x => x && x.type === "rotation" && x.plan === "bhaWeek");
+    if (!changed && hasPlan) return profile;
+    return { ...profile, products, procedures: hasPlan ? procs : [...procs, { date: "2026-12-07", type: "rotation", plan: "bhaWeek" }] };
+  }
 }];
 const applyMigrations = profile => {
   if (!profile) return profile;
@@ -4840,7 +4899,15 @@ const ROTATION_PLANS = {
   // and every other time the other acid (`othersEvery: 15` — just over
   // the 14 days between two acid Saturdays — makes them alternate).
   // Mornings (fixed days): azelaic Mon/Wed/Fri, vitamin C Tue/Thu.
-  restWeek: [{ role: "tretinoin", weekday: 0 }, { role: "tretinoin", weekday: 2 }, { role: "tretinoin", weekday: 4 }, { role: "exfoliant", weekday: 6, everyWeeks: 2, weekOffset: 0, prefer: "salicylic", othersEvery: 15 }, { role: "mask", weekday: 6, everyWeeks: 2, weekOffset: 1 }]
+  restWeek: [{ role: "tretinoin", weekday: 0 }, { role: "tretinoin", weekday: 2 }, { role: "tretinoin", weekday: 4 }, { role: "exfoliant", weekday: 6, everyWeeks: 2, weekOffset: 0, prefer: "salicylic", othersEvery: 15 }, { role: "mask", weekday: 6, everyWeeks: 2, weekOffset: 1 }],
+  // 2026-12-07 (his "כן וכן"): BHA twice a week, between the tretinoin
+  // nights; one rest evening; Saturday the AHA one week and a clay mask
+  // (and the self-tan) the next. Mornings by fixed days: azelaic Mon/Wed,
+  // vitamin C Tue/Thu (the gentle Light On) and Fri (Trader Joe's),
+  // niacinamide Sat/Sun.
+  //   Sun tretinoin · Mon BHA · Tue tretinoin · Wed BHA · Thu tretinoin ·
+  //   Fri rest · Sat AHA (weeks 0, 2, …) / clay (weeks 1, 3, …)
+  bhaWeek: [{ role: "tretinoin", weekday: 0 }, { role: "exfoliant", weekday: 1, prefer: "salicylic", othersEvery: 0 }, { role: "tretinoin", weekday: 2 }, { role: "exfoliant", weekday: 3, prefer: "salicylic", othersEvery: 0 }, { role: "tretinoin", weekday: 4 }, { role: "exfoliant", weekday: 6, everyWeeks: 2, weekOffset: 0, prefer: "others" }, { role: "mask", weekday: 6, everyWeeks: 2, weekOffset: 1 }]
 };
 const ROTATION_SLOTS = ROTATION_PLANS.winter;
 // The plan in force on `ds`: the latest "rotation" entry on or before it
@@ -5081,6 +5148,13 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
     });
     let recoveryMorning = false;
     let acidLastNight = false;
+    // Vitamin C the morning after a tretinoin night — the standard pairing
+    // (vitamin C in the morning, the retinoid at night). The October
+    // redness came after an EXFOLIANT night (Microfoliant, then an acid wash
+    // and 20% vitamin C), so after an acid night vitamin C still sits out,
+    // and on a skin break too (Israel's week, 2026-12-07).
+    let retinoidOnlyRecovery = false;
+    const recoveryBlocks = p => blockedOnRecoveryMorning(p) && !(retinoidOnlyRecovery && detectType(p) === "vitc");
     if (pmPlan) {
       // What actually ran last night. When steps were ticked off that night,
       // the ticked ones are what ran — a step on the plan that was never
@@ -5110,10 +5184,11 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
       }
       if (strongLastNight.length) {
         recoveryMorning = true;
+        retinoidOnlyRecovery = !acidLastNight;
         // an acid cleanser only sits out when a gentle one can take its place
         const gentleCleanserExists = (products || []).some(p => p.scheduled && detectType(p) === "cleanser" && classifyActiveGroups(p).length === 0);
         sessionProducts.forEach(p => {
-          if (placedIds.has(p.id) || !blockedOnRecoveryMorning(p)) return;
+          if (placedIds.has(p.id) || !recoveryBlocks(p)) return;
           if (isRinseOffProduct(p) && !gentleCleanserExists) return;
           excludedToday.add(p.id);
           recoveryOwed[p.id] = true;
@@ -5124,7 +5199,7 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
     // night; the evening keeps clay masks out (retinoids and acids are held
     // by the procedure window below).
     if (skinBreakOn(procedures, ds)) {
-      if (session === "am") recoveryMorning = true;
+      if (session === "am") { recoveryMorning = true; retinoidOnlyRecovery = false; }
       const gentleCleanserExists = (products || []).some(p => p.scheduled && detectType(p) === "cleanser" && classifyActiveGroups(p).length === 0);
       sessionProducts.forEach(p => {
         if (placedIds.has(p.id)) return;
@@ -5163,7 +5238,7 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
         if (role) pinnedRoleOn[role] = ds;
       });
     } else if (trip) {
-      if (session === "am") recoveryMorning = true;
+      if (session === "am") { recoveryMorning = true; retinoidOnlyRecovery = false; }
       const gentleCleanserExists = (products || []).some(p => p.scheduled && detectType(p) === "cleanser" && classifyActiveGroups(p).length === 0);
       const from = trip.date > addDaysStr(ds, -6) ? trip.date : addDaysStr(ds, -6);
       const retinoidNights = new Set();
@@ -5203,7 +5278,7 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
     const fixedToday = kit ? [] : fixedHere.filter(p => {
       if (!fixedOn(p, ds, session) || placedIds.has(p.id) || excludedToday.has(p.id)) return false;
       if (isDs(p.activeFrom) && ds < p.activeFrom) return false;
-      if (session === "am" && recoveryMorning && blockedOnRecoveryMorning(p)) return false;
+      if (session === "am" && recoveryMorning && recoveryBlocks(p)) return false;
       if (acidLastNight && isAzelaic(p)) return false;
       const brk = skinBreakOn(procedures, ds);
       if (brk && (isAzelaic(p) || isWashOffMask(p) || (session === "am" && blockedOnRecoveryMorning(p)) || isActiveIngredient(p))) return false;
@@ -5807,6 +5882,10 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
       const now = () => dayList.map(e => byId.get(e.productId)).filter(Boolean);
       const treatActives = new Set();
       now().filter(p => classifyActiveGroups(p).length || isAzelaic(p)).forEach(p => keyActivesOf(p).forEach(a => treatActives.add(a)));
+      // and the morning's own treatment on its fixed day: niacinamide 10%
+      // in the morning, so no niacinamide essence that evening (a treatment
+      // once a day; independent review, 2026-12-07 — Saturday's clay night)
+      if (session === "pm") (products || []).filter(p => p.scheduled && fixedOn(p, ds, "am")).forEach(p => keyActivesOf(p).forEach(a => treatActives.add(a)));
       const doubles = p => isOptionalLayer(p) && [...keyActivesOf(p)].some(a => treatActives.has(a));
       for (let i = dayList.length - 1; i >= 0; i--) {
         const p = byId.get(dayList[i].productId);
@@ -5844,22 +5923,11 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
       return (pa?.stepOrder || 0) - (pb?.stepOrder || 0);
     });
     schedule[ds] = dayList;
-    // If ANY member of a linked group is skipped, carry the WHOLE group
-    // forward so they land back together tomorrow rather than splitting.
-    const skippedToday = new Set();
-    dayList.forEach(({
-      productId
-    }) => {
-      const log = logs.find(l => l.date === ds && l.productId === productId && l.session === session);
-      if (log && log.skipped && !log.done) skippedToday.add(productId);
-    });
-    groups.forEach(group => {
-      if (group.some(p => skippedToday.has(p.id))) {
-        group.forEach(p => {
-          if (dayList.some(e => e.productId === p.id)) pendingCarry.add(p.id);
-        });
-      }
-    });
+    // A skipped step no longer carries to the next day (Israel, 2026-12-07):
+    // every step has its own days now, and a carried step broke the spacing —
+    // a skipped self-tan came back the next evening and pushed his Sunday
+    // tretinoin out. A skipped step waits for its next regular day.
+    // (pendingCarry stays empty; step 2 is kept for the record.)
     cur = addDaysStr(cur, 1);
   }
   return schedule;
@@ -9583,6 +9651,7 @@ const checkupStatus = (today = todayStr(), last = LAST_CHECKUP) => {
 // and listed here; big ones (adding, removing or replacing a product) come
 // as a card above and wait for him. Newest first.
 const CLAUDE_CHANGES = [
+  { date: "2026-12-07", text: "השבוע של ה־BHA: טרטינואין בראשון, שלישי וחמישי; BHA בשני וברביעי; שישי מנוחה; בשבת לסירוגין AHA או מסכת חימר. בבוקר: אזלאית בשני וברביעי, ויטמין C בשלישי ובחמישי (Light On) ובשישי (Trader Joe's), ניאצינמיד בשבת ובראשון. שיזוף עצמי פעם בשבועיים, אחרי מסכת החימר. דילוג כבר לא עובר ליום הבא. הג'ל של Beauty of Joseon בבוקר ובערב במקום Purito." },
   { date: "2026-12-06", text: "השבוע החדש עם ערבי מנוחה: טרטינואין בראשון, שלישי וחמישי; מנוחה בשני, רביעי ושישי; בשבת חימר שבוע אחד וחומצה אחת בשבוע שאחריו (BHA, ופעם בשבועיים הגליקולית). בבוקר: אזלאית בשני/רביעי/שישי, ויטמין C בשלישי ובחמישי בלבד. ירדו מהלוח: הרטינול (לצוואר ולחזה), שמן הניקוי ושאר החומצות והפילינגים. שיזוף עצמי לא בערב שלפני חומצה או מסכה (הוא יורד בכתמים). בהוראות: מתי לדלג על טרטינואין, חומצה וויטמין C, כמה סנסקרין במ״ל, ומסכות בלי שפשוף." },
   { date: "2026-12-05", text: "ערב מסכת חימר: סבון עדין אחד (או המקלחת) ← מסכה ← שכבת לחות ← קרם. בלי שמן ובלי סבון עם חומצה לפני חימר. שמן הניקוי עבר לראשון, לפני המקלחת. ערבי רטינואיד: סבון, רטינואיד, קרם, שפתיים. ויטמין C בלי סבון חומצי לפניו, ופילינג לא ליד ערב רטינואיד. בהוראות: לחכות כ־20 דקות אחרי מקלחת חמה לפני חומצה. לכל סוג ערב ובוקר יש עכשיו מתכון, וכל שינוי בשגרה עובר בדיקה של בודק נפרד לפני שהוא עולה." },
   { date: "2026-12-01", text: "השבוע החדש: BHA בשני בערב ובחמישי בבוקר, שאר החומצות חוזרות בשישי, ויטמין C בראשון בבוקר וברביעי בערב, אזלאית בשני/רביעי/שישי בבוקר. ערבי חומצה רזים (סבון, חומצה, קרם, שפתיים), טונר לפני חומצה שנשארת על העור, ובדיקה של כל ערב לפני כל שינוי." },

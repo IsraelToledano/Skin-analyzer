@@ -43,7 +43,9 @@ t('a second water cleanser still replaces the first (same role, not the cap)',()
   const b=A.computeAddStepBumps(P(44,'Foaming Cleanser','pm','daily'),'add',null,[cl,ess,mo],ctx);assert.deepStrictEqual(b,[1]);
 });
 console.log('carry-over vs an added step');
-t('a skipped step carried into a night with a clashing added step waits another day',()=>{
+// since 2026-12-07 a skipped step doesn't carry at all (Israel: a skipped
+// self-tan came back the next evening and pushed his tretinoin out)
+t('a skipped step does not come back the next days (no carry-over), even around an added step',()=>{
   const ret2={...P(60,'Retinol Serum','pm','weekly'),rotationRole:'none'};
   const prods=[cl,mo,ret2,{...clay,rotationRole:'none'}];
   const d1=A.addDaysStr(T,1),d2=A.addDaysStr(T,2);
@@ -51,8 +53,8 @@ t('a skipped step carried into a night with a clashing added step waits another 
   const pins=[{date:d1,session:'pm',productId:23}];
   const sc=A.buildSessionSchedule(prods,logs,'pm',T,A.addDaysStr(T,4),A.SESSION_CAP,pins,[]);
   assert.ok(sc[T].some(e=>e.productId===60),'retinol not on day 0');
-  assert.ok(!sc[d1].some(e=>e.productId===60),'carried retinol stacked onto the clay night');
-  assert.ok(sc[d2].some(e=>e.productId===60&&e.carried),'carried retinol did not arrive the day after');
+  assert.ok(!sc[d1].some(e=>e.productId===60),'retinol stacked onto the clay night');
+  assert.ok(!Object.values(sc).some(l=>l.some(e=>e.carried)),'something was carried');
 });
 console.log('leave-on hydrating mask');
 t('a leave-on hydrating mask takes the essence step\'s place; a clay mask does not',()=>{

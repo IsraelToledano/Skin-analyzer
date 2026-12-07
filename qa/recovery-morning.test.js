@@ -17,9 +17,12 @@ const strongPm=l=>l.some(p=>!/cleanser/.test(type(p))&&ag(p).some(g=>g==='retino
 const P=(date,session,productId)=>({id:Math.random(),date,session,productId});
 const pl=plan(get,prof,42);const amKeys=Object.keys(pl).filter(k=>k.endsWith(':am')).sort();
 t('fixture: Microfoliant, vitamin C, the acid cleanser and tretinoin exist',()=>assert.ok(micro&&vitc&&sa&&tret));
-t('42-day plan: no vitamin C / acid / retinoid the morning after a retinoid or exfoliant evening',()=>amKeys.forEach(k=>{
+// (vitamin C the morning after a tretinoin-only night is the standard
+// pairing since 2026-12-07; after an acid night it still sits out)
+const acidPm=l=>l.some(p=>!/cleanser/.test(type(p))&&ag(p).includes('acid-exfoliant'));
+t('42-day plan: no acid / retinoid the morning after a retinoid or exfoliant evening, and no vitamin C after an acid one',()=>amKeys.forEach(k=>{
   const prev=pl[add(k.split(':')[0],-1)+':pm'];if(!prev||!strongPm(prev))return;
-  assert.ok(!pl[k].some(bad),k+': '+pl[k].map(p=>p.genericName).join(' > '));}));
+  assert.ok(!pl[k].some(p=>bad(p)&&!(type(p)==='vitc'&&!acidPm(prev))),k+': '+pl[k].map(p=>p.genericName).join(' > '));}));
 t('every recovery morning still has a cleanser first, a moisturizer and SPF',()=>amKeys.forEach(k=>{
   const l=pl[k];assert.ok(/cleanser/.test(type(l[0])),k);assert.ok(l.some(p=>type(p)==='moisturizer')&&type(l[l.length-1])==='spf',k);}));
 t('the stand-in cleanser is a gentle one (no acids) and is marked as a recovery swap',()=>amKeys.forEach(k=>{
@@ -51,15 +54,19 @@ t('vitamin C he adds himself on a recovery morning stays',()=>{
   const k=amKeys.find(k=>{const prev=pl[add(k.split(':')[0],-1)+':pm'];return prev&&strongPm(prev);});
   const p2=plan(get,{...prof,pins:[P(k.split(':')[0],'am',vitc.id)]},42);assert.ok(p2[k].some(p=>p.id===vitc.id));});
 t('an exfoliant skipped last night does not make a recovery morning',()=>{
-  // (a morning that isn't a recovery one gets the vitamin C or the acid wash
-  // back — which one depends on the day since 2026-12-05)
-  const k=amKeys.find(k=>{const d=k.split(':')[0];const prev=pl[add(d,-1)+':pm'];return prev&&strongPm(prev)&&prev.filter(p=>!/cleanser/.test(type(p))&&ag(p).length).length===1&&!strongPm(pl[d+':pm']||[]);});
+  // (vitamin C pinned to that weekday: sitting out after the acid night,
+  // back once the acid was skipped)
+  const k=amKeys.find(k=>{const d=k.split(':')[0];const prev=pl[add(d,-1)+':pm'];return prev&&acidPm(prev)&&prev.filter(p=>!/cleanser/.test(type(p))&&ag(p).length).length===1&&!acidPm(pl[d+':pm']||[]);});
   const d=k.split(':')[0],pd=add(d,-1);const act=pl[pd+':pm'].find(p=>!/cleanser/.test(type(p))&&ag(p).length);
-  const p2=plan(get,{...prof,logs:[{id:1,date:pd,session:'pm',productId:act.id,done:false,skipped:true}]},42);
-  assert.ok(!pl[k].some(p=>p.id===sa.id||p.id===vitc.id)&&p2[k].some(p=>p.id===sa.id||p.id===vitc.id),p2[k].map(p=>p.genericName).join(' > '));});
+  const wdk=new Date(d+'T12:00').getDay();const pv={...prof,products:prof.products.map(p=>p.id===vitc.id?{...p,fixedDays:[{weekday:wdk,session:'am'}]}:p)};
+  const p1=plan(get,pv,42),p2=plan(get,{...pv,logs:[{id:1,date:pd,session:'pm',productId:act.id,done:false,skipped:true}]},42);
+  assert.ok(!p1[k].some(p=>p.id===vitc.id)&&p2[k].some(p=>p.id===vitc.id),p1[k].map(p=>p.genericName).join(' > ')+' | '+p2[k].map(p=>p.genericName).join(' > '));});
 t('an evening with only a hydrating mask is not a recovery evening',()=>{
   const k=amKeys.find(k=>{const prev=pl[add(k.split(':')[0],-1)+':pm'];return prev&&prev.some(p=>p.id===vino.id)&&!strongPm(prev);});
-  if(!k)return;assert.ok(pl[k].some(p=>p.id===sa.id||p.id===vitc.id),k);});
+  // (vitamin C pinned to that weekday, so whether it's due doesn't matter)
+  if(!k)return;const wdk=new Date(k.split(':')[0]+'T12:00').getDay();
+  const p2=plan(get,{...prof,products:prof.products.map(p=>p.id===vitc.id?{...p,fixedDays:[{weekday:wdk,session:'am'}]}:p)},42);
+  assert.ok(p2[k].some(p=>p.id===vitc.id),k+': '+p2[k].map(p=>p.genericName).join(' > '));});
 t('never the acid wash on the morning of a retinoid or acid evening',()=>amKeys.forEach(k=>{const ev=pl[k.split(':')[0]+':pm'];if(ev&&strongPm(ev))assert.ok(!pl[k].some(p=>p.id===sa.id),k);}));
 t('never the acid wash and vitamin C on the same morning',()=>amKeys.forEach(k=>assert.ok(!(pl[k].some(p=>p.id===sa.id)&&pl[k].some(p=>p.id===vitc.id)),k)));
 t('with no gentle cleanser in the library, the acid cleanser stays rather than leaving the morning unwashed',()=>{

@@ -1,4 +1,5 @@
-// Two skipped groups carried into the same night don't stack (2026-10-22:
+// Skips and the next night (2026-10-22: two carried groups stacked —
+// since 2026-12-07 nothing carries at all). Originally: two skipped groups carried into the same night don't stack (
 // skipping the oil cleanse (linked to the Caudalie gel) and the Anua gel on
 // one night carried three cleansers into the next night).
 const assert=require('assert');const {load,seedProfile}=require('./sim');
@@ -19,12 +20,14 @@ t('fixture: some nights pair the oil cleanse with a gel from outside its link gr
 t('skipping both cleanses: the next night has exactly one gel cleanser',()=>days.forEach(D=>{
   const s=sched(ids(base,D).filter(id=>/cleanser/.test(type(byId.get(id)))).map(id=>L(D,id)));const n=add(D,1);
   assert.strictEqual(gels(s,n).length,1,n+': '+ids(s,n).join(','));}));
-t('the deferred cleanser still comes back within two nights',()=>{const D=days[0];
+// since 2026-12-07 nothing carries: a skipped step is not added on top of
+// the next night, it runs on its own schedule
+t('a skipped cleanse adds nothing to the next nights',()=>{const D=days[0];
   const skipped=ids(base,D).filter(id=>/cleanser/.test(type(byId.get(id))));const s=sched(skipped.map(id=>L(D,id)));
-  skipped.forEach(id=>assert.ok([1,2,3].some(k=>ids(s,add(D,k)).includes(id)),id));});
+  [1,2,3].forEach(k=>{const d=add(D,k);assert.ok(!(s[d]||[]).some(e=>e.carried),d);});});
 t('repeated double skips never give a night two gel cleansers',()=>{
   const logs=[];days.forEach(D=>ids(base,D).filter(id=>/cleanser/.test(type(byId.get(id)))).forEach(id=>logs.push(L(D,id))));
   const s=sched(logs);Object.keys(s).forEach(d=>assert.ok(gels(s,d).length<=1,d+': '+ids(s,d).join(',')));});
-t('a carried lip mask and a carried cleanser both land (no false clash)',()=>{const D=days[0];const lip=prods.find(p=>type(p)==='lip');
-  const s=sched([L(D,oil.id),L(D,lip.id)]);const n=add(D,1);assert.ok(ids(s,n).includes(lip.id)&&ids(s,n).includes(oil.id),ids(s,n).join(','));});
+t('a skipped lip mask and oil cleanse: the next night is the plan as it was',()=>{const D=days[0];const lip=prods.find(p=>type(p)==='lip');
+  const s=sched([L(D,oil.id),L(D,lip.id)]);const n=add(D,1);assert.deepStrictEqual(ids(s,n),ids(base,n));});
 console.log(`\n${pass} passed, ${fail} failed`);process.exit(fail?1:0);

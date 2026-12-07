@@ -25,9 +25,11 @@ t('the Pura d\'or is gone from the product list and sits in Recently deleted, ma
   const r=(prof.removedProducts||[]).find(p=>/pura d.or/i.test(p.brandName||''));assert.ok(r);assert.ok(r.removedAt&&/Finished/.test(r.notes));});
 t('the Trader Joe\'s Vitamin C Serum takes its slot: mornings, twice a week, with its instructions',()=>{assert.ok(TJ);assert.ok(TJ.scheduled);assert.strictEqual(TJ.session,'am');assert.strictEqual(TJ.frequency,'twice-weekly');
   assert.ok(ag(TJ).includes('vitamin-c'));assert.ok(TJ.howTo&&TJ.waitInstruction);assert.strictEqual(get('getProductRank')(TJ).tag,'best');});
-t('home: it runs about weekly or more, only on mornings after a gentle evening; the Pura d\'or never',()=>{
+// (since 2026-12-07 also the morning after tretinoin — the standard pairing —
+// but never after an acid evening)
+t('home: it runs about weekly or more, never on a morning after an acid evening; the Pura d\'or never',()=>{
   const am=keys('am').filter(home);const n=am.filter(k=>ids(pl[k]).includes(TJ.id));assert.ok(n.length>=am.length/7,`${n.length} in ${am.length}`);
-  n.forEach(k=>{const prev=add(k.split(':')[0],-1)+':pm';assert.ok(!(pl[prev]||[]).some(p=>!['cleanser','cleanser_oil'].includes(type(p))&&ag(p).some(g=>g==='retinoid'||g==='acid-exfoliant')),k);});
+  n.forEach(k=>{const prev=add(k.split(':')[0],-1)+':pm';assert.ok(!(pl[prev]||[]).some(p=>!['cleanser','cleanser_oil'].includes(type(p))&&ag(p).includes('acid-exfoliant')),k);});
   Object.values(pl).forEach(l=>assert.ok(!l.some(p=>/pura d.or/i.test(p.brandName||''))));});
 t('not on the trip (it stayed home)',()=>keys('am').filter(trip).forEach(k=>assert.ok(!ids(pl[k]).includes(TJ.id),k)));
 t('idempotent; safe on empty; a Trader Joe\'s already in the library is reused; before Nov 11 nothing changes',()=>{const m=M('vitc_puradour_to_traderjoes_v1');assert.strictEqual(m.apply(prof),prof);

@@ -127,9 +127,10 @@ t('pinning a step already on the night adds no duplicate',()=>{
   assert.strictEqual(ids(sc,T).filter(i=>i===17).length,1);assert.ok(sc[T].find(e=>e.productId===17).pinned);
 });
 console.log('skips');
-t('a skipped scheduled step still moves to the next night',()=>{
+// (2026-12-07: nothing carries any more — a skipped step waits for its own day)
+t('a skipped scheduled step does not move to the next night',()=>{
   const sc=build([cl,ess,mo],[{date:T,session:'pm',productId:17,skipped:true,done:false}],[],'pm',3);
-  assert.ok(sc[add(T,1)].some(e=>e.productId===17&&e.carried));
+  assert.ok(!Object.values(sc).some(l=>l.some(e=>e.carried)));
 });
 t('skipping a hand-added (unscheduled) step does not invent a standing step',()=>{
   const sc=build([cl,mo,pep],[{date:T,session:'pm',productId:40,skipped:true,done:false}],[{date:T,session:'pm',productId:40}],'pm',4);

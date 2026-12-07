@@ -202,11 +202,27 @@ function audit(get,profile,planObj,days){
       // vitamin C never the morning after an active evening or before an
       // acid one. When the recipes are what holds it back, that's by
       // design: info, with the count
+      // (and, for the morning actives: strong vitamin C not after an acid
+      // evening (after tretinoin it may, since 2026-12-07) nor before one;
+      // azelaic not after an acid evening; one of azelaic / vitamin C / a
+      // leave-on acid per morning; nothing active inside a procedure's
+      // blocked nights)
+      const PT=get('PROCEDURE_TYPES');const blockedByProc=d=>(profile.procedures||[]).some(x=>{const df=PT[x.type];if(!df||!df.blockNights||!x.date)return false;const g=get('daysBetween')(x.date,d);return g>=0&&g<df.blockNights;});
+      const mornActive=q=>get('isAzelaic')(q)||type(q)==='vitc'||get('isLeaveOnAcid')(q);
       const fits=(l,d)=>{if(l.some(q=>q.id===p.id))return true;const r=get('sessionRecipe')(l,s);
-        if(s==='am'&&get('isLAscorbic')(p)){const prev=planObj[get('addDaysStr')(d,-1)+':pm']||[],ev=planObj[d+':pm']||[];if(prev.some(get('isStrongEveningStep'))||ev.some(get('isAcidEveningStep')))return false;}
+        const act=get('classifyActiveGroups')(p).some(g=>g==='retinoid'||g==='acid-exfoliant')||get('isAzelaic')(p)||type(p)==='vitc';
+        if(act&&(blockedByProc(d)||get('skinBreakOn')(profile.procedures||[],d)))return false;
+        if(s==='am'&&mornActive(p)&&l.some(mornActive))return false;
+        const prevA=(planObj[get('addDaysStr')(d,-1)+':pm']||[]).some(get('isAcidEveningStep'));
+        if(s==='am'&&get('isAzelaic')(p)&&prevA)return false;
+        if(s==='am'&&get('isLAscorbic')(p)){const ev=planObj[d+':pm']||[];if(prevA||ev.some(get('isAcidEveningStep')))return false;}
         return get('fitsRecipe')(r,p)&&!(r.noOil&&type(p)==='cleanser_oil')&&!(r.noAcidWash&&get('isAcidWash')(p))&&!(r.noCreamMask&&get('isCreamMask')(p))&&!(get('isOptionalLayer')(p)&&r.maxHydrating===0);};
       const fxw=get('fixedDaysOf')(p).filter(f=>f.session===s).map(f=>f.weekday);
-      const allowed=planDays.filter(d=>!kitDay(d)&&!(tripOut(p)&&tripOf(d))&&(!fxw.length||fxw.includes(get('weekdayOf')(d)))&&fits(planObj[d+':'+s]||[],d)).length;
+      const allowedDays=planDays.filter(d=>!kitDay(d)&&!(tripOut(p)&&tripOf(d))&&(!fxw.length||fxw.includes(get('weekdayOf')(d)))&&fits(planObj[d+':'+s]||[],d));
+      // the allowed days can't all be used: a step keeps its own spacing, so
+      // two allowed mornings two days apart give a twice-weekly step one
+      const ivA=fxw.length?1:Math.max(1,Math.ceil((get('FREQ_DAYS')[p.frequency]||1)*0.85));let lastA=null;
+      const allowed=allowedDays.filter(d=>{if(lastA&&get('daysBetween')(lastA,d)<ivA)return false;lastA=d;return true;}).length;
       // an optional layer that would double a treatment's active on every
       // session (2026-11-30: the Ginseng's 2% niacinamide on the niacinamide
       // 10% mornings) sits out on purpose: med, and it says why
@@ -247,9 +263,12 @@ function audit(get,profile,planObj,days){
     const d=k.split(':')[0];const prev=get('addDaysStr')(d,-1)+':pm';if(!planObj[prev])return;
     if(kitDay(d))return; // a packed trip morning is what he packed (R14)
     const skippedPm=id=>(profile.logs||[]).some(l=>l&&l.date===prev.split(':')[0]&&l.session==='pm'&&l.productId===id&&l.skipped&&!l.done);
-    const strong=planObj[prev].some(p=>!skippedPm(p.id)&&!['cleanser','cleanser_oil'].includes(type(p))&&get('classifyActiveGroups')(p).some(g=>g==='retinoid'||g==='acid-exfoliant'));
+    const ran=planObj[prev].filter(p=>!skippedPm(p.id)&&!['cleanser','cleanser_oil'].includes(type(p)));
+    const strong=ran.some(p=>get('classifyActiveGroups')(p).some(g=>g==='retinoid'||g==='acid-exfoliant'));
     if(!strong)return;
-    planObj[k].filter(p=>!p.pinned&&get('conflictGroupsFor')(p).some(g=>['vitamin-c','acid-exfoliant','retinoid','benzoyl'].includes(g))).forEach(p=>add('high',k,`"${nameOf(p)}" the morning after a retinoid/exfoliant evening`));
+    // vitamin C after a tretinoin-only night is the standard pairing (2026-12-07)
+    const acidNight=ran.some(p=>get('classifyActiveGroups')(p).includes('acid-exfoliant'));
+    planObj[k].filter(p=>!p.pinned&&get('conflictGroupsFor')(p).some(g=>['vitamin-c','acid-exfoliant','retinoid','benzoyl'].includes(g))&&!(type(p)==='vitc'&&!acidNight)).forEach(p=>add('high',k,`"${nameOf(p)}" the morning after a retinoid/exfoliant evening`));
   });
   // R12 a leave-on treatment active runs at most once a day
   amKeys.forEach(k=>{
