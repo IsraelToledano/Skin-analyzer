@@ -232,6 +232,20 @@ if(rep9){const r9=JSON.parse(fs.readFileSync(rep9,'utf8'));const sd=(()=>{const 
     assert.deepStrictEqual(M.apply(own).products[0].fixedDays,[{weekday:2,session:'am'}]);assert.doesNotThrow(()=>M.apply({}));});
   const g6=load([2026,11,6]);t('before Dec 7 the BHA-week migration does nothing',()=>assert.strictEqual(g6('MIGRATIONS').find(m=>m.id==='bha_week_v1').apply(r9.profile),r9.profile));
 }
+// his Dec 10 report: the Light On is gone (only for the trip)
+const rep10=['/home/claude/data10/report.txt'].find(f=>fs.existsSync(f));
+if(rep10){const r10=JSON.parse(fs.readFileSync(rep10,'utf8'));const get=load([2026,11,11]);const prof=get('applyMigrations')(r10.profile);
+  const pl=review('his Dec 10 report (the BHA week without the Light On), 6 weeks from 2026-12-11',get,prof,42,{week:'bha'});
+  const hay=p=>p.genericName+' '+(p.brandName||'');const DT=get('detectType');
+  t('the Light On: out of the routine, kept in history with this morning counted; no strong vitamin C on the mornings it left',()=>{
+    assert.ok(!prof.products.some(p=>/light on/i.test(hay(p))));const rm=(prof.removedProducts||[]).find(p=>/light on/i.test(hay(p)));assert.ok(rm&&rm.removedAt>='2026-12-10');
+    assert.ok(prof.logs.some(l=>l.productId===rm.id&&l.date==='2026-12-10'&&l.session==='am'&&l.done));
+    assert.ok(prof.logs.filter(l=>l.productId===rm.id&&l.done).length>=r10.profile.logs.filter(l=>l.productId===rm.id&&l.done).length);
+    Object.keys(pl).forEach(k=>assert.ok(!pl[k].some(p=>/light on/i.test(hay(p))),k));
+    Object.keys(pl).filter(k=>k.endsWith(':am')&&[2,4].includes(new Date(k.slice(0,10)+'T12:00').getDay())).forEach(k=>assert.ok(!pl[k].some(p=>DT(p)==='vitc'),k));
+    const M=get('MIGRATIONS').find(m=>m.id==='finish_light_on_v1');assert.strictEqual(M.apply(prof),prof);
+    const g9=load([2026,11,9]);assert.strictEqual(g9('MIGRATIONS').find(m=>m.id==='finish_light_on_v1').apply(r10.profile),r10.profile);});
+}
 // the seed profile (no report needed)
 {const get=load([2026,11,2]);review('the seed profile, 4 weeks (the Dec 1 week)',get,seedProfile(get),28);}
 {const get=load([2026,11,6]);review('the seed profile, 6 weeks (the rest week)',get,seedProfile(get),42,{week:'rest'});}

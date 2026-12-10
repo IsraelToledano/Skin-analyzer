@@ -218,7 +218,7 @@ try { if (typeof window !== "undefined" && typeof document !== "undefined" && ty
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2026-12-07.1";
+const APP_VERSION = "2026-12-10.1";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -4227,6 +4227,31 @@ const MIGRATIONS = [{
     const hasPlan = procs.some(x => x && x.type === "rotation" && x.plan === "bhaWeek");
     if (!changed && hasPlan) return profile;
     return { ...profile, products, procedures: hasPlan ? procs : [...procs, { date: "2026-12-07", type: "rotation", plan: "bhaWeek" }] };
+  }
+}, {
+  id: "finish_light_on_v1",
+  // Explicit request (2026-12-10): the Beauty of Joseon Light On serum was
+  // only for the Nov 2026 trip — he doesn't have it any more. Removed for
+  // real, once, and kept in removedProducts with its usage history (same
+  // pattern as finish_yeouth_niacinamide_v1). He put it on this morning,
+  // so this morning counts: its log for 2026-12-10 is marked done.
+  // Tuesday/Thursday mornings (after the BHA nights) keep no active: strong
+  // vitamin C doesn't follow an acid night.
+  apply: profile => {
+    if (todayStr() < "2026-12-10") return profile;
+    const products = profile.products || [];
+    const victim = products.find(p => p && p.id === "boj-light-on-serum-v1" || p && /light on/i.test([p.genericName, p.brandName].join(" ")) && detectType(p) === "vitc");
+    if (!victim) return profile;
+    const D = "2026-12-10";
+    const logs = profile.logs || [];
+    const has = logs.find(l => l && l.date === D && l.session === "am" && l.productId === victim.id);
+    const nextLogs = has ? logs.map(l => l === has ? { ...l, done: true, skipped: false } : l) : [...logs, { id: Date.now() + Math.random(), date: D, session: "am", productId: victim.id, done: true }];
+    return {
+      ...profile,
+      logs: nextLogs,
+      products: products.filter(p => p.id !== victim.id),
+      removedProducts: [{ ...victim, notes: [victim.notes, "Only had it for the Nov 2026 trip — removed 2026-12-10 at his request."].filter(Boolean).join(" "), removedAt: todayStr() }, ...(profile.removedProducts || []).filter(p => p.id !== victim.id)].slice(0, TRASH_LIMIT)
+    };
   }
 }];
 const applyMigrations = profile => {
@@ -9651,6 +9676,7 @@ const checkupStatus = (today = todayStr(), last = LAST_CHECKUP) => {
 // and listed here; big ones (adding, removing or replacing a product) come
 // as a card above and wait for him. Newest first.
 const CLAUDE_CHANGES = [
+  { date: "2026-12-10", text: "ה־Light On של Beauty of Joseon הוסר מהשגרה (הוא היה רק לטיול). ההיסטוריה שלו נשמרת, והבוקר של היום נספר. בשלישי ובחמישי בבוקר, אחרי ערבי ה־BHA, אין עכשיו חומר פעיל." },
   { date: "2026-12-07", text: "השבוע של ה־BHA: טרטינואין בראשון, שלישי וחמישי; BHA בשני וברביעי; שישי מנוחה; בשבת לסירוגין AHA או מסכת חימר. בבוקר: אזלאית בשני וברביעי, ויטמין C בשלישי ובחמישי (Light On) ובשישי (Trader Joe's), ניאצינמיד בשבת ובראשון. שיזוף עצמי פעם בשבועיים, אחרי מסכת החימר. דילוג כבר לא עובר ליום הבא. הג'ל של Beauty of Joseon בבוקר ובערב במקום Purito." },
   { date: "2026-12-06", text: "השבוע החדש עם ערבי מנוחה: טרטינואין בראשון, שלישי וחמישי; מנוחה בשני, רביעי ושישי; בשבת חימר שבוע אחד וחומצה אחת בשבוע שאחריו (BHA, ופעם בשבועיים הגליקולית). בבוקר: אזלאית בשני/רביעי/שישי, ויטמין C בשלישי ובחמישי בלבד. ירדו מהלוח: הרטינול (לצוואר ולחזה), שמן הניקוי ושאר החומצות והפילינגים. שיזוף עצמי לא בערב שלפני חומצה או מסכה (הוא יורד בכתמים). בהוראות: מתי לדלג על טרטינואין, חומצה וויטמין C, כמה סנסקרין במ״ל, ומסכות בלי שפשוף." },
   { date: "2026-12-05", text: "ערב מסכת חימר: סבון עדין אחד (או המקלחת) ← מסכה ← שכבת לחות ← קרם. בלי שמן ובלי סבון עם חומצה לפני חימר. שמן הניקוי עבר לראשון, לפני המקלחת. ערבי רטינואיד: סבון, רטינואיד, קרם, שפתיים. ויטמין C בלי סבון חומצי לפניו, ופילינג לא ליד ערב רטינואיד. בהוראות: לחכות כ־20 דקות אחרי מקלחת חמה לפני חומצה. לכל סוג ערב ובוקר יש עכשיו מתכון, וכל שינוי בשגרה עובר בדיקה של בודק נפרד לפני שהוא עולה." },
