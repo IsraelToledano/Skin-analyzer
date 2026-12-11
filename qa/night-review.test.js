@@ -301,7 +301,7 @@ if(rep11){const r11=JSON.parse(fs.readFileSync(rep11,'utf8'));const get=load([20
     assert.deepStrictEqual(get('fixedDaysOf')(by(/ginseng/i)).map(f=>f.weekday),[2]);assert.strictEqual(by(/snail 96/i).fixedDays[0].weekOffset,0);assert.strictEqual(by(/marine/i).fixedDays[0].weekOffset,1);
     // a tip line stays short; a peel gets its full instructions (patch test,
     // shaving, the creases, the stop rule, the sun — independent review)
-    once.products.filter(p=>p.howTo).forEach(p=>assert.ok(p.howTo.length<=(get('isPeelProduct')(p)?500:240),hay(p)));
+    once.products.filter(p=>p.howTo).forEach(p=>assert.ok(p.howTo.length<=(get('isPeelProduct')(p)?570:240),hay(p)));
     once.products.filter(p=>p.scheduled&&get('isPeelProduct')(p)).forEach(p=>['patch-test','shaving','nostril','rinse|wash it off','sunscreen'].forEach(w=>assert.ok(new RegExp(w,'i').test(p.howTo),hay(p)+': '+w)));
     // second review: a patch test the same evening proves nothing (reactions
     // take 24–48 h), shaving the morning of counts, every peel keeps off the
@@ -316,6 +316,13 @@ if(rep11){const r11=JSON.parse(fs.readFileSync(rep11,'utf8'));const get=load([20
     assert.ok(/^Mix 2–4 drops/.test(by(/tan-luxe/i).howTo),by(/tan-luxe/i).howTo);
     const own={products:[{id:17,genericName:'Essence / Hydrating Serum',brandName:'COSRX Advanced Snail 96 Mucin Power Essence',session:'pm',frequency:'daily',scheduled:true,fixedDays:[{weekday:1,session:'pm'}]}]};
     assert.deepStrictEqual(M.apply(own).products[0].fixedDays,[{weekday:1,session:'pm'}]);});
+  t('the peel how-tos carry the tretinoin skip rule and a gradual climb (review, 2026-12-11); idempotent; his own text kept',()=>{const M=get('MIGRATIONS').find(m=>m.id==='peel_tretinoin_note_v1');
+    const prof=get('applyMigrations')({...r11.profile,migrations:(r11.profile.migrations||[]).filter(x=>x!=='full_cycle_v1'&&x!=='peel_tretinoin_note_v1')});
+    assert.ok((prof.migrations||[]).includes('peel_tretinoin_note_v1'));const once=M.apply(prof);assert.strictEqual(M.apply(once),once);
+    const by=re=>prof.products.find(p=>re.test(hay(p)));
+    [[/peeling solution/i,/1–2 minutes more each time, up to 10/],[/gel peel/i,/a minute more each time, up to 3/]].forEach(([re,climb])=>{const h=by(re).howTo;
+      assert.ok(climb.test(h)&&/flaky or tight from the tretinoin/.test(h),h);assert.ok(h.length<=570,h.length);});
+    const own={products:[{id:1,genericName:'chemical exfoliant / peeling solution',brandName:'The Ordinary AHA 30% + BHA 2% Peeling Solution',howTo:'My own words.'}]};assert.strictEqual(M.apply(own),own);});
   const g10=load([2026,11,10]);t('before Dec 11 the full-cycle migration does nothing',()=>assert.strictEqual(g10('MIGRATIONS').find(m=>m.id==='full_cycle_v1').apply(r11.profile),r11.profile));
 }
 // the seed profile (no report needed)

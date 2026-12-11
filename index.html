@@ -218,7 +218,7 @@ try { if (typeof window !== "undefined" && typeof document !== "undefined" && ty
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2026-12-11.2";
+const APP_VERSION = "2026-12-11.3";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -4332,6 +4332,31 @@ const MIGRATIONS = [{
       if (q.howTo === TAN_LUXE_OLD) q = { ...q, howTo: TAN_LUXE_NEW };
       if (q !== p) changed = true;
       return q;
+    });
+    return changed ? { ...profile, products } : profile;
+  }
+}, {
+  id: "peel_tretinoin_note_v1",
+  // The independent review of the one-night buffer (2026-12-11), which he
+  // asked to have in the how-tos: on tretinoin, flaking or tightness left
+  // from Thursday means skip the peel, and the time goes up a little each
+  // turn, not straight to the maximum. Only over the texts we wrote.
+  apply: profile => {
+    if (todayStr() < "2026-12-11") return profile;
+    const BEFORE = min => "First time, 2 days before: patch-test a dab behind the ear for " + min + (min === 1 ? " minute" : " minutes") + ", then rinse; redness or itch in those 2 days — skip it. No shaving that day or the day before. Clean, fully dry skin, 20 minutes after a hot shower. Balm on the nostril creases and mouth corners; away from the eyes and lips.";
+    const AFTER_OLD = " Burning, not a tingle? Rinse right away. Strict sunscreen for 7 days. Skip it if your face is red or peeling.";
+    const AFTER_NEW = " Burning, not a tingle? Rinse right away. Strict sunscreen for 7 days. Skip it if your face is red, peeling, or still flaky or tight from the tretinoin.";
+    const SWAP = new Map([
+      [BEFORE(5) + " Thin layer: 5 minutes the first time, then up to 10. Rinse with lukewarm water." + AFTER_OLD,
+       BEFORE(5) + " Thin layer: 5 minutes the first time, then 1–2 minutes more each time, up to 10. Rinse with lukewarm water." + AFTER_NEW],
+      [BEFORE(1) + " Thin layer: 1 minute the first time, then up to 3. Rinse with cool water." + AFTER_OLD,
+       BEFORE(1) + " Thin layer: 1 minute the first time, then a minute more each time, up to 3. Rinse with cool water." + AFTER_NEW]
+    ]);
+    let changed = false;
+    const products = (profile.products || []).map(p => {
+      if (!p || !SWAP.has(p.howTo)) return p;
+      changed = true;
+      return { ...p, howTo: SWAP.get(p.howTo) };
     });
     return changed ? { ...profile, products } : profile;
   }
@@ -9863,6 +9888,7 @@ const checkupStatus = (today = todayStr(), last = LAST_CHECKUP) => {
 // and listed here; big ones (adding, removing or replacing a product) come
 // as a card above and wait for him. Newest first.
 const CLAUDE_CHANGES = [
+  { date: "2026-12-11", text: "בהוראות של שני הפילינגים החזקים: אם העור עוד מתקלף או מתוח מהטרטינואין — מדלגים, ואת הזמן מעלים קצת בכל פעם ולא קופצים ישר למקסימום." },
   { date: "2026-12-11", text: "פילינג חזק (The Ordinary 30%, Yeouth 30%) עולה עכשיו רק לילה אחד מכל צד: שישי של מנוחה ממילא, וראשון בלי טרטינואין. הטרטינואין של חמישי וה־BHA של שני נשארים. ה־One Step הוא חומצה עדינה לשימוש יומיומי (לפי היצרן), אז הוא מקבל לילה כמו טונר, בלי לילות שקטים." },
   { date: "2026-12-11", text: "כל מוצר מקבל תור: אסנס לחות בשלישי ובחמישי בבוקר (Ginseng בכל שלישי, השבלולים ו־Marine לסירוגין בחמישי); בשבת של מסכה ארבע מסכות החימר בתורות; בשבת של חומצה לסירוגין טונר חומצי (גליקולית, Some By Mi, COSRX) ופילינג (One Step, The Ordinary 30%, Yeouth 30%), עם שני לילות שקטים מכל צד של הפילינג." },
   { date: "2026-12-10", text: "ה־Light On של Beauty of Joseon הוסר מהשגרה (הוא היה רק לטיול). ההיסטוריה שלו נשמרת, והבוקר של היום נספר. בשלישי ובחמישי בבוקר, אחרי ערבי ה־BHA, אין עכשיו חומר פעיל." },
