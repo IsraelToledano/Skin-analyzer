@@ -92,9 +92,14 @@ const review=(label,get,prof,days,{week=null}={})=>{
     const acidEve=l=>l.some(p=>exfAcid(p)&&!['cleanser','cleanser_oil'].includes(DT(p)));
     const hay=p=>p.genericName+' '+(p.brandName||'');
     const nia10=p=>/niacinamide 10%/i.test(hay(p));const lasc=p=>DT(p)==='vitc'&&!get('isVitaminCDerivative')(p);const vitc=p=>DT(p)==='vitc';
-    t('the evenings follow the week: Sun/Tue/Thu tretinoin · Mon/Wed BHA · Fri rest · Sat the AHA (even weeks) or a clay mask (odd weeks)',()=>{
+    // a peel's quiet nights (2026-12-11): two nights each side of a peel
+    // evening go without a retinoid or another acid
+    // (beyond the planned window too: the engine's own turn decides)
+    const peel=p=>get('isPeelProduct')(p);const peelEve=d=>(pl[`${d}:pm`]||[]).some(peel)||get('peelNightOn')(prof.products,prof.procedures,d);
+    const quiet=d=>[-2,-1,1,2].some(n=>peelEve(addDay(d,n)));
+    t('the evenings follow the week: Sun/Tue/Thu tretinoin · Mon/Wed BHA · Fri rest · Sat the AHA (even weeks) or a clay mask (odd weeks); around a peel, rest',()=>{
       const want=['tretinoin','bha','tretinoin','bha','tretinoin','rest',null];
-      pms.forEach(k=>{const got=NK(pl[k]).key,w=want[wd(k)];const sat=wkB(k)%2===0?['acid']:['mask'];
+      pms.forEach(k=>{const got=NK(pl[k]).key;const w=quiet(k.slice(0,10))&&wd(k)!==6?'rest':want[wd(k)];const sat=wkB(k)%2===0?['acid']:['mask'];
         assert.ok(w?got===w:sat.includes(got),`${k} ${W[wd(k)]}: ${got}: ${pl[k].map(nm).join(' > ')}`);});});
     t('the mornings: one active each — azelaic Mon/Wed, gentle vitamin C Tue/Thu, Trader Joe\'s Fri, niacinamide Sat/Sun',()=>{
       const want=[nia10,aze,p=>vitc(p)&&!lasc(p),aze,p=>vitc(p)&&!lasc(p),lasc,nia10];
@@ -102,6 +107,7 @@ const review=(label,get,prof,days,{week=null}={})=>{
       const hasLightOn=prof.products.some(p=>p.scheduled!==false&&vitc(p)&&!lasc(p));
       ams.forEach(k=>{const l=pl[k];const acts=l.filter(p=>aze(p)||vitc(p)||nia10(p)||exfAcid(p)&&!['cleanser'].includes(DT(p)));
         if(!hasLightOn&&[2,4].includes(wd(k))&&!acts.length)return;
+        if(!acts.length&&[-1,-2,1].some(n=>peelEve(addDay(k.slice(0,10),n))))return;
         assert.strictEqual(acts.length,1,`${k}: ${l.map(nm).join(' > ')}`);assert.ok(want[wd(k)](acts[0]),`${k} ${W[wd(k)]}: ${nm(acts[0])}`);});});
     t('never two acid evenings in a row, and every acid evening has no acid in the morning around it',()=>pms.forEach(k=>{if(!acidEve(pl[k]))return;const d=k.slice(0,10);
       const nx=pl[`${addDay(d,1)}:pm`];if(nx)assert.ok(!acidEve(nx),`${k} and the next evening`);
@@ -110,6 +116,11 @@ const review=(label,get,prof,days,{week=null}={})=>{
       pl[k].forEach(p=>assert.ok(!aze(p)&&!lasc(p),`${k}: ${nm(p)}`));}));
     t('the self-tan once a fortnight at most, only after a clay mask',()=>{const on=pms.filter(k=>pl[k].some(p=>DT(p)==='selftan'));
       on.forEach(k=>assert.ok(pl[k].some(clay),`${k}: ${pl[k].map(nm).join(' > ')}`));for(let i=1;i<on.length;i++)assert.ok((new Date(on[i].slice(0,10))-new Date(on[i-1].slice(0,10)))/864e5>=14,on.join(', '));});
+    t('a peel: two quiet nights each side (no retinoid, no other acid), and the two mornings after it with no azelaic, strong vitamin C or acid wash — but a gentle wash',()=>pms.filter(k=>pl[k].some(peel)).forEach(k=>{const d=k.slice(0,10);
+      [-2,-1,1,2].forEach(n=>(pl[`${addDay(d,n)}:pm`]||[]).forEach(p=>assert.ok(DT(p)!=='retinoid'&&!(exfAcid(p)&&!['cleanser'].includes(DT(p)))&&!acidWash(p),`${addDay(d,n)}: ${nm(p)} near the peel on ${d}`)));
+      const fri=pl[`${addDay(d,-1)}:am`]||[];fri.forEach(p=>assert.ok(!lasc(p)&&!aze(p),`${addDay(d,-1)} am: ${nm(p)} before the peel`));
+      (pl[`${addDay(d,1)}:am`]||[]).forEach(p=>assert.ok(!nia10(p),`${addDay(d,1)} am: ${nm(p)} the morning after the peel`));
+      [1,2].forEach(n=>{const m=pl[`${addDay(d,n)}:am`];if(!m)return;m.forEach(p=>assert.ok(!aze(p)&&!lasc(p)&&!acidWash(p)&&!(exfAcid(p)&&!['cleanser'].includes(DT(p))),`${addDay(d,n)} am: ${nm(p)}`));assert.ok(m.some(p=>DT(p)==='cleanser'),`${addDay(d,n)} am: no wash`);});}));
     t('one rest evening a week, the Friday',()=>pms.filter(k=>wd(k)===5).forEach(k=>assert.ok(!pl[k].some(p=>DT(p)==='retinoid'||exfAcid(p)||clay(p)||vitc(p)),k)));
     t('niacinamide once a day: no niacinamide essence on an evening whose morning had the niacinamide serum',()=>pms.forEach(k=>{const am=pl[k.slice(0,10)+':am']||[];if(!am.some(nia10))return;
       pl[k].forEach(p=>assert.ok(!(opt(p)&&[...get('keyActivesOf')(p)].some(a=>/niacinamide/i.test(a))),`${k}: ${nm(p)}`));}));
@@ -245,6 +256,54 @@ if(rep10){const r10=JSON.parse(fs.readFileSync(rep10,'utf8'));const get=load([20
     Object.keys(pl).filter(k=>k.endsWith(':am')&&[2,4].includes(new Date(k.slice(0,10)+'T12:00').getDay())).forEach(k=>assert.ok(!pl[k].some(p=>DT(p)==='vitc'),k));
     const M=get('MIGRATIONS').find(m=>m.id==='finish_light_on_v1');assert.strictEqual(M.apply(prof),prof);
     const g9=load([2026,11,9]);assert.strictEqual(g9('MIGRATIONS').find(m=>m.id==='finish_light_on_v1').apply(r10.profile),r10.profile);});
+}
+// his Dec 11 report: every product in turn ("you're dropping products")
+const rep11=['/home/claude/data11/report.txt'].find(f=>fs.existsSync(f));
+if(rep11){const r11=JSON.parse(fs.readFileSync(rep11,'utf8'));const get=load([2026,11,12]);const prof=get('applyMigrations')(r11.profile);
+  review('his Dec 11 report (every product in turn), 6 weeks from 2026-12-12',get,prof,42,{week:'bha'});
+  const hay=p=>p.genericName+' '+(p.brandName||'');const DT=get('detectType');const long=plan(get,prof,170);const ks=Object.keys(long).sort();
+  const first=id=>{const k=ks.find(k=>long[k].some(p=>p.id===id));return k?Math.round((new Date(k.slice(0,10))-new Date(ks[0].slice(0,10)))/864e5):null;};
+  // the acid washes: no safe morning in this week (each is next to a
+  // retinoid, an acid or vitamin C) — told him 2026-12-11, his call
+  const WAIT=/exfoliating sa cleanser|vinopure purifying gel/i;
+  t('every product on the schedule gets its turn within its own cadence — nothing silently left out',()=>{const miss=[];
+    prof.products.filter(p=>p.scheduled&&!WAIT.test(hay(p))).forEach(p=>{const lim=Math.max(30,Math.ceil((get('FREQ_DAYS')[p.frequency]||7)*1.25));const f=first(p.id);if(f===null||f>lim)miss.push(`${hay(p)} (${p.frequency}): ${f}`);});
+    assert.deepStrictEqual(miss,[]);});
+  t('Tuesday mornings the Ginseng essence; Thursday mornings the snail essence and the Marine Hyaluronics in turn',()=>{
+    const am=ks.filter(k=>k.endsWith(':am')).slice(0,56);
+    am.filter(k=>new Date(k.slice(0,10)+'T12:00').getDay()===2).forEach(k=>assert.ok(long[k].some(p=>/ginseng/i.test(hay(p))),k));
+    const th=am.filter(k=>new Date(k.slice(0,10)+'T12:00').getDay()===4).map(k=>long[k].find(p=>/snail|marine/i.test(hay(p))));
+    th.forEach((p,i)=>assert.ok(p,`Thursday ${i}`));for(let i=1;i<th.length;i++)assert.notStrictEqual(th[i].id,th[i-1].id);});
+  t('the clay Saturdays go through all four masks in turn, each with one self-tan; the acid Saturdays through every acid toner and peel',()=>{
+    const sat=ks.filter(k=>k.endsWith(':pm')&&new Date(k.slice(0,10)+'T12:00').getDay()===6);
+    const masks=sat.map(k=>long[k].find(p=>get('isClayMaskStep')(p))).filter(Boolean);
+    assert.strictEqual(new Set(masks.slice(0,4).map(p=>p.id)).size,4,masks.map(hay).join(', '));
+    sat.filter(k=>long[k].some(p=>get('isClayMaskStep')(p))).forEach(k=>assert.strictEqual(long[k].filter(p=>DT(p)==='selftan').length,1,k));
+    const acids=sat.map(k=>long[k].find(p=>get('isAcidNightStep')(p))).filter(Boolean).map(hay);
+    [/glycolic acid 7%/i,/some by mi/i,/aha\/bha clarifying/i,/one step peel/i,/peeling solution/i,/gel peel/i].forEach(re=>assert.ok(acids.some(a=>re.test(a)),String(re)+': '+acids.join(', ')));});
+  t('the full-cycle migration: acids and peels back, essences on their mornings, how-tos with the skip rule, idempotent, his own settings kept',()=>{const M=get('MIGRATIONS').find(m=>m.id==='full_cycle_v1');
+    const raw=get('applyMigrations')({...r11.profile,migrations:(r11.profile.migrations||[]).concat(['full_cycle_v1'])});const once=M.apply(raw);assert.strictEqual(M.apply(once),once);
+    const by=re=>once.products.find(p=>re.test(hay(p)));
+    [/some by mi/i,/aha\/bha clarifying/i,/one step peel/i,/peeling solution/i,/gel peel/i].forEach(re=>{const p=by(re);assert.ok(p.scheduled&&!p.restWeekPaused,String(re));assert.ok(/skip it if/i.test(p.howTo||''),String(re)+': '+p.howTo);});
+    assert.deepStrictEqual(get('fixedDaysOf')(by(/ginseng/i)).map(f=>f.weekday),[2]);assert.strictEqual(by(/snail 96/i).fixedDays[0].weekOffset,0);assert.strictEqual(by(/marine/i).fixedDays[0].weekOffset,1);
+    // a tip line stays short; a peel gets its full instructions (patch test,
+    // shaving, the creases, the stop rule, the sun — independent review)
+    once.products.filter(p=>p.howTo).forEach(p=>assert.ok(p.howTo.length<=(get('isPeelProduct')(p)?500:240),hay(p)));
+    once.products.filter(p=>p.scheduled&&get('isPeelProduct')(p)).forEach(p=>['patch-test','shaving','nostril','rinse|wash it off','sunscreen'].forEach(w=>assert.ok(new RegExp(w,'i').test(p.howTo),hay(p)+': '+w)));
+    // second review: a patch test the same evening proves nothing (reactions
+    // take 24–48 h), shaving the morning of counts, every peel keeps off the
+    // eyes and lips; the Aztec comes off before it cracks; the Tan-Luxe goes
+    // into moisturizer after a clay mask
+    once.products.filter(p=>p.scheduled&&get('isPeelProduct')(p)).forEach(p=>{assert.ok(/2 days before/.test(p.howTo),hay(p));assert.ok(/day before/.test(p.howTo.replace(/2 days before/,'')),hay(p));assert.ok(/eyes/.test(p.howTo)&&/lips/.test(p.howTo),hay(p));});
+    // third review: a rinse-off peel is patch-tested for minutes and rinsed
+    [/peeling solution/i,/gel peel/i].forEach(re=>assert.ok(/behind the ear for \d+ minutes?, then rinse/.test(by(re).howTo),String(re)));
+    // Yeouth's maker says 1–3 minutes: never longer than that
+    {const y=by(/gel peel/i).howTo;assert.ok(/1 minute the first time, then up to 3/.test(y)&&!/up to [4-9]|up to 10/.test(y),y);}
+    const az=by(/aztec/i);assert.ok(/before it dries/.test(az.howTo)&&!/10 minutes/.test(az.howTo),az.howTo);
+    assert.ok(/^Mix 2–4 drops/.test(by(/tan-luxe/i).howTo),by(/tan-luxe/i).howTo);
+    const own={products:[{id:17,genericName:'Essence / Hydrating Serum',brandName:'COSRX Advanced Snail 96 Mucin Power Essence',session:'pm',frequency:'daily',scheduled:true,fixedDays:[{weekday:1,session:'pm'}]}]};
+    assert.deepStrictEqual(M.apply(own).products[0].fixedDays,[{weekday:1,session:'pm'}]);});
+  const g10=load([2026,11,10]);t('before Dec 11 the full-cycle migration does nothing',()=>assert.strictEqual(g10('MIGRATIONS').find(m=>m.id==='full_cycle_v1').apply(r11.profile),r11.profile));
 }
 // the seed profile (no report needed)
 {const get=load([2026,11,2]);review('the seed profile, 4 weeks (the Dec 1 week)',get,seedProfile(get),28);}

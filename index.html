@@ -218,7 +218,7 @@ try { if (typeof window !== "undefined" && typeof document !== "undefined" && ty
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2026-12-10.1";
+const APP_VERSION = "2026-12-11.1";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -231,7 +231,9 @@ const FREQS = {
   "bi-weekly": "Every 2 wks",
   monthly: "Monthly",
   "6-weekly": "Every 6 wks",
-  "8-weekly": "Every 8 wks"
+  "8-weekly": "Every 8 wks",
+  "12-weekly": "Every 12 wks",
+  "16-weekly": "Every 16 wks"
 };
 const FREQ_DAYS = {
   daily: 1,
@@ -241,7 +243,9 @@ const FREQ_DAYS = {
   "bi-weekly": 14,
   monthly: 30,
   "6-weekly": 42,
-  "8-weekly": 56
+  "8-weekly": 56,
+  "12-weekly": 84,
+  "16-weekly": 112
 };
 // ─── CATEGORY-DRIVEN CONFLICT SYSTEM ───────────────────────────────────────
 // Previously, "does this product conflict with a retinoid" was answered by
@@ -4253,6 +4257,84 @@ const MIGRATIONS = [{
       removedProducts: [{ ...victim, notes: [victim.notes, "Only had it for the Nov 2026 trip — removed 2026-12-10 at his request."].filter(Boolean).join(" "), removedAt: todayStr() }, ...(profile.removedProducts || []).filter(p => p.id !== victim.id)].slice(0, TRASH_LIMIT)
     };
   }
+}, {
+  id: "full_cycle_v1",
+  // Israel, 2026-12-11 ("you're dropping products and not putting them in
+  // cycle at all" — then "build 1, 2 and 3, and add the One Step and other
+  // peels"): every product he has gets its turn.
+  //  1. The empty Tuesday/Thursday mornings get the hydrating essences:
+  //     Ginseng every Tuesday (his favourite), the snail essence and the
+  //     Marine Hyaluronics on alternate Thursdays.
+  //  2. The clay Saturdays go through all four clay masks (each every 8
+  //     weeks) — the Aztec hadn't had a night in 90 days.
+  //  3. The acid Saturdays alternate an acid toner (glycolic, Some By Mi,
+  //     COSRX) and a peel (One Step, The Ordinary AHA 30%, Yeouth 30%), with
+  //     two quiet nights each side of a peel. Back on: COSRX, Some By Mi,
+  //     the One Step Peel, the AHA 30% peel; on for the first time: Yeouth.
+  // Frequencies say the new cadence (the turns in bhaWeek decide the days).
+  // Only over what we set ourselves; his own settings stay.
+  apply: profile => {
+    if (todayStr() < "2026-12-11") return profile;
+    const hay = p => [p.genericName, p.brandName].filter(Boolean).join(" ").toLowerCase();
+    const SKIP = " Skip it if your face is red, peeling or stinging.";
+    const HOW = {
+      "some by mi": "Wipe over the face with a cotton pad, then pat gently so it sinks in. Don't rinse. After a hot shower, wait about 20 minutes, until your face is completely dry.",
+      "aha/bha clarifying": "On a cotton pad, wiped over the face away from the eyes and mouth. Don't rinse. After a hot shower, wait about 20 minutes, until your face is completely dry.",
+      "one step peel": "About 5 drops on a cotton pad, wiped over the whole face. Don't rinse. After a hot shower, wait about 20 minutes, until your face is completely dry."
+    };
+    const TO_PEEL_OLD = "Whole face only — not dabbed on spots — on clean, completely dry skin, away from the eyes and lips. The first time 5 minutes; after that up to 10 at most. Rinse well with lukewarm water. No retinoid on the two nights before or the night after, and no other acid that day.";
+    // A peel gets the full instructions, longer than a tip line (the
+    // independent review, 2026-12-11: the strongest products had the
+    // weakest how-tos): patch test, dry skin, no shaving, balm in the
+    // creases, the stop rule, and the sun afterwards.
+    // A rinse-off peel is patch-tested the way it is used — a few minutes,
+    // then rinsed (third review): left on behind the ear it would burn.
+    const PEEL_BEFORE = min => "First time, 2 days before: patch-test a dab behind the ear for " + min + (min === 1 ? " minute" : " minutes") + ", then rinse; redness or itch in those 2 days — skip it. No shaving that day or the day before. Clean, fully dry skin, 20 minutes after a hot shower. Balm on the nostril creases and mouth corners; away from the eyes and lips.";
+    const PEEL_AFTER = " Burning, not a tingle? Rinse right away. Strict sunscreen for 7 days. Skip it if your face is red or peeling.";
+    const TO_PEEL_NEW = PEEL_BEFORE(5) + " Thin layer: 5 minutes the first time, then up to 10. Rinse with lukewarm water." + PEEL_AFTER;
+    // Yeouth's own directions: 1–3 minutes, flushed with cool water (review
+    // of the maker's text, 2026-12-11) — shorter than the other peel.
+    const YEOUTH_HOW = PEEL_BEFORE(1) + " Thin layer: 1 minute the first time, then up to 3. Rinse with cool water." + PEEL_AFTER;
+    const ONE_STEP_NEW = "First time: patch-test behind the ear 2 days before; redness or itch — skip it. No shaving that day or the day before. Lip balm on the nostril creases and mouth corners; keep it off the eyes, eyelids and lips. About 5 drops on a cotton pad over the face, on completely dry skin, 20 minutes after a hot shower. Don't rinse. Stings past a minute or two? Wash it off and moisturize. Strict sunscreen for 7 days. Skip it if your face is red or peeling.";
+    // The second review (2026-12-11): the Aztec is the most drying of the
+    // four clays — short, and off before it cracks; the Tan-Luxe drops carry
+    // alcohol and fragrance, so on a clay night they go into moisturizer.
+    const AZTEC_OLD = "Mix with water (gentler than vinegar) into a smooth paste in a non-metal bowl. Thin layer, away from eyes and mouth. 10 minutes max, then rinse with warm water — don't scrub.";
+    const AZTEC_NEW = "Mix with water (gentler than vinegar) into a smooth paste in a non-metal bowl. Thin layer, away from eyes and mouth. 5–8 minutes; rinse with lukewarm water before it dries and cracks — don't scrub.";
+    const TAN_LUXE_OLD = "2–4 drops (more = deeper colour) over face and neck, or mixed with a little moisturizer. Blend lightly at the hairline and jawline, keep it off the brows, wash your hands after. Fades faster and unevenly on tretinoin and acid nights.";
+    const TAN_LUXE_NEW = "Mix 2–4 drops into a little moisturizer, then over face and neck — alone it can sting after a clay mask. Blend at the hairline and jawline, off the brows; wash your hands after. Fades faster on tretinoin.";
+    const FROM = "2026-12-07";
+    let changed = false;
+    const products = (profile.products || []).map(p => {
+      if (!p) return p;
+      const h = hay(p), t = detectType(p);
+      let q = p;
+      const howKey = Object.keys(HOW).find(k => h.includes(k));
+      if (p.restWeekPaused && t === "exfoliant" && (/some by mi|aha\/bha clarifying|one step peel|peeling solution/.test(h))) {
+        q = { ...p, scheduled: true, restWeekPaused: undefined, frequency: /peel/.test(h) ? "12-weekly" : "16-weekly", ...(howKey && howKey !== "one step peel" && p.howTo === HOW[howKey] ? { howTo: HOW[howKey] + SKIP } : {}), ...(howKey === "one step peel" && p.howTo === HOW[howKey] ? { howTo: ONE_STEP_NEW } : {}), ...(p.howTo === TO_PEEL_OLD ? { howTo: TO_PEEL_NEW } : {}) };
+        delete q.restWeekPaused;
+      } else if (/gel peel/.test(h) && /yeouth/.test(h) && p.scheduled === false && !p.howTo) {
+        q = { ...p, scheduled: true, session: "pm", frequency: "12-weekly", howTo: YEOUTH_HOW };
+      } else if (/glycolic acid 7%/.test(h) && p.frequency === "bi-weekly") {
+        q = { ...p, frequency: "8-weekly" };
+      } else if (rotationRoleFor(p) === "mask" && p.frequency === "weekly" && p.scheduled) {
+        q = { ...p, frequency: "8-weekly" };
+      } else if (t === "selftan" && p.frequency === "bi-weekly") {
+        q = { ...p, frequency: "monthly" };
+      } else if (/ginseng essence/.test(h) && p.session === "pm" && p.frequency === "daily" && !fixedDaysOf(p).length) {
+        q = { ...p, session: "am", frequency: "weekly", fixedDays: [{ weekday: 2, session: "am" }] };
+      } else if (/snail 96/.test(h) && p.session === "pm" && p.frequency === "daily" && !fixedDaysOf(p).length) {
+        q = { ...p, session: "am", frequency: "bi-weekly", fixedDays: [{ weekday: 4, session: "am", everyWeeks: 2, weekOffset: 0, from: FROM }] };
+      } else if (/marine hyaluronics/.test(h) && p.session === "pm" && p.frequency === "daily" && !fixedDaysOf(p).length) {
+        q = { ...p, session: "am", frequency: "bi-weekly", fixedDays: [{ weekday: 4, session: "am", everyWeeks: 2, weekOffset: 1, from: FROM }] };
+      }
+      if (q.howTo === AZTEC_OLD) q = { ...q, howTo: AZTEC_NEW };
+      if (q.howTo === TAN_LUXE_OLD) q = { ...q, howTo: TAN_LUXE_NEW };
+      if (q !== p) changed = true;
+      return q;
+    });
+    return changed ? { ...profile, products } : profile;
+  }
 }];
 const applyMigrations = profile => {
   if (!profile) return profile;
@@ -4932,7 +5014,14 @@ const ROTATION_PLANS = {
   // niacinamide Sat/Sun.
   //   Sun tretinoin · Mon BHA · Tue tretinoin · Wed BHA · Thu tretinoin ·
   //   Fri rest · Sat AHA (weeks 0, 2, …) / clay (weeks 1, 3, …)
-  bhaWeek: [{ role: "tretinoin", weekday: 0 }, { role: "exfoliant", weekday: 1, prefer: "salicylic", othersEvery: 0 }, { role: "tretinoin", weekday: 2 }, { role: "exfoliant", weekday: 3, prefer: "salicylic", othersEvery: 0 }, { role: "tretinoin", weekday: 4 }, { role: "exfoliant", weekday: 6, everyWeeks: 2, weekOffset: 0, prefer: "others" }, { role: "mask", weekday: 6, everyWeeks: 2, weekOffset: 1 }]
+  //
+  // 2026-12-11 ("you're dropping products"): the Saturdays go through every
+  // product in turn. Acid Saturdays alternate an acid toner and a peel —
+  // toners: glycolic, Some By Mi, glycolic, COSRX (the "Bad"-ranked one
+  // least); peels: One Step, The Ordinary AHA 30%, Yeouth 30% — with the
+  // peel's quiet nights around it (see nearPeelNight). Clay Saturdays go
+  // through the four clay masks.
+  bhaWeek: [{ role: "tretinoin", weekday: 0 }, { role: "exfoliant", weekday: 1, prefer: "salicylic", othersEvery: 0 }, { role: "tretinoin", weekday: 2 }, { role: "exfoliant", weekday: 3, prefer: "salicylic", othersEvery: 0 }, { role: "tretinoin", weekday: 4 }, { role: "exfoliant", weekday: 6, everyWeeks: 2, weekOffset: 0, rotate: [["glycolic acid 7%", "some by mi|miracle toner", "glycolic acid 7%", "aha/bha clarifying"], ["one step peel", "peeling solution", "gel peel"]] }, { role: "mask", weekday: 6, everyWeeks: 2, weekOffset: 1, withSelfTan: true, rotate: [["red bean refreshing", "d[ée]tox", "aztec", "melaxin|dubai peptide"]] }]
 };
 const ROTATION_SLOTS = ROTATION_PLANS.winter;
 // The plan in force on `ds`: the latest "rotation" entry on or before it
@@ -4946,6 +5035,57 @@ const rotationStartOn = (procedures, ds) => {
   const c = (procedures || []).filter(x => x && x.type === "rotation" && isDs(x.date) && x.date <= ds && ROTATION_PLANS[x.plan]).map(x => x.date).sort().pop();
   return c || null;
 };
+// A weekday slot (winterPores and after): runs on its day of the week, and
+// with `everyWeeks` only every N-th week, counted from the day the plan
+// started (`weekOffset` picks which week of the N).
+const weekOfPlan = (procedures, ds) => { const start = rotationStartOn(procedures, ds); return start ? Math.floor(daysBetween(start, ds) / 7) : 0; };
+const weekdaySlotRunsOn = (slot, ds, procedures) => {
+  if (weekdayOf(ds) !== slot.weekday) return false;
+  if (Number.isInteger(slot.everyWeeks) && slot.everyWeeks > 1) {
+    const w = weekOfPlan(procedures, ds) - (slot.weekOffset || 0);
+    if ((w % slot.everyWeeks + slot.everyWeeks) % slot.everyWeeks !== 0) return false;
+  }
+  return true;
+};
+// Turns in a fixed order (Israel, 2026-12-11: "you're dropping products and
+// not putting them in cycle at all" — the pool's due-order had left the
+// Aztec mask, the other acids and the peels without a single night). A
+// weekday slot can name its products: `rotate: [[...], [...]]` — the groups
+// take turns slot by slot, and each group goes down its own list. Names are
+// matched against brand + name; one he no longer has is passed over.
+const isPeelProduct = p => !!p && /peeling solution|gel peel|\bpeel\b/.test([p.genericName, p.brandName].filter(Boolean).join(" ").toLowerCase());
+const slotTurn = (slot, ds, procedures) => {
+  const ew = Number.isInteger(slot.everyWeeks) && slot.everyWeeks > 1 ? slot.everyWeeks : 1;
+  return Math.floor((weekOfPlan(procedures, ds) - (slot.weekOffset || 0)) / ew);
+};
+const rotatePick = (slot, ds, procedures, pool) => {
+  const groups = (slot.rotate || []).filter(g => Array.isArray(g) && g.length);
+  if (!groups.length) return null;
+  const k = Math.max(0, slotTurn(slot, ds, procedures));
+  const hay = p => [p.genericName, p.brandName].filter(Boolean).join(" ").toLowerCase();
+  for (let gi = 0; gi < groups.length; gi++) {
+    const g = groups[(k + gi) % groups.length];
+    const i = Math.floor(k / groups.length);
+    for (let j = 0; j < g.length; j++) {
+      const re = new RegExp(g[(i + j) % g.length], "i");
+      const hit = pool.find(p => re.test(hay(p)));
+      if (hit) return hit;
+    }
+  }
+  return null;
+};
+// The night a turn falls on a peel, and the peel's quiet days around it: no
+// retinoid and no other acid two nights before and two after, and no
+// azelaic or strong vitamin C on the two mornings after (a peel goes deeper
+// on skin still thin from a retinoid, the way clinics stop retinoids before
+// one; independent review, 2026-12-05).
+const PEEL_QUIET_NIGHTS = [-2, -1, 1, 2];
+const peelNightOn = (products, procedures, ds) => rotationSlotsOn(procedures, ds).some(slot => {
+  if (!slot.rotate || !Number.isInteger(slot.weekday) || !weekdaySlotRunsOn(slot, ds, procedures)) return false;
+  const pool = (products || []).filter(p => p && p.scheduled && rotationRoleFor(p) === slot.role);
+  return isPeelProduct(rotatePick(slot, ds, procedures, pool));
+});
+const nearPeelNight = (products, procedures, ds, offsets = PEEL_QUIET_NIGHTS) => offsets.some(n => peelNightOn(products, procedures, addDaysStr(ds, n)));
 // A leave-on salicylic (BHA) exfoliant — not an AHA mix, not a peel.
 const isSalicylicLeaveOn = p => {
   if (!p) return false;
@@ -5296,6 +5436,14 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
     // and vitamin C on the same day is what caused October's redness
     // (independent review, 2026-12-05: the acid Saturdays)
     if (tonightSteps.some(p => isAcidEveningStep(p))) sessionProducts.concat(fixedHere).forEach(p => { if (!placedIds.has(p.id) && isLAscorbic(p)) excludedToday.add(p.id); });
+    // the two mornings after a peel: nothing that stings on freshly peeled
+    // skin — no azelaic, no strong vitamin C, no leave-on acid
+    // (and the morning before it — the night between is a quiet one — goes
+    // without strong vitamin C; the morning right after, without the
+    // niacinamide 10% too, which can flush freshly peeled skin)
+    const peelQuietMorning = session === "am" && [-1, -2, 1].some(n => peelNightOn(products, procedures, addDaysStr(ds, n)));
+    if (session === "am" && peelNightOn(products, procedures, addDaysStr(ds, -1))) sessionProducts.concat(fixedHere).forEach(p => { if (!placedIds.has(p.id) && detectType(p) === "niacinamide") excludedToday.add(p.id); });
+    if (peelQuietMorning) sessionProducts.concat(fixedHere).forEach(p => { if (!placedIds.has(p.id) && (isAzelaic(p) || isLAscorbic(p) || isLeaveOnAcid(p) || isAcidWash(p))) excludedToday.add(p.id); });
     // Fixed-day steps due today (step 1c places them). They sit out
     // whenever the skin needs a break, like any other step: a recovery
     // morning, azelaic after an acid night, a skin break, a trip, before
@@ -5318,7 +5466,7 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
     // retinoid, an acid or a clay mask: that evening is the day's active, so the morning
     // wash is the gentle one — an acid wash on top is a second acid that
     // day, and medicated washes are what irritates skin on tretinoin.
-    const acidMorning = session === "am" && (fixedToday.some(p => isLeaveOnAcid(p)) || activeTonight);
+    const acidMorning = session === "am" && (fixedToday.some(p => isLeaveOnAcid(p)) || activeTonight || peelQuietMorning);
     if (acidMorning) {
       const gentleCleanserExists = (products || []).some(p => p.scheduled && detectType(p) === "cleanser" && classifyActiveGroups(p).length === 0);
       if (gentleCleanserExists) sessionProducts.forEach(p => {
@@ -5548,18 +5696,7 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
       const anchor = anchorSource ? anchorSource.rotationAnchor : epoch;
       // does this slot of the plan run on day d?
       const slotRunsOn = (slot, d) => {
-        if (Number.isInteger(slot.weekday) && slot.weekday >= 0 && slot.weekday <= 6) {
-          // a weekday slot (winterPores): runs on that day of the week
-          if (weekdayOf(d) !== slot.weekday) return false;
-          // every other week (restWeek's Saturday): weeks counted from the
-          // day the plan started; `weekOffset` picks which week of the pair
-          if (Number.isInteger(slot.everyWeeks) && slot.everyWeeks > 1) {
-            const start = rotationStartOn(procedures, d);
-            const week = start ? Math.floor(daysBetween(start, d) / 7) : 0;
-            if (((week - (slot.weekOffset || 0)) % slot.everyWeeks + slot.everyWeeks) % slot.everyWeeks !== 0) return false;
-          }
-          return true;
-        }
+        if (Number.isInteger(slot.weekday) && slot.weekday >= 0 && slot.weekday <= 6) return weekdaySlotRunsOn(slot, d, procedures);
         const offset = daysBetween(addDaysStr(anchor, slot.offsetDays), d);
         // `everyWeeks: 2` — a slot that runs every other week
         const period = 7 * (Number.isInteger(slot.everyWeeks) && slot.everyWeeks > 1 ? slot.everyWeeks : 1);
@@ -5591,6 +5728,8 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
         const slot = planSlot.fallback && !poolMembers.some(p => rotationRoleFor(p) === planSlot.role) ? { ...planSlot, role: planSlot.fallback } : planSlot;
         if (capUsed() >= cap) return; // same deliberate allowance pattern as the cleanser/moisturizer guarantee above — a foundational slot can push slightly past cap, but not compound further once already there
         if (!slotRunsOn(slot, ds)) return;
+        // a peel's quiet nights: the retinoid and the other acids sit out
+        if ((RETINOID_ROLES.includes(slot.role) || slot.role === "exfoliant") && !(slot.rotate && peelNightOn(products, procedures, ds)) && nearPeelNight(products, procedures, ds)) return;
         // Weighted fairness: divide each candidate's servedCount by its
         // RANK_WEIGHT (poolWeightFor) before comparing, so a higher-ranked
         // member needs proportionally more real serves before it stops
@@ -5621,6 +5760,16 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
           return !last || daysBetween(last, ds) >= (FREQ_DAYS[c.p.frequency] || 1);
         });
         let pickFrom = ready.length ? ready : candidates;
+        // a slot with named turns takes the product whose turn it is (its own
+        // interval aside — the turns are the spacing); if that one can't go
+        // tonight, the night stays free rather than going to another
+        if (slot.rotate) {
+          const pool = poolMembers.filter(p => rotationRoleFor(p) === slot.role);
+          const turn = rotatePick(slot, ds, procedures, pool);
+          const c = turn && candidates.find(x => x.p.id === turn.id);
+          if (!c) return;
+          pickFrom = [c];
+        }
         // A slot that prefers salicylic (winterFull): a salicylic member
         // takes it, except one night every `othersEvery` days that goes to
         // the other members in their own fair turn — counted from the last
@@ -5661,7 +5810,9 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
           // (the slots that actually run that night — a retinol slot with no
           // retinol on the shelf runs as tretinoin)
           const retNear = [-2, -1, 1].some(n => { const d = addDaysStr(ds, n); return rotationSlotsOn(procedures, d).some(x => { const role = x.fallback && !poolMembers.some(p => rotationRoleFor(p) === x.role) ? x.fallback : x.role; return retRoles.has(role) && slotRunsOn(x, d); }); });
-          if (retNear) {
+          // (a slot with named turns has its quiet nights kept around the
+          // peel already — see nearPeelNight)
+          if (retNear && !slot.rotate) {
             pickFrom = pickFrom.filter(c => !isPeel(c.p));
             if (!pickFrom.length) pickFrom = candidates.filter(c => !isPeel(c.p) && (slot.prefer !== "others" || !isSalicylicLeaveOn(c.p)));
           }
@@ -5705,7 +5856,24 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
         placedIds.add(winner.id);
         registerPlaced(winner);
         if (slot.prefer === "salicylic" && !isSalicylicLeaveOn(winner)) lastOtherOn[slot.role] = ds;
+        // `withSelfTan`: the self-tan goes on this night (after the clay mask,
+        // the evening before a tretinoin night — not before an acid or clay
+        // evening, which would lift it patchy), the tans taking turns night
+        // by night. Israel, 2026-12-07: once a fortnight is plenty.
+        if (slot.withSelfTan) {
+          const tans = (products || []).filter(p => p && p.scheduled && detectType(p) === "selftan" && (p.session === "pm" || p.session === "both")).sort((a, b) => String(a.id).localeCompare(String(b.id)));
+          const tan = tans.length ? tans[((slotTurn(slot, ds, procedures) % tans.length) + tans.length) % tans.length] : null;
+          if (tan && !placedIds.has(tan.id) && !excludedToday.has(tan.id) && !conflictsWithToday(tan)) {
+            dayList.push({ productId: tan.id, carried: false });
+            lastServed[tan.id] = ds;
+            servedCount[tan.id] = (servedCount[tan.id] || 0) + 1;
+            placedIds.add(tan.id);
+            registerPlaced(tan);
+          }
+        }
       });
+      // a plan whose clay night carries the self-tan keeps it off every other night
+      if (rotationSlotsOn(procedures, ds).some(x => x.withSelfTan)) sessionProducts.forEach(p => { if (!placedIds.has(p.id) && detectType(p) === "selftan") excludedToday.add(p.id); });
     }
     // 2e. Retinoid nights: the retinoid goes on clean, dry skin with nothing
     //    before it (Israel, 2026-10-17), so the toner sits out. Winter
@@ -5917,8 +6085,11 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
         if (p && doubles(p) && !keepStep(dayList[i])) dropStep(i);
       }
       if (r && r.hydrateAfter && !now().some(isOptionalLayer)) {
-        const ok = p => p && p.scheduled && isOptionalLayer(p) && !placedIds.has(p.id) && !doubles(p) && !conflictsWithToday(p) && !(r.noCreamMask && isCreamMask(p)) && !(isDs(p.activeFrom) && ds < p.activeFrom);
-        const own = sessionProducts.filter(p => ok(p) && !excludedToday.has(p.id)).sort(byDue);
+        const ok = p => p && p.scheduled && isOptionalLayer(p) && !placedIds.has(p.id) && !doubles(p) && !conflictsWithToday(p) && !(r.noCreamMask && isCreamMask(p)) && !(isDs(p.activeFrom) && ds < p.activeFrom) && !(isCreamMask(p) && now().some(q => detectType(q) === "mask"));
+        // after a rinsed-off peel the cream mask first: the richest layer for
+        // skin just stripped (independent review, 2026-12-11); never a second
+        // mask on a clay night, though
+        const own = sessionProducts.filter(p => ok(p) && !excludedToday.has(p.id)).sort((a, b) => (isCreamMask(b) ? 1 : 0) - (isCreamMask(a) ? 1 : 0) || byDue(a, b));
         const any = (products || []).filter(p => ok(p) && (p.session === "both" || p.session === session || ["toner", "essence"].includes(detectType(p)))).sort(byDue);
         const pick = own[0] || any[0];
         if (pick) placeStep(pick, !own[0]);
@@ -6319,9 +6490,13 @@ const NIGHT_KINDS = {
 // break, a trip, before activeFrom) — it then waits for its next day.
 const fixedDaysOf = p => p && Array.isArray(p.fixedDays) ? p.fixedDays.filter(f => f && Number.isInteger(f.weekday) && f.weekday >= 0 && f.weekday <= 6 && (f.session === "am" || f.session === "pm")) : [];
 const hasFixedDays = p => fixedDaysOf(p).length > 0;
-const fixedOn = (p, ds, session) => fixedDaysOf(p).some(f => f.session === session && f.weekday === weekdayOf(ds));
+// A fixed day can also run every other week (2026-12-11: the hydrating
+// essences take turns on the Thursday mornings): `everyWeeks: 2` with
+// `weekOffset` 0 or 1, weeks counted from `from`.
+const fixedWeekOk = (f, ds) => !(Number.isInteger(f.everyWeeks) && f.everyWeeks > 1) || !!isDs(f.from) && ((Math.floor(daysBetween(f.from, ds) / 7) - (f.weekOffset || 0)) % f.everyWeeks + f.everyWeeks) % f.everyWeeks === 0;
+const fixedOn = (p, ds, session) => fixedDaysOf(p).some(f => f.session === session && f.weekday === weekdayOf(ds) && fixedWeekOk(f, ds));
 const FIXED_DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const fixedDaysLabel = p => fixedDaysOf(p).slice().sort((a, b) => a.weekday - b.weekday || (a.session === "am" ? -1 : 1)).map(f => `${FIXED_DAY_NAMES[f.weekday]} ${f.session.toUpperCase()}`).join(" · ");
+const fixedDaysLabel = p => fixedDaysOf(p).slice().sort((a, b) => a.weekday - b.weekday || (a.session === "am" ? -1 : 1)).map(f => `${FIXED_DAY_NAMES[f.weekday]} ${f.session.toUpperCase()}${Number.isInteger(f.everyWeeks) && f.everyWeeks > 1 ? ` (every ${f.everyWeeks === 2 ? "other" : f.everyWeeks + "th"} wk)` : ""}`).join(" · ");
 // Night recipes: an acid night is cleanser → acid → moisturizer → lip.
 // The engine used to fill every evening with whatever daily layer was due,
 // up to the cap; with the toner kept off retinoid nights, the toner and the
@@ -9676,6 +9851,7 @@ const checkupStatus = (today = todayStr(), last = LAST_CHECKUP) => {
 // and listed here; big ones (adding, removing or replacing a product) come
 // as a card above and wait for him. Newest first.
 const CLAUDE_CHANGES = [
+  { date: "2026-12-11", text: "כל מוצר מקבל תור: אסנס לחות בשלישי ובחמישי בבוקר (Ginseng בכל שלישי, השבלולים ו־Marine לסירוגין בחמישי); בשבת של מסכה ארבע מסכות החימר בתורות; בשבת של חומצה לסירוגין טונר חומצי (גליקולית, Some By Mi, COSRX) ופילינג (One Step, The Ordinary 30%, Yeouth 30%), עם שני לילות שקטים מכל צד של הפילינג." },
   { date: "2026-12-10", text: "ה־Light On של Beauty of Joseon הוסר מהשגרה (הוא היה רק לטיול). ההיסטוריה שלו נשמרת, והבוקר של היום נספר. בשלישי ובחמישי בבוקר, אחרי ערבי ה־BHA, אין עכשיו חומר פעיל." },
   { date: "2026-12-07", text: "השבוע של ה־BHA: טרטינואין בראשון, שלישי וחמישי; BHA בשני וברביעי; שישי מנוחה; בשבת לסירוגין AHA או מסכת חימר. בבוקר: אזלאית בשני וברביעי, ויטמין C בשלישי ובחמישי (Light On) ובשישי (Trader Joe's), ניאצינמיד בשבת ובראשון. שיזוף עצמי פעם בשבועיים, אחרי מסכת החימר. דילוג כבר לא עובר ליום הבא. הג'ל של Beauty of Joseon בבוקר ובערב במקום Purito." },
   { date: "2026-12-06", text: "השבוע החדש עם ערבי מנוחה: טרטינואין בראשון, שלישי וחמישי; מנוחה בשני, רביעי ושישי; בשבת חימר שבוע אחד וחומצה אחת בשבוע שאחריו (BHA, ופעם בשבועיים הגליקולית). בבוקר: אזלאית בשני/רביעי/שישי, ויטמין C בשלישי ובחמישי בלבד. ירדו מהלוח: הרטינול (לצוואר ולחזה), שמן הניקוי ושאר החומצות והפילינגים. שיזוף עצמי לא בערב שלפני חומצה או מסכה (הוא יורד בכתמים). בהוראות: מתי לדלג על טרטינואין, חומצה וויטמין C, כמה סנסקרין במ״ל, ומסכות בלי שפשוף." },

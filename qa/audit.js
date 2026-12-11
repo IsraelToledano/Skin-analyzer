@@ -184,7 +184,8 @@ function audit(get,profile,planObj,days){
       let exp=expected[p.frequency];if(!exp)return;
       // fixed days (2026-12-01): owed exactly its weekdays in this session
       const fx=get('fixedDaysOf')(p);
-      if(fx.length){const ws=fx.filter(f=>f.session===s).map(f=>f.weekday);exp=planDays.filter(d=>ws.includes(get('weekdayOf')(d))).length;if(!exp)return;}
+      // (every-other-week fixed days counted as they run, 2026-12-11)
+      if(fx.length){exp=planDays.filter(d=>get('fixedOn')(p,d,s)).length;if(!exp)return;}
       // self-tan only goes on an evening without a retinoid, an acid or
       // vitamin C; the self-tans share those evenings
       // (and since 2026-12-05 not the evening before an acid or clay evening)
@@ -218,7 +219,7 @@ function audit(get,profile,planObj,days){
         if(s==='am'&&get('isLAscorbic')(p)){const ev=planObj[d+':pm']||[];if(prevA||ev.some(get('isAcidEveningStep')))return false;}
         return get('fitsRecipe')(r,p)&&!(r.noOil&&type(p)==='cleanser_oil')&&!(r.noAcidWash&&get('isAcidWash')(p))&&!(r.noCreamMask&&get('isCreamMask')(p))&&!(get('isOptionalLayer')(p)&&r.maxHydrating===0);};
       const fxw=get('fixedDaysOf')(p).filter(f=>f.session===s).map(f=>f.weekday);
-      const allowedDays=planDays.filter(d=>!kitDay(d)&&!(tripOut(p)&&tripOf(d))&&(!fxw.length||fxw.includes(get('weekdayOf')(d)))&&fits(planObj[d+':'+s]||[],d));
+      const allowedDays=planDays.filter(d=>!kitDay(d)&&!(tripOut(p)&&tripOf(d))&&(!fxw.length||get('fixedOn')(p,d,s))&&fits(planObj[d+':'+s]||[],d));
       // the allowed days can't all be used: a step keeps its own spacing, so
       // two allowed mornings two days apart give a twice-weekly step one
       const ivA=fxw.length?1:Math.max(1,Math.ceil((get('FREQ_DAYS')[p.frequency]||1)*0.85));let lastA=null;
