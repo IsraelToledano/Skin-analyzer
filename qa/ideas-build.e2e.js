@@ -43,7 +43,7 @@ const open=async({hour=9,scheme='light',theme=null,seedX={}}={})=>{
   ok((await page.getAttribute('[data-testid=menu-theme]','data-pref'))==='auto'&&/light now/.test(await page.innerText('[data-testid=menu-theme]')),'Appearance: Auto (light now) at 9:00');
   await page.click('[data-testid=menu-theme]');await page.waitForTimeout(150);
   ok((await page.evaluate(()=>document.documentElement.dataset.theme))==='dark'&&(await page.getAttribute('[data-testid=menu-theme]','data-pref'))==='dark','→ Dark');
-  const bg=await page.evaluate(()=>getComputedStyle(document.body).backgroundColor);ok(bg==='rgb(27, 23, 21)','dark background ('+bg+')');
+  const bg=await page.evaluate(()=>getComputedStyle(document.body).backgroundColor);ok(bg==='rgb(19, 17, 15)','dark background, espresso #13110F ('+bg+')');
   await page.click('[data-testid=menu-theme]');await page.waitForTimeout(150);
   ok((await page.evaluate(()=>document.documentElement.dataset.theme))==='light','→ Light');
   await page.click('[data-testid=menu-theme]');await page.waitForTimeout(150);

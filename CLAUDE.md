@@ -39,6 +39,17 @@ with `bumps`), steps he added, steps never ticked. A repeated override is a
 signal the plan doesn't fit him — raise it and adapt, don't wait for him to
 say so. The weekly skin check-in (`profile.skinCheckins`) counts too.
 
+## Design (2026-12-11 facelift — keep new screens in this look)
+
+Ivory, ink and bronze, after Aesop / Augustinus Bader / La Prairie. Colours
+only through `T` (light) / `THEME_DARK`: bone canvas, warm paper cards,
+hairline borders, one bronze accent, every status colour muted. Type:
+Cormorant Garamond (weight 500–600) for titles and section heads, Hanken
+Grotesk for everything else, small uppercase labels tracked ~0.16em;
+Assistant / Frank Ruhl Libre carry Hebrew. No emoji in headers, tabs or
+buttons — use words or a quiet glyph (☼ ☾). Step tips stay up for their
+reading time (`tipReadSeconds`: ≥ 60 s, 1.5 s a word, ≤ 5 min).
+
 ## Deploy
 
 Bump `APP_VERSION` (YYYY-MM-DD.N) on every push; commit with the attribution

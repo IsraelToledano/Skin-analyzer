@@ -1,5 +1,6 @@
 // Ticking a step shows what to do before the next one: closes itself after
-// 5 s, a tap keeps it open, ✕ closes it (2026-10-26). Tips that say how long
+// its reading time — at least a minute (2026-12-11; was 5 s) — a tap keeps
+// it open, ✕ closes it (2026-10-26). Tips that say how long
 // to wait count down instead (2026-11-26, see wait-timer.e2e.js), so the
 // 5-second behaviour is checked on a tip with no wait in it.
 const {chromium}=require('playwright-core');const serve=require('./server');
@@ -12,7 +13,7 @@ const products=[P(1,'Gel Cleanser','pm','daily'),
 (async()=>{const server=await serve(8155);
 const b=await chromium.launch({executablePath:require('./chrome'),args:['--no-sandbox']});
 const ctx=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:2});
-await ctx.addInitScript(({seed})=>{const R=Date;const off=new R(2026,8,20,20,30).getTime()-R.now();
+await ctx.addInitScript(({seed})=>{const R=Date;let off=new R(2026,8,20,20,30).getTime()-R.now();window.__skip=ms=>{off+=ms;};
   // a fixed evening that still ticks forward, so timers behave
   class D extends R{constructor(...a){if(a.length===0)super(R.now()+off);else super(...a)}static now(){return R.now()+off}}window.Date=D;
   localStorage.setItem('skinritual_v4',JSON.stringify({v:4,profile:seed}));},{seed:profile({products,migrations:MIG})});
@@ -29,17 +30,20 @@ ok(/Before Topical Retinoid/.test(txt)&&/completely dry/.test(txt),'it says to w
 await page.screenshot({path:'step-tip.png'});
 ok(await page.locator('[data-testid=step-tip-countdown]').count()===1,'that tip says to wait, so it counts down');
 await page.locator('[data-testid=step-tip-close]').click();await page.waitForTimeout(150);ok(await toast.count()===0,'✕ closes it');
-// 2. a tip with no wait in it closes itself after 5 s
+// 2. a tip with no wait in it stays up for its reading time (at least a minute), then closes itself
 await tick('water gel moisturizer');
 ok(await toast.count()===1&&/Before overnight lip sleeping mask/.test(await toast.innerText()),'ticking the moisturizer shows the lip-mask tip');
 ok(await page.locator('[data-testid=step-tip-countdown]').count()===0,'no countdown on a tip with no wait');
-await page.waitForTimeout(5600);ok(await toast.count()===0,'it closes by itself after 5 seconds');
+const rs=+(await toast.getAttribute('data-read'));ok(rs>=60,`its reading time is at least a minute (${rs} s)`);
+await page.waitForTimeout(6000);ok(await toast.count()===1,'still up after 6 seconds (it used to vanish after 5)');
+await page.evaluate(()=>window.__skip(40*1000));await page.waitForTimeout(600);ok(await toast.count()===1,'still up after 46 seconds');
+await page.evaluate(s=>window.__skip(s*1000),rs);await page.waitForTimeout(600);ok(await toast.count()===0,'it closes by itself once the reading time is up');
 // 3. tap keeps it; ✕ closes
 await tick('water gel moisturizer');await tick('water gel moisturizer');ok(await toast.count()===1,'re-ticking shows it again');
 await toast.click();ok((await toast.getAttribute('data-kept'))==='1','a tap keeps it open');
 await page.waitForTimeout(6000);ok(await toast.count()===1,'still open after 6 seconds');
 await page.locator('[data-testid=step-tip-close]').click();await page.waitForTimeout(150);ok(await toast.count()===0,'✕ closes it');
-// 4. ✕ also closes it before the 5 seconds are up
+// 4. ✕ also closes it before the time is up
 await tick('water gel moisturizer');await tick('water gel moisturizer');ok(await toast.count()===1,'re-ticking shows it again');
 await page.waitForTimeout(1000);await page.locator('[data-testid=step-tip-close]').click();await page.waitForTimeout(150);ok(await toast.count()===0,'✕ closes it right away');
 // 5. no tip after the last step, or when unticking

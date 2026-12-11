@@ -119,4 +119,16 @@ t('the two evening gel cleansers get the wash line; the toner, essences and his 
   const once=G.apply({products:[anua,cau]});assert.strictEqual(G.apply(once),once,'idempotent');assert.doesNotThrow(()=>G.apply({}));});
 t('every new how-to fits a tip line (under 240 characters)',()=>{const pr=[P(22,'peeling solution','pm','weekly',{brandName:'AHA 30%'}),P(33,'Dubai Peptide Clay Mask','pm','weekly'),P(24,'x','pm','weekly',{brandName:'Red Bean Refreshing Pore Mask'}),P(30,'Glycolic Acid 7% Toning Solution','pm','weekly'),P(29,'Vinopure Purifying Gel Cleanser','pm','weekly')];
   G.apply({products:pr}).products.forEach(p=>assert.ok(p.howTo&&p.howTo.length<240,p.genericName+' '+(p.howTo||'').length));});
+t('reading time: at least a minute, longer for longer text, capped at 5 minutes',()=>{const R=get('tipReadSeconds');
+  assert.strictEqual(R({title:'Before X',lines:['Short.']}),60);
+  const w=n=>Array(n).fill('word').join(' ');
+  assert.strictEqual(R({title:'',lines:[w(40)]}),60,'40 words = 60 s');
+  assert.strictEqual(R({title:'',lines:[w(80)]}),120,'80 words = 120 s');
+  assert.ok(R({title:'Before X',lines:[w(60),w(30)]})>R({title:'Before X',lines:[w(60)]}),'more text, more time');
+  assert.strictEqual(R({title:'',lines:[w(5000)]}),300,'capped at 5 minutes');
+  [null,undefined,{},{lines:null},{title:5,lines:[null,7,'']},'x',{lines:'not an array'}].forEach(x=>assert.strictEqual(R(x),60,JSON.stringify(x)));});
+t('every real tip gets at least a minute, and long how-tos get more',()=>{const R=get('tipReadSeconds');
+  const pairs=[[cl,ret],[ret,mo],[cl,vc],[mo,spf],[oil,cl],[clay,snail],[bha,ton],[mo,tan],[ton,ha]];
+  pairs.forEach(([a,b])=>{const r=tip(a,b);assert.ok(r,'tip for '+b.genericName);assert.ok(R(r)>=60);});
+  const long=tip(cl,{...ret,howTo:Array(70).fill('word').join(' ')});assert.ok(R(long)>60,String(R(long)));});
 console.log(`\n${pass} passed, ${fail} failed`);process.exit(fail?1:0);
