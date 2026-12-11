@@ -218,7 +218,7 @@ try { if (typeof window !== "undefined" && typeof document !== "undefined" && ty
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2026-12-11.1";
+const APP_VERSION = "2026-12-11.2";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -5074,16 +5074,24 @@ const rotatePick = (slot, ds, procedures, pool) => {
   }
   return null;
 };
-// The night a turn falls on a peel, and the peel's quiet days around it: no
-// retinoid and no other acid two nights before and two after, and no
+// The night a turn falls on a strong peel, and its quiet days around it: no
+// retinoid and no other acid the night before and the night after, and no
 // azelaic or strong vitamin C on the two mornings after (a peel goes deeper
 // on skin still thin from a retinoid, the way clinics stop retinoids before
-// one; independent review, 2026-12-05).
-const PEEL_QUIET_NIGHTS = [-2, -1, 1, 2];
+// one; independent review, 2026-12-05). One night each side, not two
+// (Israel, 2026-12-11: "giving up so much tretinoin and BHA is expensive —
+// just fold them in"): on a Saturday peel the night before is Friday's rest
+// anyway, so a peel costs one tretinoin night, the Sunday.
+// Strong = the rinse-off 30% peels. The One Step Peel isn't one: its maker
+// sells it as a buffered leave-on for once or twice a day (SR Cosmetics;
+// glycolic + lactic with niacinamide, arbutin, tranexamic acid) — it gets
+// an acid toner's night, not a peel's.
+const isStrongPeel = p => !!p && /peeling solution|gel peel/.test([p.genericName, p.brandName].filter(Boolean).join(" ").toLowerCase());
+const PEEL_QUIET_NIGHTS = [-1, 1];
 const peelNightOn = (products, procedures, ds) => rotationSlotsOn(procedures, ds).some(slot => {
   if (!slot.rotate || !Number.isInteger(slot.weekday) || !weekdaySlotRunsOn(slot, ds, procedures)) return false;
   const pool = (products || []).filter(p => p && p.scheduled && rotationRoleFor(p) === slot.role);
-  return isPeelProduct(rotatePick(slot, ds, procedures, pool));
+  return isStrongPeel(rotatePick(slot, ds, procedures, pool));
 });
 const nearPeelNight = (products, procedures, ds, offsets = PEEL_QUIET_NIGHTS) => offsets.some(n => peelNightOn(products, procedures, addDaysStr(ds, n)));
 // A leave-on salicylic (BHA) exfoliant — not an AHA mix, not a peel.
@@ -5444,6 +5452,10 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
     const peelQuietMorning = session === "am" && [-1, -2, 1].some(n => peelNightOn(products, procedures, addDaysStr(ds, n)));
     if (session === "am" && peelNightOn(products, procedures, addDaysStr(ds, -1))) sessionProducts.concat(fixedHere).forEach(p => { if (!placedIds.has(p.id) && detectType(p) === "niacinamide") excludedToday.add(p.id); });
     if (peelQuietMorning) sessionProducts.concat(fixedHere).forEach(p => { if (!placedIds.has(p.id) && (isAzelaic(p) || isLAscorbic(p) || isLeaveOnAcid(p) || isAcidWash(p))) excludedToday.add(p.id); });
+    // The cream mask is kept for the peel night itself, where freshly
+    // stripped skin needs it most: not the evening before, or its spacing
+    // would leave the peel with only a toner (2026-12-11, one quiet night)
+    if (session === "pm" && peelNightOn(products, procedures, addDaysStr(ds, 1))) sessionProducts.forEach(p => { if (!placedIds.has(p.id) && isCreamMask(p)) excludedToday.add(p.id); });
     // Fixed-day steps due today (step 1c places them). They sit out
     // whenever the skin needs a break, like any other step: a recovery
     // morning, azelaic after an acid night, a skin break, a trip, before
@@ -9851,6 +9863,7 @@ const checkupStatus = (today = todayStr(), last = LAST_CHECKUP) => {
 // and listed here; big ones (adding, removing or replacing a product) come
 // as a card above and wait for him. Newest first.
 const CLAUDE_CHANGES = [
+  { date: "2026-12-11", text: "פילינג חזק (The Ordinary 30%, Yeouth 30%) עולה עכשיו רק לילה אחד מכל צד: שישי של מנוחה ממילא, וראשון בלי טרטינואין. הטרטינואין של חמישי וה־BHA של שני נשארים. ה־One Step הוא חומצה עדינה לשימוש יומיומי (לפי היצרן), אז הוא מקבל לילה כמו טונר, בלי לילות שקטים." },
   { date: "2026-12-11", text: "כל מוצר מקבל תור: אסנס לחות בשלישי ובחמישי בבוקר (Ginseng בכל שלישי, השבלולים ו־Marine לסירוגין בחמישי); בשבת של מסכה ארבע מסכות החימר בתורות; בשבת של חומצה לסירוגין טונר חומצי (גליקולית, Some By Mi, COSRX) ופילינג (One Step, The Ordinary 30%, Yeouth 30%), עם שני לילות שקטים מכל צד של הפילינג." },
   { date: "2026-12-10", text: "ה־Light On של Beauty of Joseon הוסר מהשגרה (הוא היה רק לטיול). ההיסטוריה שלו נשמרת, והבוקר של היום נספר. בשלישי ובחמישי בבוקר, אחרי ערבי ה־BHA, אין עכשיו חומר פעיל." },
   { date: "2026-12-07", text: "השבוע של ה־BHA: טרטינואין בראשון, שלישי וחמישי; BHA בשני וברביעי; שישי מנוחה; בשבת לסירוגין AHA או מסכת חימר. בבוקר: אזלאית בשני וברביעי, ויטמין C בשלישי ובחמישי (Light On) ובשישי (Trader Joe's), ניאצינמיד בשבת ובראשון. שיזוף עצמי פעם בשבועיים, אחרי מסכת החימר. דילוג כבר לא עובר ליום הבא. הג'ל של Beauty of Joseon בבוקר ובערב במקום Purito." },
