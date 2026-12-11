@@ -105,7 +105,8 @@ const review=(label,get,prof,days,{week=null}={})=>{
     t('the evenings follow the week: Sun/Tue/Thu tretinoin · Mon/Wed BHA · Fri rest · Sat the AHA (even weeks) or a clay mask (odd weeks); around a peel, rest',()=>{
       const want=['tretinoin','bha','tretinoin','bha','tretinoin','rest',null];
       pms.forEach(k=>{const got=NK(pl[k]).key;const w=quiet(k.slice(0,10))&&wd(k)!==6?'rest':want[wd(k)];const sat=wkB(k)%2===0?['acid']:['mask'];
-        assert.ok(w?got===w:sat.includes(got),`${k} ${W[wd(k)]}: ${got}: ${pl[k].map(nm).join(' > ')}`);});});
+        // (one Tuesday in four the La Roche-Posay retinol takes tretinoin's place, 2026-12-11)
+        assert.ok(w?got===w||wd(k)===2&&w==='tretinoin'&&got==='retinol':sat.includes(got),`${k} ${W[wd(k)]}: ${got}: ${pl[k].map(nm).join(' > ')}`);});});
     t('the mornings: one active each — azelaic Mon/Wed, gentle vitamin C Tue/Thu, Trader Joe\'s Fri, niacinamide Sat/Sun',()=>{
       const want=[nia10,aze,p=>vitc(p)&&!lasc(p),aze,p=>vitc(p)&&!lasc(p),lasc,nia10];
       // (a library without the Light On has nothing on Tue/Thu)
@@ -316,6 +317,36 @@ if(rep11){const r11=JSON.parse(fs.readFileSync(rep11,'utf8'));const get=load([20
     assert.ok(/^Mix 2–4 drops/.test(by(/tan-luxe/i).howTo),by(/tan-luxe/i).howTo);
     const own={products:[{id:17,genericName:'Essence / Hydrating Serum',brandName:'COSRX Advanced Snail 96 Mucin Power Essence',session:'pm',frequency:'daily',scheduled:true,fixedDays:[{weekday:1,session:'pm'}]}]};
     assert.deepStrictEqual(M.apply(own).products[0].fixedDays,[{weekday:1,session:'pm'}]);});
+  // brought back 2026-12-11 ("bring back the salicylic serum and the
+  // cleansing oil"): the oil on the Friday rest evening, the Vinopure serum
+  // every other Wednesday; Monday's BHA stays the Paula's
+  t('the cleansing oil: Fridays only, first, with a water wash after it — never next to an acid, BHA, clay or retinoid in the same evening',()=>{const pms=ks.filter(k=>k.endsWith(':pm'));let n=0;
+    pms.forEach(k=>{const l=long[k];const i=l.findIndex(p=>DT(p)==='cleanser_oil');if(i<0)return;n++;const d=new Date(k.slice(0,10)+'T12:00').getDay();
+      assert.strictEqual(d,5,k);assert.strictEqual(i,0,k);assert.ok(l.some(p=>DT(p)==='cleanser'&&!/salicylic|exfoliating sa|vinopure purifying/i.test(hay(p))),k);
+      l.forEach(p=>assert.ok(!['retinoid','exfoliant','mask','selftan'].includes(DT(p))||get('isCreamMask')(p),`${k}: ${hay(p)}`));});
+    assert.ok(n>=20,'oil evenings in 170 days: '+n);});
+  t('Monday\'s BHA is always the Paula\'s; Wednesday alternates it with the Vinopure salicylic serum',()=>{const pms=ks.filter(k=>k.endsWith(':pm'));const wed=[];
+    pms.forEach(k=>{const d=new Date(k.slice(0,10)+'T12:00').getDay();const l=long[k];const pc=l.some(p=>/skin perfecting/i.test(hay(p))),vp=l.some(p=>/blemish control salicylic/i.test(hay(p)));
+      if(d===1&&(pc||vp))assert.ok(pc&&!vp,k);if(d===3&&(pc||vp)){assert.ok(pc!==vp,k);wed.push(vp?'V':'P');}});
+    for(let i=1;i<wed.length;i++)assert.notStrictEqual(wed[i],wed[i-1],wed.join(''));assert.ok(wed.length>=20,wed.join(''));});
+  t('the bring-back migration: oil and serum scheduled again, idempotent, his own settings kept, nothing before Dec 11',()=>{const M=get('MIGRATIONS').find(m=>m.id==='bring_back_v1');
+    const by=re=>prof.products.find(p=>re.test(hay(p)));const oil=by(/cleansing oil/i),ser=by(/blemish control salicylic/i);
+    assert.ok(oil.scheduled&&!oil.restWeekPaused&&oil.fixedDays[0].weekday===5,JSON.stringify(oil));const ret=by(/retinol b3/i);assert.ok(ret.scheduled&&ret.frequency==='monthly'&&/tomorrow morning/.test(ret.howTo),JSON.stringify(ret));assert.ok(ser.scheduled&&!ser.restWeekPaused,JSON.stringify(ser));
+    // (review) the oil goes on to the rest of the evening; the serum has the stop rule and the dry-skin wait first
+    assert.ok(/rest of tonight's steps/.test(oil.howTo)&&!/nothing more/.test(oil.howTo),oil.howTo);assert.ok(/^About 20 minutes after a hot shower/.test(ser.howTo)&&/Skip it if your face is red/.test(ser.howTo),ser.howTo);
+    // (review) the retinol night is never followed by the serum's first returns: after a retinol Tuesday, Wednesday is the Paula's
+    ks.filter(k=>long[k].some(p=>/retinol b3/i.test(hay(p)))).forEach(k=>{const w=ks.find(x=>x.startsWith(new Date(new Date(k.slice(0,10)+'T12:00').getTime()+864e5).toISOString().slice(0,10))&&x.endsWith(':pm'));if(w)assert.ok(!long[w].some(p=>/blemish control salicylic/i.test(hay(p))),w);});
+    assert.strictEqual(M.apply(prof),prof);
+    const own={products:[{id:8,genericName:'cleansing oil',brandName:'SKIN1004 Madagascar Centella Light Cleansing Oil',scheduled:false,restWeekPaused:true,fixedDays:[{weekday:0,session:'pm'}]}]};
+    assert.deepStrictEqual(M.apply(own).products[0].fixedDays,[{weekday:0,session:'pm'}]);
+    const notMine={products:[{id:14,genericName:'Blemish Control Salicylic Acid Serum',brandName:'Caudalie Vinopure Blemish Control Salicylic Serum',scheduled:false}]};assert.strictEqual(M.apply(notMine),notMine);
+    const g10=load([2026,11,10]);assert.strictEqual(g10('MIGRATIONS').find(m=>m.id==='bring_back_v1').apply(r11.profile),r11.profile);});
+  t('the La Roche-Posay retinol: Tuesdays only, once in four weeks at most ("once a month, no more"), in tretinoin\'s place; without it every Tuesday is tretinoin',()=>{
+    const on=ks.filter(k=>long[k].some(p=>/retinol b3/i.test(hay(p))));assert.ok(on.length>=5,on.join(', '));
+    on.forEach(k=>{assert.ok(k.endsWith(':pm')&&new Date(k.slice(0,10)+'T12:00').getDay()===2,k);assert.ok(!long[k].some(p=>/ret-avit|tretinoin/i.test(hay(p))),k);});
+    for(let i=1;i<on.length;i++)assert.ok((new Date(on[i].slice(0,10))-new Date(on[i-1].slice(0,10)))/864e5>=28,on.join(', '));
+    const off={...prof,products:prof.products.map(p=>/retinol b3/i.test(hay(p))?{...p,scheduled:false}:p)};const pl2=plan(get,off,56);
+    Object.keys(pl2).filter(k=>k.endsWith(':pm')&&new Date(k.slice(0,10)+'T12:00').getDay()===2).forEach(k=>assert.ok(pl2[k].some(p=>/ret-avit/i.test(hay(p))),k));});
   t('the peel how-tos carry the tretinoin skip rule and a gradual climb (review, 2026-12-11); idempotent; his own text kept',()=>{const M=get('MIGRATIONS').find(m=>m.id==='peel_tretinoin_note_v1');
     const prof=get('applyMigrations')({...r11.profile,migrations:(r11.profile.migrations||[]).filter(x=>x!=='full_cycle_v1'&&x!=='peel_tretinoin_note_v1')});
     assert.ok((prof.migrations||[]).includes('peel_tretinoin_note_v1'));const once=M.apply(prof);assert.strictEqual(M.apply(once),once);

@@ -218,7 +218,7 @@ try { if (typeof window !== "undefined" && typeof document !== "undefined" && ty
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2026-12-11.3";
+const APP_VERSION = "2026-12-11.4";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -4360,6 +4360,46 @@ const MIGRATIONS = [{
     });
     return changed ? { ...profile, products } : profile;
   }
+}, {
+  id: "bring_back_v1",
+  // Israel, 2026-12-11: "bring back the salicylic serum and the cleansing
+  // oil", and the La Roche-Posay retinol "until I finish it — once a month,
+  // no more". All three were paused in the rest week and never came back.
+  // The oil cleanse gets the Friday rest evening (it takes the week's
+  // sunscreen off; never on an acid or clay night); the Vinopure salicylic
+  // serum every other Wednesday BHA turn; the retinol one Tuesday in four,
+  // in tretinoin's place (the bhaWeek plan names them; when the retinol is
+  // gone, that Tuesday is tretinoin again). Only over what we paused; his
+  // own settings stay.
+  apply: profile => {
+    if (todayStr() < "2026-12-11") return profile;
+    const hay = p => [p.genericName, p.brandName].filter(Boolean).join(" ").toLowerCase();
+    // the retinol gets tretinoin's rules: bone-dry skin, the creases, and
+    // the skip rule that names tomorrow morning's active
+    const RETINOL_OLD = "A few drops on clean, dry skin in the evening, away from the eyes and lips.";
+    const RETINOL_NEW = "On completely dry skin, 20–30 minutes after a hot shower. A few drops, spread thinly, away from the eye corners, nostril creases and lips. Red, peeling or stinging? Skip tonight and tomorrow morning's active.";
+    // (the review of the bring-back, 2026-12-11) the oil's "nothing more
+    // after it" read as skipping the moisturizer; the serum is alcohol-based
+    // with essential oils and had no stop rule, and its dry-skin wait came last
+    const OIL_OLD = "Before your shower, on a dry face: 1–2 pumps into dry hands and roll gently over the face. Add a little water until it turns milky, then rinse — your face wash in the shower is the second cleanse, nothing more after it.";
+    const OIL_NEW = "Before your shower, on a dry face: 1–2 pumps into dry hands and roll gently over the face. Add a little water until it turns milky, then rinse. Your face wash in the shower is the second cleanse — no third; then the rest of tonight's steps.";
+    const SERUM_OLD = "Leave-on: don't rinse it off. A few drops over clean, dry skin — the T-zone first. It stays on all night under your moisturizer. After a hot shower, wait about 20 minutes, until your face is completely dry.";
+    const SERUM_NEW = "About 20 minutes after a hot shower, on a completely dry face: a few drops, the T-zone first. Leave-on — don't rinse; it stays on all night under your moisturizer. Skip it if your face is red, peeling or stinging.";
+    let changed = false;
+    const products = (profile.products || []).map(p => {
+      if (!p || !p.restWeekPaused || p.scheduled !== false) return p;
+      const h = hay(p);
+      let q = p;
+      if (/cleansing oil/.test(h) && /skin1004/.test(h)) q = { ...p, scheduled: true, session: "pm", frequency: "weekly", ...(fixedDaysOf(p).length ? {} : { fixedDays: [{ weekday: 5, session: "pm" }] }), ...(p.howTo === OIL_OLD ? { howTo: OIL_NEW } : {}) };
+      else if (/blemish control salicylic/.test(h)) q = { ...p, scheduled: true, session: "pm", frequency: "bi-weekly", ...(p.howTo === SERUM_OLD ? { howTo: SERUM_NEW } : {}) };
+      else if (/retinol b3/.test(h)) q = { ...p, scheduled: true, session: "pm", frequency: "monthly", ...(p.howTo === RETINOL_OLD ? { howTo: RETINOL_NEW } : {}) };
+      if (q === p) return p;
+      delete q.restWeekPaused;
+      changed = true;
+      return q;
+    });
+    return changed ? { ...profile, products } : profile;
+  }
 }];
 const applyMigrations = profile => {
   if (!profile) return profile;
@@ -5046,7 +5086,7 @@ const ROTATION_PLANS = {
   // least); peels: One Step, The Ordinary AHA 30%, Yeouth 30% — with the
   // peel's quiet nights around it (see nearPeelNight). Clay Saturdays go
   // through the four clay masks.
-  bhaWeek: [{ role: "tretinoin", weekday: 0 }, { role: "exfoliant", weekday: 1, prefer: "salicylic", othersEvery: 0 }, { role: "tretinoin", weekday: 2 }, { role: "exfoliant", weekday: 3, prefer: "salicylic", othersEvery: 0 }, { role: "tretinoin", weekday: 4 }, { role: "exfoliant", weekday: 6, everyWeeks: 2, weekOffset: 0, rotate: [["glycolic acid 7%", "some by mi|miracle toner", "glycolic acid 7%", "aha/bha clarifying"], ["one step peel", "peeling solution", "gel peel"]] }, { role: "mask", weekday: 6, everyWeeks: 2, weekOffset: 1, withSelfTan: true, rotate: [["red bean refreshing", "d[ée]tox", "aztec", "melaxin|dubai peptide"]] }]
+  bhaWeek: [{ role: "tretinoin", weekday: 0 }, { role: "exfoliant", weekday: 1, prefer: "salicylic", othersEvery: 0, rotate: [["skin perfecting|paula"]] }, { role: "retinol", weekday: 2, everyWeeks: 4, weekOffset: 1, fallback: "tretinoin" }, { role: "tretinoin", weekday: 2, everyWeeks: 4, weekOffset: 2 }, { role: "tretinoin", weekday: 2, everyWeeks: 4, weekOffset: 3 }, { role: "tretinoin", weekday: 2, everyWeeks: 4, weekOffset: 0 }, { role: "exfoliant", weekday: 3, prefer: "salicylic", othersEvery: 0, rotate: [["blemish control salicylic", "skin perfecting|paula"]] }, { role: "tretinoin", weekday: 4 }, { role: "exfoliant", weekday: 6, everyWeeks: 2, weekOffset: 0, rotate: [["glycolic acid 7%", "some by mi|miracle toner", "glycolic acid 7%", "aha/bha clarifying"], ["one step peel", "peeling solution", "gel peel"]] }, { role: "mask", weekday: 6, everyWeeks: 2, weekOffset: 1, withSelfTan: true, rotate: [["red bean refreshing", "d[ée]tox", "aztec", "melaxin|dubai peptide"]] }]
 };
 const ROTATION_SLOTS = ROTATION_PLANS.winter;
 // The plan in force on `ds`: the latest "rotation" entry on or before it
@@ -9888,6 +9928,7 @@ const checkupStatus = (today = todayStr(), last = LAST_CHECKUP) => {
 // and listed here; big ones (adding, removing or replacing a product) come
 // as a card above and wait for him. Newest first.
 const CLAUDE_CHANGES = [
+  { date: "2026-12-11", text: "חזרו לשגרה: שמן הניקוי של SKIN1004 בכל ערב שישי, הסרום הסליצילי של Vinopure ברביעי שבוע כן שבוע לא (לסירוגין עם ה־BHA של Paula's Choice), והרטינול של La Roche-Posay פעם בחודש, בשלישי, במקום הטרטינואין, עד שייגמר." },
   { date: "2026-12-11", text: "בהוראות של שני הפילינגים החזקים: אם העור עוד מתקלף או מתוח מהטרטינואין — מדלגים, ואת הזמן מעלים קצת בכל פעם ולא קופצים ישר למקסימום." },
   { date: "2026-12-11", text: "פילינג חזק (The Ordinary 30%, Yeouth 30%) עולה עכשיו רק לילה אחד מכל צד: שישי של מנוחה ממילא, וראשון בלי טרטינואין. הטרטינואין של חמישי וה־BHA של שני נשארים. ה־One Step הוא חומצה עדינה לשימוש יומיומי (לפי היצרן), אז הוא מקבל לילה כמו טונר, בלי לילות שקטים." },
   { date: "2026-12-11", text: "כל מוצר מקבל תור: אסנס לחות בשלישי ובחמישי בבוקר (Ginseng בכל שלישי, השבלולים ו־Marine לסירוגין בחמישי); בשבת של מסכה ארבע מסכות החימר בתורות; בשבת של חומצה לסירוגין טונר חומצי (גליקולית, Some By Mi, COSRX) ופילינג (One Step, The Ordinary 30%, Yeouth 30%), עם שני לילות שקטים מכל צד של הפילינג." },
