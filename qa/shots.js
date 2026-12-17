@@ -16,6 +16,7 @@ const out=process.argv[2]||'/tmp/shots',tag=process.argv[3]||'now',theme=process
   const shot=async n=>{await page.screenshot({path:`${out}/${tag}-${n}.png`,fullPage:false});};
   await shot('1-today');
   await page.evaluate(()=>window.scrollTo(0,500));await page.waitForTimeout(200);await shot('2-today-scroll');
+  if(await page.locator('[data-testid=skin-checkin]').count()){await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));await page.waitForTimeout(200);await shot('2b-today-bottom');}
   await page.evaluate(()=>window.scrollTo(0,0));
   const t=await page.$('[data-testid=usage-toggle]');if(t){await t.click();await page.waitForTimeout(400);await shot('3-step-open');
     const el=await page.$('[data-testid=usage-panel]');if(el){await el.scrollIntoViewIfNeeded();await page.waitForTimeout(200);await shot('3b-step-panel');}}

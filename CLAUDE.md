@@ -56,6 +56,11 @@ and names; Jost, loaded as the variable font, at 450 for body text and
 500–600 for emphasis — never lighter. Labels, chips and buttons in small
 tracked capitals (10–11.5px, ~0.1–0.18em, weight 500); buttons are ink
 on ivory or ivory on ink. Assistant / Frank Ruhl Libre carry Hebrew.
+Layout (12-18, his word): no week strip under the date — the day view moves
+with ‹ › and Today; the routine comes first, and the weekly "How's your
+skin" check-in sits at the foot of the day, as "How often each active
+runs" does at the foot of the Products tab. Product rows show the photo
+at 88×110.
 Keep it crisp on the iPhone (2026-12-17, "the borders are blurry, and some
 text"): no text under 10px; lines in `T.border` (#D8CFBF), never fainter;
 faded text by colour, not `opacity`; no `mix-blend-mode`, and no `transform`

@@ -16,17 +16,13 @@ const open=async({hour=9,scheme='light',theme=null,seedX={}}={})=>{
     if(!localStorage.getItem('skinritual_v4'))localStorage.setItem('skinritual_v4',JSON.stringify({v:4,profile:seed}));
     if(theme)localStorage.setItem('skinritual_theme',theme);},{seed:profile({products,migrations:MIG,...seedX}),hour,theme});
   const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto('http://localhost:8166/');await page.waitForSelector('[data-testid=week-glance]');return {ctx,page,errors};};
-// 1. calendar: week strip, badge, check-in
+  await page.goto('http://localhost:8166/');await page.waitForSelector('[data-testid=calendar-date]');return {ctx,page,errors};};
+// 1. calendar: no week strip (taken off 2026-12-18), badge, check-in
 {const {ctx,page,errors}=await open({hour:9});
-  const days=await page.$$eval('[data-testid=week-day]',bs=>bs.map(b=>({d:b.dataset.date,k:b.dataset.kind,t:b.innerText})));
-  ok(days.length===7&&days[0].d==='2026-11-29'&&days[6].d==='2026-12-05','the week strip: Sun 29 to Sat 5');
-  ok(days.every(x=>['tretinoin','rest'].includes(x.k))&&days.some(x=>x.k==='tretinoin')&&days.some(x=>x.k==='rest'),'each evening named (tretinoin or rest here): '+days.map(x=>x.k).join());
-  ok(days[1].k===(await page.getAttribute('[data-testid=night-badge]','data-kind')),'today\'s cell matches the evening badge');
-  ok(/Tret/i.test(days[1].t),'the cell shows the short tag');
+  ok(await page.locator('[data-testid=week-glance],[data-testid=week-day]').count()===0,'no week strip under the date');
   ok((await page.getAttribute('[data-testid=night-badge]','data-kind'))==='tretinoin'&&/Tretinoin night/i.test(await page.innerText('[data-testid=night-badge]')),'the evening header says "Tretinoin night"');
-  await page.click('[data-testid=week-day][data-date="2026-12-02"]');await page.waitForTimeout(200);
-  ok(/Dec 2/.test(await page.innerText('[data-testid=calendar-date]')),'tapping a day opens it');
+  await page.click('[aria-label="Next day"]');await page.click('[aria-label="Next day"]');await page.waitForTimeout(200);
+  ok(/Dec 2/.test(await page.innerText('[data-testid=calendar-date]')),'› › opens Dec 2');
   ok(await page.locator('[data-testid=skin-checkin]').count()===0,'the check-in only shows on today');
   await page.click('text=Today');await page.waitForTimeout(150);
   ok(await page.locator('[data-testid=skin-checkin]').count()===1,'today: "How\'s your skin this week?"');
