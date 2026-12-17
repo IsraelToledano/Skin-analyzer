@@ -14,7 +14,7 @@ await ctx.addInitScript(({seed})=>{const R=Date;const fx=new R(2026,8,20,20,30).
   if(!localStorage.getItem('skinritual_v4'))localStorage.setItem('skinritual_v4',JSON.stringify({v:4,profile:seed}));},{seed:profile({products,migrations:MIG})});
 const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.goto('http://localhost:8143/');await page.waitForSelector('[data-testid=usage-toggle]');
-const names=async()=>page.evaluate(()=>[...document.querySelectorAll('[data-testid=usage-toggle]')].map(b=>b.closest('div[style*="flex-wrap"]').querySelector('span[style*="font-weight: 600"]').innerText.replace(/^\d+\.\s*/,'').split(' · ')[0].trim()));
+const names=async()=>page.evaluate(()=>[...document.querySelectorAll('[data-testid=usage-toggle]')].map(b=>b.closest('div[style*="flex-wrap"]').querySelector('[data-testid=step-name]').innerText.replace(/^\d{2}\s*/,'').split(' · ')[0].trim()));
 const before=await names();console.log('   before:',before.join(' → '));
 const go=async sym=>{await page.getByRole('button',{name:sym==='›'?'Next day':'Previous day'}).click();await page.waitForTimeout(150);};
 await go('›');const tomorrowBefore=await names();await go('‹');

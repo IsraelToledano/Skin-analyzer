@@ -24,7 +24,7 @@ const LONG='Extremely Long Hydrating Rice Water Brightening Toner Essence Deluxe
     const m=await page.evaluate(()=>{
       const cards=[...document.querySelectorAll('[data-testid=usage-toggle]')].map(x=>x.closest('div[style*="flex-wrap"]')).filter(Boolean);
       return cards.map(c=>{
-        const nameSpan=c.querySelector('span[style*="font-weight: 600"]');
+        const nameSpan=c.querySelector('[data-testid=step-name]');
         const cr=c.getBoundingClientRect();
         const act=c.querySelector('[data-testid=step-actions]').getBoundingClientRect();
         const chev=c.querySelector('[data-testid=usage-toggle]').getBoundingClientRect();

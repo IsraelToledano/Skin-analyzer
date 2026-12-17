@@ -39,16 +39,33 @@ with `bumps`), steps he added, steps never ticked. A repeated override is a
 signal the plan doesn't fit him — raise it and adapt, don't wait for him to
 say so. The weekly skin check-in (`profile.skinCheckins`) counts too.
 
-## Design (2026-12-11 facelift — keep new screens in this look)
+## Design (2026-12-17 — keep new screens in this look)
 
-Ivory, ink and bronze, after Aesop / Augustinus Bader / La Prairie. Colours
-only through `T` (light) / `THEME_DARK`: bone canvas, warm paper cards,
-hairline borders, one bronze accent, every status colour muted. Type:
-Cormorant Garamond (weight 500–600) for titles and section heads, Hanken
-Grotesk for everything else, small uppercase labels tracked ~0.16em;
-Assistant / Frank Ruhl Libre carry Hebrew. No emoji in headers, tabs or
+After Chanel / Dior / Sephora: a pure white canvas, near-black ink, hairline
+frames instead of cards on paper — no shadows, square corners (0 on frames,
+2px on small things; circles only for the check marks). Dark mode is the
+same restraint inverted, black with one champagne note. Colours only through
+`T` / `THEME_DARK`; category colours (`CATEGORY_COLORS`) are dusted-down
+tones, statuses muted. Type: Bodoni Moda (weight 400–500) for titles, dates
+and step numbers ("01"); Jost for everything else, book/medium weights (500
+at most for emphasis). Labels, chips and buttons in small tracked capitals
+(9–11.5px, ~0.1–0.18em, weight 500); buttons are ink on white or white on
+ink. Assistant / Frank Ruhl Libre carry Hebrew. No emoji in headers, tabs or
 buttons — use words or a quiet glyph (☼ ☾). Step tips stay up for their
 reading time (`tipReadSeconds`: ≥ 60 s, 1.5 s a word, ≤ 5 min).
+
+**Product photos** (`PRODUCT_IMAGES`, `ProductImage`): every product's detail
+view (the step's ▾ panel, the product modal) and its Products-tab row show
+its photo — the pack on a pale stone ground, white backgrounds melted in
+with multiply. The table maps a name pattern to a URL: the front photo from
+the product's INCIdecoder page (`incidecoder-content.storage.googleapis.com`,
+public and stable — fetch the page through `inkeedecoder.com` with WebFetch
+and take the product image src), or the retailer's own photo when it has
+none. A product without one shows its brand initial and "No photo yet · ask
+Claude to find one"; when he asks, add an entry. The sandbox can't load
+these hosts, so screenshots here show the initial — `qa/shots.js` (with
+`qa/fontroute.js` serving the real fonts from /tmp/fonts) is for checking
+the look.
 
 ## Deploy
 

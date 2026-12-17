@@ -7,17 +7,17 @@
 <meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Skin Ritual</title>
-<meta name="theme-color" content="#F5F0E8">
+<meta name="theme-color" content="#FFFFFF">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Skin Ritual">
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Hanken+Grotesk:wght@300;400;500;600;700&family=Assistant:wght@300;400;500;600;700&family=Frank+Ruhl+Libre:wght@400;500;700&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;0,6..96,600;0,6..96,700;1,6..96,400;1,6..96,500&family=Jost:wght@300;400;500;600;700&family=Assistant:wght@300;400;500;600;700&family=Frank+Ruhl+Libre:wght@400;500;700&display=swap');
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
-  html,body{background:#F5F0E8;color:#1E1A16;font-family:'Hanken Grotesk','Assistant',-apple-system,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;font-feature-settings:'kern' 1;}
-  ::selection{background:#8B6B4333;}
+  html,body{background:#FFFFFF;color:#111111;font-family:'Jost','Assistant',-apple-system,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;font-feature-settings:'kern' 1;}
+  ::selection{background:#11111122;}
   html[data-theme=dark] ::selection{background:#A5835A55;}
   input,select,textarea{outline:none;}
   /* One place for the interaction polish, so every button in the app gets
@@ -35,13 +35,13 @@
      controls only fit if the weekday is dropped from the date. */
   @media (max-width:350px){.sr-date-wd{display:none;}}
   @media (prefers-reduced-motion:reduce){.sr-expand{animation:none;}button{transition:none;}button:active{transform:none;}}
-  ::placeholder{color:#776C61;opacity:0.6;}
+  ::placeholder{color:#6E6A65;opacity:0.55;}
   ::-webkit-scrollbar{width:4px;}
-  ::-webkit-scrollbar-thumb{background:#E6DED2;border-radius:2px;}
+  ::-webkit-scrollbar-thumb{background:#E4E2DF;border-radius:0;}
   #root{min-height:100vh;}
-  #boot-status{position:fixed;inset:0;background:#F5F0E8;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;font-family:-apple-system,sans-serif;padding:24px;text-align:center;z-index:9999;}
+  #boot-status{position:fixed;inset:0;background:#FFFFFF;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;font-family:-apple-system,sans-serif;padding:24px;text-align:center;z-index:9999;}
   #boot-status.hide{display:none;}
-  #boot-status .spinner{width:28px;height:28px;border:1.5px solid #E6DED2;border-top-color:#8B6B43;border-radius:50%;animation:spin 0.8s linear infinite;}
+  #boot-status .spinner{width:28px;height:28px;border:1px solid #E4E2DF;border-top-color:#111111;border-radius:50%;animation:spin 0.8s linear infinite;}
   @keyframes spin{to{transform:rotate(360deg);}}
   @keyframes sr-tipbar{from{transform:scaleX(1);}to{transform:scaleX(0);}}
   #boot-error{color:#D95F5F;font-size:13px;max-width:340px;line-height:1.5;font-family:monospace;white-space:pre-wrap;text-align:left;background:#fff;border:1px solid #D95F5F33;border-radius:10px;padding:14px;margin-top:10px;display:none;}
@@ -50,7 +50,7 @@
 <body>
 <div id="boot-status">
   <div class="spinner"></div>
-  <div style="color:#776C61;font-size:15px;font-family:'Cormorant Garamond',Georgia,serif;letter-spacing:0.04em;">Skin Ritual</div>
+  <div style="color:#111111;font-size:13px;font-family:'Bodoni Moda',Georgia,serif;letter-spacing:0.3em;text-transform:uppercase;">Skin Ritual</div>
   <div id="boot-error"></div>
 </div>
 <div id="root"></div>
@@ -95,35 +95,34 @@ const {
 
 // ─── THEME (matches the Claude.ai / Skin Ritual artifact) ─────────────────────
 const T = {
-  // Ivory, ink and bronze (2026-12-11 facelift, after Aesop / Augustinus
-  // Bader / La Prairie): a warm paper canvas, near-black warm ink, one
-  // antique-bronze accent, and every other colour muted to sit with them.
-  bg: "#F5F0E8",
-  card: "#FFFDF9",
-  border: "#E6DED2",
-  accent: "#8B6B43",
-  accentSoft: "#8B6B4314",
-  peach: "#B89A72",
-  peachSoft: "#B89A7218",
-  text: "#1E1A16",
-  muted: "#776C61",
-  faint: "#F0EADF",
-  green: "#55765C",
-  greenSoft: "#55765C14",
-  red: "#A3493F",
-  redSoft: "#A3493F12",
-  blue: "#4E6B82",
-  blueSoft: "#4E6B8214",
-  purple: "#7A6A8A",
-  purpleSoft: "#7A6A8A14",
-  orange: "#B07A45",
-  orangeSoft: "#B07A4516",
-  // Hairlines do most of the work; shadows are wide, low and warm, so a
-  // card reads as paper lying on paper rather than a floating box.
-  shadow: "0 1px 1px rgba(30,26,22,0.03), 0 8px 24px -12px rgba(30,26,22,0.12)",
-  shadowMd: "0 2px 4px rgba(30,26,22,0.05), 0 20px 44px -18px rgba(30,26,22,0.26)",
-  gloss: "linear-gradient(180deg,#FFFEFB 0%,#FDFAF5 100%)",
-  toastBg: "#1E1A16"
+  // White, ink and hairlines (2026-12-17, after Chanel / Dior / Sephora):
+  // a pure white canvas, near-black ink, one champagne note for the rare
+  // highlight, and every status colour dusted down to sit quietly with
+  // them. Cards are hairline frames, not paper on paper; no shadows.
+  bg: "#FFFFFF",
+  card: "#FFFFFF",
+  border: "#E7E5E2",
+  accent: "#111111",
+  accentSoft: "#1111110D",
+  peach: "#A8977F",
+  peachSoft: "#A8977F18",
+  text: "#111111",
+  muted: "#6E6A65",
+  faint: "#F6F5F3",
+  green: "#3F6A4E",
+  greenSoft: "#3F6A4E12",
+  red: "#9B3A32",
+  redSoft: "#9B3A3210",
+  blue: "#4F5D69",
+  blueSoft: "#4F5D6912",
+  purple: "#625A6C",
+  purpleSoft: "#625A6C12",
+  orange: "#8C6A46",
+  orangeSoft: "#8C6A4612",
+  shadow: "none",
+  shadowMd: "0 30px 60px -24px rgba(17,17,17,0.28)",
+  gloss: "#FFFFFF",
+  toastBg: "#111111"
 };
 // ─── DARK MODE (idea "ui-dark", 2026-11-30) ───────────────────────────────────
 // T is read at render time everywhere, so switching swaps its values and
@@ -132,31 +131,31 @@ const T = {
 // it to light or dark.
 const THEME_LIGHT = { ...T };
 const THEME_DARK = {
-  // Espresso and champagne: the same bronze, lifted to read on dark
-  bg: "#13110F",
-  card: "#1D1A17",
-  border: "#332C26",
-  accent: "#A5835A",
-  accentSoft: "#A5835A26",
-  peach: "#C9AB82",
-  peachSoft: "#C9AB8220",
-  text: "#F1EADF",
-  muted: "#A39686",
-  faint: "#26211D",
-  green: "#7FA286",
-  greenSoft: "#7FA28622",
-  red: "#CF7468",
-  redSoft: "#CF746820",
-  blue: "#84A3BC",
-  blueSoft: "#84A3BC22",
-  purple: "#A897BE",
-  purpleSoft: "#A897BE22",
-  orange: "#D2A06C",
-  orangeSoft: "#D2A06C22",
-  shadow: "0 1px 1px rgba(0,0,0,0.3), 0 8px 24px -12px rgba(0,0,0,0.55)",
-  shadowMd: "0 2px 4px rgba(0,0,0,0.35), 0 20px 44px -18px rgba(0,0,0,0.7)",
-  gloss: "linear-gradient(180deg,#211D1A 0%,#1D1A17 100%)",
-  toastBg: "#2A2420"
+  // Black and champagne: the same restraint, inverted
+  bg: "#0B0B0B",
+  card: "#0B0B0B",
+  border: "#2A2826",
+  accent: "#B9A88E",
+  accentSoft: "#B9A88E22",
+  peach: "#B9A88E",
+  peachSoft: "#B9A88E20",
+  text: "#F3F1EE",
+  muted: "#9C9893",
+  faint: "#171615",
+  green: "#86A890",
+  greenSoft: "#86A89020",
+  red: "#CF7A70",
+  redSoft: "#CF7A7020",
+  blue: "#97A6B2",
+  blueSoft: "#97A6B220",
+  purple: "#ABA1B6",
+  purpleSoft: "#ABA1B620",
+  orange: "#CDA77E",
+  orangeSoft: "#CDA77E20",
+  shadow: "none",
+  shadowMd: "0 30px 60px -24px rgba(0,0,0,0.8)",
+  gloss: "#0B0B0B",
+  toastBg: "#1C1B1A"
 };
 const HOME_LAT = 32.08, HOME_LON = 34.81;
 // Sunrise and sunset for a local calendar day (the NOAA almanac method,
@@ -221,7 +220,7 @@ try { if (typeof window !== "undefined" && typeof document !== "undefined" && ty
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2026-12-17.2";
+const APP_VERSION = "2026-12-17.3";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -817,22 +816,105 @@ const sortForDay = (prods, profile, ds, session) => {
 // row's leading dot. Kept separate from RANK_STYLE's palette (green/blue/
 // red) so category color never gets confused with a Best/Good/Bad rank.
 const CATEGORY_COLORS = {
-  "Cleansers": "#6B9FBF",
-  "Toners": "#5FA8A8",
-  "Essences": "#9B8ABF",
-  "Vitamin C": "#E8A83F",
-  "Niacinamide": "#7FBFA0",
-  "Exfoliants": "#C77DBF",
-  "Retinoids": "#E8A87A",
-  "Serums": "#5BAA82",
-  "Eye Care": "#8AA0C7",
-  "Masks": "#C97B63",
-  "Face Oils": "#C9A227",
-  "Moisturizers": "#B0A08A",
-  "Lip Care": "#D687A0",
-  "Self-Tan": "#B8834D",
-  "SPF": "#D4A017",
-  "Other": "#9E8E87"
+  // muted, dusty tones (2026-12-17): they still tell the steps apart, but
+  // quietly, like ink swatches rather than candy
+  "Cleansers": "#6F8291",
+  "Toners": "#6E8E8B",
+  "Essences": "#857C98",
+  "Vitamin C": "#B08A4E",
+  "Niacinamide": "#6F8F7D",
+  "Exfoliants": "#97738C",
+  "Retinoids": "#A9805F",
+  "Serums": "#5F8572",
+  "Eye Care": "#7A889E",
+  "Masks": "#9E7262",
+  "Face Oils": "#9E8A4A",
+  "Moisturizers": "#9A8F82",
+  "Lip Care": "#A57D88",
+  "Self-Tan": "#97704E",
+  "SPF": "#A68C46",
+  "Other": "#8A837D"
+};
+
+// ─── PRODUCT PHOTOS (2026-12-17) ──────────────────────────────────────────────
+// Israel: "when I open the details of a product I should have a picture of
+// it — pull it from online, I shouldn't be the one providing it". Each entry
+// is [name pattern, photo URL]: the front-of-pack photo from the product's
+// INCIdecoder page (a public Google Cloud bucket, stable and fine to show
+// directly), or the retailer's own photo where INCIdecoder has none. Matched
+// against brand + name, first hit wins; a product's own `imageUrl` (if one
+// is ever set) comes first. A product he adds later has none until he asks
+// Claude to find one — it shows a quiet monogram tile instead. Products with
+// none found yet: the SR Cosmetics One Step Peel, the Thai azelaic pack.
+const PRODUCT_IMAGES = [
+  ["jason.*vitamin e|vitamin e.*32,?000", "https://incidecoder-content.storage.googleapis.com/44c508e4-fbe5-4b01-8d89-1749da7ef249/products/jason-vitamin-e-32-000-iu/jason-vitamin-e-32-000-iu_front_photo_original.jpeg"],
+  ["retinol b3", "https://incidecoder-content.storage.googleapis.com/4d3ee47f-1db7-4d5a-b321-48ef050034b0/products/la-roche-posay-retinol-b3-serum/la-roche-posay-retinol-b3-serum_front_photo_original.jpeg"],
+  ["a313", "https://cdn.pharma-gdd.com/cache/product_show/2abe76398a82cf6a709755907d3e7c89e8961d5779dfff6477833ab7df1da694ebb6d5ed.jpg"],
+  ["ret-avit", "https://incidecoder-content.storage.googleapis.com/5fa9031d-a0e5-42b0-9388-3592ac51637a/products/cts-chemical-industries-ltd-israel-ret-avit-cream-0-025-0-05/cts-chemical-industries-ltd-israel-ret-avit-cream-0-025-0-05_front_photo_original.jpeg"],
+  ["microfoliant", "https://incidecoder-content.storage.googleapis.com/0436bbb5-8ab6-4f86-91ad-3811d132f431/products/dermalogica-daily-microfoliant/dermalogica-daily-microfoliant_front_photo_original.jpeg"],
+  ["light cleansing oil", "https://incidecoder-content.storage.googleapis.com/7e83e8e4-8992-4f5d-81de-35c122f86db0/products/skin1004-madagascar-centella-light-cleansing-oil/skin1004-madagascar-centella-light-cleansing-oil_front_photo_original.jpeg"],
+  ["some by mi|miracle toner", "https://incidecoder-content.storage.googleapis.com/798588a4-c1dd-45f4-873f-ba55f805c942/products/some-by-mi-aha-bha-pha-30days-miracle-toner/some-by-mi-aha-bha-pha-30days-miracle-toner_front_photo_original.jpeg"],
+  ["vinohydra|vinosource", "https://incidecoder-content.storage.googleapis.com/ec20f700-9719-4e1a-99f6-20d89ead45be/products/caudalie-vinosource-hydra-moisturizing-mask/caudalie-vinosource-hydra-moisturizing-mask_front_photo_original.jpeg"],
+  ["st\\.? tropez", "https://incidecoder-content.storage.googleapis.com/b86a1f0b-4149-474d-86fc-f906b6b2a63e/products/st-tropez-self-tan-purity-vitamins-bronzing-face-serum/st-tropez-self-tan-purity-vitamins-bronzing-face-serum_front_photo_original.jpeg"],
+  ["blemish control salicylic", "https://incidecoder-content.storage.googleapis.com/da6678ba-d923-45ac-a321-5e75f998056d/products/caudalie-vinopure-blemish-control-serum/caudalie-vinopure-blemish-control-serum_front_photo_original.jpeg"],
+  ["petitf", "https://incidecoder-content.storage.googleapis.com/8f9dbbb2-ab42-48ce-81e0-61e153d869ad/products/petitfee-oil-blossom-lip-mask/petitfee-oil-blossom-lip-mask_front_photo_original.jpeg"],
+  ["snail 96|snail mucin", "https://incidecoder-content.storage.googleapis.com/ab13a2a5-0c6b-4800-9c44-eb72d5778ca8/products/cosrx-advanced-snail-96-mucin-power-essence/cosrx-advanced-snail-96-mucin-power-essence_front_photo_original.jpeg"],
+  ["marine hyaluronics", "https://incidecoder-content.storage.googleapis.com/30d80563-6ad5-4568-bff2-ba768843283f/products/the-ordinary-marine-hyaluronics-2/the-ordinary-marine-hyaluronics-2_front_photo_original.jpeg"],
+  ["red bean water gel", "https://incidecoder-content.storage.googleapis.com/ca42a225-ece1-4a4d-b0a2-a96d9bf05ad4/products/beauty-of-joseon-red-bean-water-gel/beauty-of-joseon-red-bean-water-gel_front_photo_original.jpeg"],
+  ["water-fit sun serum|hyalu-cica", "https://incidecoder-content.storage.googleapis.com/3bab3fef-d329-497c-954a-719ce28b463e/products/skin1004-madagascar-centella-hyalu-cica-water-fit-sun-serum/skin1004-madagascar-centella-hyalu-cica-water-fit-sun-serum_front_photo_original.jpeg"],
+  ["aha 30% \\+ bha 2%|peeling solution", "https://incidecoder-content.storage.googleapis.com/84de29aa-897d-474f-b2e7-f81094ea0f28/products/the-ordinary-aha-30-bha-2-peeling-solution-2/the-ordinary-aha-30-bha-2-peeling-solution-2_front_photo_original.jpeg"],
+  ["indian healing clay|aztec", "https://incidecoder-content.storage.googleapis.com/5744caec-265e-4e31-b8b7-e8f1c6b9f989/products/aztec-secret-indian-healing-clay/aztec-secret-indian-healing-clay_front_photo_original.jpeg"],
+  ["red bean refreshing pore mask", "https://incidecoder-content.storage.googleapis.com/13f9e256-c1e3-4c37-8163-f395a755c58d/products/beauty-of-joseon-red-bean-refreshing-pore-mask/beauty-of-joseon-red-bean-refreshing-pore-mask_front_photo_original.jpeg"],
+  ["heartleaf 77", "https://incidecoder-content.storage.googleapis.com/dadf55bf-6a68-4645-beb9-cc93b6401f3d/products/anua-heartleaf-77-soothing-toner/anua-heartleaf-77-soothing-toner_front_photo_original.jpeg"],
+  ["aha/bha clarifying", "https://incidecoder-content.storage.googleapis.com/fbe76dc0-74ca-46eb-9fdf-c58a08fd2fdc/products/cosrx-aha-bha-clarifying-treatment-toner/cosrx-aha-bha-clarifying-treatment-toner_front_photo_original.jpeg"],
+  ["ginseng essence water", "https://incidecoder-content.storage.googleapis.com/3786b055-836f-4d81-af6c-e06a1eca58cf/products/beauty-of-joseon-ginseng-essence-water/beauty-of-joseon-ginseng-essence-water_front_photo_original.jpeg"],
+  ["vinopure purifying gel", "https://incidecoder-content.storage.googleapis.com/c52174ef-a69c-442c-ac91-6d768072f57c/products/caudalie-vinopure-purifying-gel-cleanser/caudalie-vinopure-purifying-gel-cleanser_front_photo_original.jpeg"],
+  ["glycolic acid 7%", "https://incidecoder-content.storage.googleapis.com/0b644d11-d3dd-4bc3-a8ac-ae7ed0b5e58a/products/the-ordinary-glycolic-acid-7-toning-solution/the-ordinary-glycolic-acid-7-toning-solution_front_photo_original.jpeg"],
+  ["instant d[e\u00e9]tox", "https://incidecoder-content.storage.googleapis.com/0ed1dbbe-e40d-4b0a-beb5-ff19626a3f5d/products/caudalie-instant-detox-mask/caudalie-instant-detox-mask_front_photo_original.jpeg"],
+  ["dubai peptide|melaxin", "https://www.dodoskin.com/cdn/shop/files/Dr.Melaxin-Dubai-Peptide-Clay-Mask-100g.jpg?v=1744074455"],
+  ["yeouth", "https://incidecoder-content.storage.googleapis.com/717ab058-b6b9-479e-ad83-40a10c0f01ba/products/yeouth-30-glycolic-peel/yeouth-30-glycolic-peel_front_photo_original.jpeg"],
+  ["skin perfecting|paula", "https://incidecoder-content.storage.googleapis.com/46dc7618-6dbb-4379-a069-aa9f4535742e/products/paulas-choice-skin-perfecting-2-bha-liquid-exfoliant/paulas-choice-skin-perfecting-2-bha-liquid-exfoliant_front_photo_original.jpeg"],
+  ["cetaphil.*(exfoliating|sa cleanser)|gentle exfoliating sa", "https://incidecoder-content.storage.googleapis.com/4405611d-a2c0-45f1-a00c-81ea7ec1255a/products/cetaphil-gentle-exfoliating-sa-cleanser/cetaphil-gentle-exfoliating-sa-cleanser_front_photo_original.jpeg"],
+  ["anua.*(gel cleanser)|moisturizing gentle gel cleanser", "https://incidecoder-content.storage.googleapis.com/92dbff8c-7b5d-469c-8268-e8f34cb0a34a/products/anua-moisturizing-gentle-gel-cleanser-hyaluronic-acid-squalane-ceramide-foaming-facial-korean-cleanser-ph-balance-daily-hydrating-face-wash-korean-skincare-150ml-5-07fl-oz/anua-moisturizing-gentle-gel-cleanser-hyaluronic-acid-squalane-ceramide-foaming-facial-korean-cleanser-ph-balance-daily-hydrating-face-wash-korean-skincare-150ml-5-07fl-oz_front_photo_original.jpeg"],
+  ["niacinamide 10% \\+ zinc", "https://incidecoder-content.storage.googleapis.com/29182f8e-b92d-428c-a108-ffc41307c408/products/the-ordinary-niacinamide-2/the-ordinary-niacinamide-2_front_photo_original.jpeg"],
+  ["dewy skin serum", "https://incidecoder-content.storage.googleapis.com/0134bff8-455f-4840-936d-83553dcd946d/products/trader-joes-dewy-skin-serum/trader-joes-dewy-skin-serum_front_photo_original.jpeg"],
+  ["tan-luxe", "https://incidecoder-content.storage.googleapis.com/050d01b9-4b6d-4715-baeb-7908b7f29170/products/tan-luxe-the-face-illuminating-self-tan-drops/tan-luxe-the-face-illuminating-self-tan-drops_front_photo_original.jpeg"],
+  ["trader joe.*vitamin c|vitamin c serum.*15%", "https://incidecoder-content.storage.googleapis.com/93bd78ba-70b2-4899-86c1-50fa38ba945b/products/trader-joes-vitamin-c-serum/trader-joes-vitamin-c-serum_front_photo_original.jpeg"]
+];
+const productImageOf = p => {
+  if (!p) return null;
+  if (typeof p.imageUrl === "string" && /^https:\/\//.test(p.imageUrl)) return p.imageUrl;
+  const hay = [p.brandName, p.genericName].filter(Boolean).join(" ").toLowerCase();
+  const hit = PRODUCT_IMAGES.find(([re]) => new RegExp(re, "i").test(hay));
+  return hit ? hit[1] : null;
+};
+// The photo tile: the pack centred on a pale stone ground, the way a
+// boutique shoots its products. White photo backgrounds melt into the tile
+// (multiply). No photo, or one that won't load: the brand's initial in the
+// display serif, and — on the big tile — a line saying Claude can find one.
+const PHOTO_GROUND = "#F4F3F1";
+const ProductImage = ({ p, height = 200, width = "100%", caption = false, style }) => {
+  const url = productImageOf(p);
+  const [failed, setFailed] = useState(false);
+  const show = url && !failed;
+  const initial = ((p && (p.brandName || p.genericName)) || "·").trim().charAt(0).toUpperCase();
+  return /*#__PURE__*/React.createElement("div", {
+    "data-testid": "product-photo",
+    "data-has-photo": show ? "1" : "0",
+    style: { width, height, flexShrink: 0, background: show ? PHOTO_GROUND : T.faint, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", overflow: "hidden", position: "relative", ...style }
+  }, show ? /*#__PURE__*/React.createElement("img", {
+    src: url,
+    alt: [p.brandName, p.genericName].filter(Boolean).join(" "),
+    loading: "lazy",
+    referrerPolicy: "no-referrer",
+    onError: () => setFailed(true),
+    style: { maxWidth: "86%", maxHeight: "86%", objectFit: "contain", mixBlendMode: "multiply", display: "block" }
+  }) : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("span", {
+    "aria-hidden": "true",
+    style: { fontFamily: "'Bodoni Moda','Frank Ruhl Libre',serif", fontSize: Math.max(16, Math.round((typeof height === "number" ? height : 120) * 0.32)), color: T.muted, opacity: 0.55, lineHeight: 1 }
+  }, initial), caption && !url && /*#__PURE__*/React.createElement("span", {
+    style: { marginTop: 10, fontSize: 8.5, letterSpacing: "0.18em", textTransform: "uppercase", color: T.muted, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
+  }, "No photo yet \u00b7 ask Claude to find one")));
 };
 
 // ─── PRODUCT RANKINGS (from the dermatologist-style review run against
@@ -1218,26 +1300,26 @@ const INCI_DEFAULT_ASK = "This review leans on what the maker says about the pro
 // step's "About this product" panel and the Products-tab detail sheet.
 const IngredientFacts = ({ rank, fontSize }) => {
   const h = React.createElement;
-  const font = "'Hanken Grotesk','Assistant',-apple-system,sans-serif";
+  const font = "'Jost','Assistant',-apple-system,sans-serif";
   const fs = fontSize || 12.5;
   const actives = (Array.isArray(rank && rank.actives) ? rank.actives : []).filter(a => typeof a === "string" && a.trim());
   const status = inciStatusOf(rank);
   const inci = rank && rank.inci && typeof rank.inci === "object" ? rank.inci : {};
-  const label = (text, color) => h("div", { style: { fontSize: 10, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: color || T.muted, marginBottom: 3, fontFamily: font } }, text);
+  const label = (text, color) => h("div", { style: { fontSize: 10, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: color || T.muted, marginBottom: 3, fontFamily: font } }, text);
   return h("div", { "data-testid": "ingredient-facts", "data-inci": status },
     actives.length > 0 && h("div", { style: { marginBottom: 6 } },
       label("Key ingredients", null),
       actives.map((a, i) => h("div", { key: i, "data-testid": "active-ingredient", style: { display: "flex", gap: 6, fontSize: fs, lineHeight: 1.5, color: T.text, fontFamily: font, marginBottom: i === actives.length - 1 ? 0 : 2 } },
-        h("span", { style: { color: T.muted, flexShrink: 0, fontWeight: 700 } }, "·"), h("span", { style: { flex: 1, minWidth: 0 } }, a.trim())))),
+        h("span", { style: { color: T.muted, flexShrink: 0, fontWeight: 600 } }, "·"), h("span", { style: { flex: 1, minWidth: 0 } }, a.trim())))),
     status !== "none"
       ? h("div", { "data-testid": "inci-checked", style: { fontSize: 11.5, lineHeight: 1.45, color: T.muted, fontFamily: font } },
-          h("span", { style: { color: T.green, fontWeight: 700 } }, "✓ "),
+          h("span", { style: { color: T.green, fontWeight: 600 } }, "✓ "),
           status === "full" ? "Full ingredient list checked" : "Active ingredient confirmed",
           typeof inci.source === "string" && inci.source.trim() ? ` · ${inci.source.trim()}` : "")
-      : h("div", { "data-testid": "inci-missing", style: { display: "flex", gap: 8, alignItems: "flex-start", padding: "8px 10px", borderRadius: 10, background: T.orangeSoft, border: `1px solid ${T.orange}55`, fontFamily: font } },
+      : h("div", { "data-testid": "inci-missing", style: { display: "flex", gap: 8, alignItems: "flex-start", padding: "8px 10px", borderRadius: 2, background: T.orangeSoft, border: `1px solid ${T.orange}55`, fontFamily: font } },
           h("span", { "aria-hidden": "true", style: { flexShrink: 0, fontSize: 14, lineHeight: "18px" } }, "📷"),
           h("div", { style: { flex: 1, minWidth: 0 } },
-            h("div", { style: { fontSize: 12, fontWeight: 700, color: T.text, marginBottom: 2 } }, "Ingredient list not checked"),
+            h("div", { style: { fontSize: 12, fontWeight: 600, color: T.text, marginBottom: 2 } }, "Ingredient list not checked"),
             h("div", { style: { fontSize: fs - 0.5, lineHeight: 1.45, color: T.text } }, typeof inci.ask === "string" && inci.ask.trim() ? inci.ask.trim() : INCI_DEFAULT_ASK))));
 };
 const RANK_STYLE = {
@@ -4632,11 +4714,11 @@ const Card = ({
   style
 }) => /*#__PURE__*/React.createElement("div", {
   style: {
-    background: T.gloss,
+    background: T.card,
     border: `1px solid ${T.border}`,
-    borderRadius: 18,
-    padding: 20,
-    boxShadow: T.shadow,
+    borderRadius: 0,
+    padding: 22,
+    boxShadow: "none",
     ...style
   }
 }, children);
@@ -4645,12 +4727,12 @@ const Lbl = ({
   style
 }) => /*#__PURE__*/React.createElement("div", {
   style: {
-    fontSize: 11,
-    fontWeight: 700,
+    fontSize: 10.5,
+    fontWeight: 500,
     color: T.muted,
-    letterSpacing: "0.08em",
+    letterSpacing: "0.18em",
     textTransform: "uppercase",
-    marginBottom: 6,
+    marginBottom: 8,
     ...style
   }
 }, children);
@@ -4661,14 +4743,18 @@ const Btn = ({
   variant = "primary",
   style
 }) => {
+  // Buttons read like a boutique's: small tracked capitals, square
+  // corners, ink on white or white on ink (2026-12-17)
   const base = {
-    padding: "10px 18px",
-    borderRadius: 100,
-    border: "none",
-    fontWeight: 600,
-    fontSize: 13,
+    padding: "11px 20px",
+    borderRadius: 0,
+    border: "1px solid transparent",
+    fontWeight: 500,
+    fontSize: 11.5,
+    letterSpacing: "0.16em",
+    textTransform: "uppercase",
     cursor: disabled ? "not-allowed" : "pointer",
-    fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif",
+    fontFamily: "'Jost','Assistant',-apple-system,sans-serif",
     transition: "all 0.15s",
     display: "inline-flex",
     alignItems: "center",
@@ -4677,19 +4763,20 @@ const Btn = ({
   };
   const v = {
     primary: {
-      background: disabled ? "#ccc" : T.accent,
-      color: "#fff",
+      background: disabled ? T.border : T.accent,
+      color: T.bg,
+      border: `1px solid ${disabled ? T.border : T.accent}`,
       boxShadow: "none"
     },
     ghost: {
       background: "transparent",
       color: T.text,
-      border: `1.5px solid ${T.border}`
+      border: `1px solid ${T.text}`
     },
     soft: {
-      background: T.accentSoft,
-      color: T.accent,
-      border: `1.5px solid ${T.accent}44`
+      background: "transparent",
+      color: T.text,
+      border: `1px solid ${T.border}`
     }
   };
   return /*#__PURE__*/React.createElement("button", {
@@ -4715,11 +4802,11 @@ const TxtIn = ({
     width: "100%",
     background: T.faint,
     border: `1.5px solid ${T.border}`,
-    borderRadius: 10,
+    borderRadius: 2,
     padding: "10px 14px",
     color: T.text,
     fontSize: 13,
-    fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif",
+    fontFamily: "'Jost','Assistant',-apple-system,sans-serif",
     boxSizing: "border-box",
     ...style
   }
@@ -4728,11 +4815,11 @@ const selSty = {
   width: "100%",
   background: T.faint,
   border: `1.5px solid ${T.border}`,
-  borderRadius: 10,
+  borderRadius: 2,
   padding: "10px 14px",
   color: T.text,
   fontSize: 13,
-  fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif"
+  fontFamily: "'Jost','Assistant',-apple-system,sans-serif"
 };
 
 // ─── CONCERNS SELECTOR ─────────────────────────────────────────────────────────
@@ -4747,7 +4834,7 @@ const ConcernsSelector = ({
     style: {
       background: T.faint,
       border: `1.5px solid ${T.border}`,
-      borderRadius: 12,
+      borderRadius: 2,
       padding: "10px 14px",
       cursor: "pointer",
       minHeight: 46,
@@ -4766,10 +4853,10 @@ const ConcernsSelector = ({
     style: {
       background: T.accent,
       color: "#fff",
-      borderRadius: 20,
+      borderRadius: 2,
       padding: "3px 12px",
       fontSize: 12,
-      fontWeight: 600
+      fontWeight: 500
     }
   }, c)), /*#__PURE__*/React.createElement("span", {
     style: {
@@ -4792,7 +4879,7 @@ const ConcernsSelector = ({
     onClick: e => e.stopPropagation(),
     style: {
       background: T.card,
-      borderRadius: "24px 24px 0 0",
+      borderRadius: 0,
       width: "100%",
       maxWidth: 560,
       maxHeight: "75vh",
@@ -4822,10 +4909,10 @@ const ConcernsSelector = ({
     }
   }, /*#__PURE__*/React.createElement("span", {
     style: {
-      fontWeight: 600,
+      fontWeight: 500,
       color: T.text,
       fontSize: 20,
-      fontFamily: "'Cormorant Garamond','Frank Ruhl Libre',serif"
+      fontFamily: "'Bodoni Moda','Frank Ruhl Libre',serif"
     }
   }, "Skin Concerns"), /*#__PURE__*/React.createElement(Btn, {
     onClick: () => setOpen(false),
@@ -4847,7 +4934,7 @@ const ConcernsSelector = ({
       onClick: () => toggle(c),
       style: {
         padding: "10px 18px",
-        borderRadius: 100,
+        borderRadius: 2,
         background: on ? T.accent : T.faint,
         border: `1.5px solid ${on ? T.accent : T.border}`,
         color: on ? "#fff" : T.text,
@@ -4908,9 +4995,9 @@ const BreakoutLogCard = ({
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      fontFamily: "'Cormorant Garamond','Frank Ruhl Libre',serif",
+      fontFamily: "'Bodoni Moda','Frank Ruhl Libre',serif",
       fontSize: 20,
-      fontWeight: 600,
+      fontWeight: 500,
       color: T.text
     }
   }, "Breakout Log"), /*#__PURE__*/React.createElement(Btn, {
@@ -4929,7 +5016,7 @@ const BreakoutLogCard = ({
   }, "Log where and when, and I can check what was actually applied in the days before."), showForm && /*#__PURE__*/React.createElement("div", {
     style: {
       background: T.faint,
-      borderRadius: 12,
+      borderRadius: 2,
       padding: 14,
       marginBottom: 14,
       display: "flex",
@@ -4987,7 +5074,7 @@ const BreakoutLogCard = ({
     const triggers = analyzeBreakoutTriggers(b.date, profile);
     const headerLeft = /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
       style: {
-        fontWeight: 700,
+        fontWeight: 600,
         fontSize: 14,
         color: T.text
       }
@@ -5030,7 +5117,7 @@ const BreakoutLogCard = ({
     }, "Nothing in the 10 days before stands out \u2014 could be unrelated to the routine (diet, hormones, environment).") : triggers.map((t, i) => {
       const nameSpan = /*#__PURE__*/React.createElement("span", {
         style: {
-          fontWeight: 700
+          fontWeight: 600
         }
       }, i + 1, ". ", t.product.brandName, " ", t.product.genericName);
       const reasonSpan = /*#__PURE__*/React.createElement("span", {
@@ -6463,7 +6550,7 @@ const ProductUsagePanel = ({ profile, p }) => {
   const u = useMemo(() => productUsage(profile, p.id, todayDs), [profile.products, profile.logs, profile.pins, profile.procedures, p.id, todayDs]);
   const expected = FREQ_DAYS[p.frequency] || 1;
   const behind = u.lastApplied ? u.daysSinceApplied > Math.max(3, expected * 2) : u.last30.scheduled > 0;
-  const row = (label, value, color) => h("div", { style: { display: "flex", gap: 10, padding: "4px 0", fontSize: 13, fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif", lineHeight: 1.4 } },
+  const row = (label, value, color) => h("div", { style: { display: "flex", gap: 10, padding: "4px 0", fontSize: 13, fontFamily: "'Jost','Assistant',-apple-system,sans-serif", lineHeight: 1.4 } },
     h("div", { style: { width: 86, flexShrink: 0, color: T.muted } }, label),
     h("div", { style: { flex: 1, color: color || T.text, fontWeight: 500 } }, value));
   // Only shown when the last time it came up wasn't actually used — the
@@ -6473,23 +6560,25 @@ const ProductUsagePanel = ({ profile, p }) => {
     "data-testid": "usage-panel",
     className: "sr-expand",
     onClick: e => e.stopPropagation(),
-    style: { flexBasis: "100%", width: "100%", boxSizing: "border-box", margin: "8px 0 2px", padding: "12px 14px", borderRadius: 12, background: T.card, border: `1px solid ${T.border}`, boxShadow: "inset 0 1px 2px rgba(44,36,32,0.03)" }
+    style: { flexBasis: "100%", width: "100%", boxSizing: "border-box", margin: "8px 0 2px", padding: "12px 14px", borderRadius: 2, background: T.card, border: `1px solid ${T.border}`, boxShadow: "inset 0 1px 2px rgba(44,36,32,0.03)" }
   },
+    // The product's photo heads its details (2026-12-17)
+    h(ProductImage, { p, height: 190, caption: true, style: { margin: "-12px -14px 12px", width: "calc(100% + 28px)" } }),
     // How-to note for this step (e.g. how long to wait before it), shown
     // first so it's the thing you see when you open the step mid-routine.
     typeof p.waitInstruction === "string" && p.waitInstruction.trim() && h("div", {
       "data-testid": "wait-note",
-      style: { display: "flex", gap: 8, alignItems: "flex-start", margin: "0 0 8px", padding: "8px 10px", borderRadius: 10, background: T.accentSoft, color: T.text, fontSize: 13, lineHeight: 1.45, fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif" }
+      style: { display: "flex", gap: 8, alignItems: "flex-start", margin: "0 0 8px", padding: "8px 10px", borderRadius: 2, background: T.accentSoft, color: T.text, fontSize: 13, lineHeight: 1.45, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
     }, h("span", { "aria-hidden": "true", style: { flexShrink: 0 } }, "\u23f1"), h("span", { style: { flex: 1, minWidth: 0 } }, p.waitInstruction.trim())),
     typeof p.howTo === "string" && p.howTo.trim() && h("div", {
       "data-testid": "how-to",
-      style: { display: "flex", gap: 8, alignItems: "flex-start", margin: "0 0 8px", padding: "8px 10px", borderRadius: 10, background: T.faint, color: T.text, fontSize: 13, lineHeight: 1.45, fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif" }
-    }, h("span", { style: { flexShrink: 0, fontWeight: 700, fontSize: 11, color: T.muted, paddingTop: 1 } }, "HOW TO"), h("span", { style: { flex: 1, minWidth: 0 } }, p.howTo.trim())),
+      style: { display: "flex", gap: 8, alignItems: "flex-start", margin: "0 0 8px", padding: "8px 10px", borderRadius: 2, background: T.faint, color: T.text, fontSize: 13, lineHeight: 1.45, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
+    }, h("span", { style: { flexShrink: 0, fontWeight: 600, fontSize: 11, color: T.muted, paddingTop: 1 } }, "HOW TO"), h("span", { style: { flex: 1, minWidth: 0 } }, p.howTo.trim())),
     row("Last used", u.lastApplied ? usagePhrase(u.lastApplied, todayDs) : "Never", u.lastApplied ? null : T.red),
     missed && row(missed.outcome === "skipped" ? "Skipped" : "Missed", usagePhrase(missed, todayDs), T.muted),
     row("Next", u.nextScheduled ? usagePhrase(u.nextScheduled, todayDs) : "Not scheduled"),
     row("Last 30 days", u.last30.scheduled ? `Used ${u.last30.applied} of ${u.last30.scheduled} times` : "Never came up"),
-    behind && h("div", { style: { marginTop: 6, fontSize: 12, fontWeight: 600, color: T.red, fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif" } }, u.lastApplied ? `${u.daysSinceApplied} days since you used this.` : "Comes up in your routine, but you've never marked it used."),
+    behind && h("div", { style: { marginTop: 6, fontSize: 12, fontWeight: 500, color: T.red, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" } }, u.lastApplied ? `${u.daysSinceApplied} days since you used this.` : "Comes up in your routine, but you've never marked it used."),
     // Product insight, right under the usage facts: what the product is, why
     // its step sits where it does, and — from the product review, which was
     // written against this skin (combination, blackheads, pores, scarring) —
@@ -6504,15 +6593,15 @@ const ProductUsagePanel = ({ profile, p }) => {
 // product. qa/reviews.test.js now rejects that kind of reasoning.
 const AltComparison = ({ alt, compact }) => {
   const h = React.createElement;
-  const font = "'Hanken Grotesk','Assistant',-apple-system,sans-serif";
+  const font = "'Jost','Assistant',-apple-system,sans-serif";
   const fs = compact ? 12.5 : 13;
   const c = alt.compare || {};
   const side = (title, items, color, key) => items && items.length ? h("div", { key, style: { marginTop: 6 } },
-    h("div", { style: { fontSize: 11, fontWeight: 700, color, fontFamily: font, marginBottom: 2 } }, title),
+    h("div", { style: { fontSize: 11, fontWeight: 600, color, fontFamily: font, marginBottom: 2 } }, title),
     items.map((t, i) => h("div", { key: i, style: { display: "flex", gap: 6, fontSize: fs, lineHeight: 1.45, color: T.text, fontFamily: font } },
-      h("span", { style: { color, fontWeight: 700, flexShrink: 0 } }, "+"), h("span", { style: { flex: 1, minWidth: 0 } }, t)))) : null;
+      h("span", { style: { color, fontWeight: 600, flexShrink: 0 } }, "+"), h("span", { style: { flex: 1, minWidth: 0 } }, t)))) : null;
   return h("div", { "data-testid": "alt-comparison" },
-    h("div", { style: { fontSize: fs + 0.5, fontWeight: 700, color: T.text, fontFamily: font } }, alt.name),
+    h("div", { style: { fontSize: fs + 0.5, fontWeight: 600, color: T.text, fontFamily: font } }, alt.name),
     (alt.price || alt.where) && h("div", { "data-testid": "alt-price", style: { marginTop: 2, fontSize: 11.5, color: T.muted, fontFamily: font } }, [alt.price, alt.where].filter(Boolean).join(" \u00b7 ")),
     side("This one", c.this, T.muted, "this"),
     side(alt.name.length > 34 ? "The alternative" : alt.name, c.other, T.blue, "other"),
@@ -6526,11 +6615,11 @@ const ProductInsight = ({ p }) => {
   const pros = rank.pros || [];
   const cons = rank.cons || [];
   const better = (rank.alternatives || []).find(a => a.relation === "better");
-  const font = "'Hanken Grotesk','Assistant',-apple-system,sans-serif";
-  const label = (text, color) => h("div", { style: { fontSize: 10, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: color || T.muted, marginBottom: 3, fontFamily: font } }, text);
+  const font = "'Jost','Assistant',-apple-system,sans-serif";
+  const label = (text, color) => h("div", { style: { fontSize: 10, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: color || T.muted, marginBottom: 3, fontFamily: font } }, text);
   const body = { fontSize: 12.5, lineHeight: 1.5, color: T.text, fontFamily: font };
   const list = (items, mark, markColor) => items.map((t, i) => h("div", { key: i, style: { ...body, display: "flex", gap: 6, marginBottom: i === items.length - 1 ? 0 : 3 } },
-    h("span", { style: { color: markColor, flexShrink: 0, fontWeight: 700 } }, mark), h("span", { style: { flex: 1, minWidth: 0 } }, t)));
+    h("span", { style: { color: markColor, flexShrink: 0, fontWeight: 600 } }, mark), h("span", { style: { flex: 1, minWidth: 0 } }, t)));
   const block = (key, node) => h("div", { key, style: { marginTop: 10 } }, node);
   const blocks = [];
   const about = rank.general || rank.reason;
@@ -6545,7 +6634,7 @@ const ProductInsight = ({ p }) => {
   return h("div", { "data-testid": "product-insight", style: { marginTop: 12, paddingTop: 10, borderTop: `1px solid ${T.border}` } },
     h("div", { style: { display: "flex", alignItems: "center", gap: 6 } },
       label("About this product", null),
-      rs && h("span", { style: { fontSize: 10, fontWeight: 700, background: rs.bg, color: rs.color, border: `1px solid ${rs.color}44`, borderRadius: 20, padding: "1px 7px", marginBottom: 3, fontFamily: font } }, rs.label)),
+      rs && h("span", { style: { fontSize: 10, fontWeight: 600, background: rs.bg, color: rs.color, border: `1px solid ${rs.color}44`, borderRadius: 2, padding: "1px 7px", marginBottom: 3, fontFamily: font } }, rs.label)),
     blocks);
 };
 // Why a product in the library isn't in the routine. Mirrors the real
@@ -7007,7 +7096,7 @@ const StepTipToast = ({ tip, onClose }) => {
     return () => { done = true; clearInterval(iv); document.removeEventListener("visibilitychange", tick); };
   }, [waitSec, readSec, endText]);
   const counting = waitSec && !waited && !ended;
-  const font = "'Hanken Grotesk','Assistant',-apple-system,sans-serif";
+  const font = "'Jost','Assistant',-apple-system,sans-serif";
   return h("div", {
     "data-testid": "step-tip",
     "data-kept": kept ? "1" : "0",
@@ -7017,27 +7106,27 @@ const StepTipToast = ({ tip, onClose }) => {
     "data-read": String(readSec),
     role: "status",
     onClick: () => { if (!counting && !ended) setKept(true); },
-    style: { position: "fixed", left: 12, right: 12, bottom: "calc(64px + env(safe-area-inset-bottom))", zIndex: 1050, maxWidth: 420, margin: "0 auto", background: T.toastBg, color: "#fff", borderRadius: 14, boxShadow: "0 8px 28px rgba(44,36,32,0.28)", overflow: "hidden", fontFamily: font, cursor: counting || ended ? "default" : "pointer", animation: "sr-expand .18s ease" }
+    style: { position: "fixed", left: 12, right: 12, bottom: "calc(64px + env(safe-area-inset-bottom))", zIndex: 1050, maxWidth: 420, margin: "0 auto", background: T.toastBg, color: "#fff", borderRadius: 2, boxShadow: "0 8px 28px rgba(44,36,32,0.28)", overflow: "hidden", fontFamily: font, cursor: counting || ended ? "default" : "pointer", animation: "sr-expand .18s ease" }
   },
     h("div", { style: { display: "flex", alignItems: "flex-start", gap: 10, padding: "12px 10px 12px 14px" } },
       h("span", { "aria-hidden": "true", style: { fontSize: 16, lineHeight: "20px" } }, "⏱"),
       h("div", { style: { flex: 1, minWidth: 0 } },
-        h("div", { style: { fontSize: 13, fontWeight: 700, marginBottom: 2 } }, tip.title),
+        h("div", { style: { fontSize: 13, fontWeight: 600, marginBottom: 2 } }, tip.title),
         tip.lines.map((l, i) => h("div", { key: i, "data-testid": "step-tip-line", style: { fontSize: 13, lineHeight: 1.45, opacity: 0.95, marginTop: i ? 4 : 0 } }, l)),
         ended
-          ? h("div", { "data-testid": "step-tip-ended", style: { fontSize: 15, fontWeight: 700, marginTop: 8, color: "#FFD9CF" } }, `⏰ ${endText}`)
+          ? h("div", { "data-testid": "step-tip-ended", style: { fontSize: 15, fontWeight: 600, marginTop: 8, color: "#FFD9CF" } }, `⏰ ${endText}`)
           : counting
           ? h("div", { style: { display: "flex", alignItems: "baseline", gap: 8, marginTop: 8 } },
-              h("span", { "data-testid": "step-tip-countdown", "aria-live": "off", style: { fontSize: 22, fontWeight: 700, fontVariantNumeric: "tabular-nums", letterSpacing: "0.02em", lineHeight: 1 } }, fmtCountdown(left)),
+              h("span", { "data-testid": "step-tip-countdown", "aria-live": "off", style: { fontSize: 22, fontWeight: 600, fontVariantNumeric: "tabular-nums", letterSpacing: "0.02em", lineHeight: 1 } }, fmtCountdown(left)),
               h("span", { style: { fontSize: 11, opacity: 0.7 } }, endText ? "left · ✕ to close" : "left · closes by itself, ✕ to close now"))
           : h(React.Fragment, null,
-              waited && h("div", { "data-testid": "step-tip-waited", style: { fontSize: 14, fontWeight: 700, marginTop: 8 } }, "✓ Wait's over — go ahead"),
+              waited && h("div", { "data-testid": "step-tip-waited", style: { fontSize: 14, fontWeight: 600, marginTop: 8 } }, "✓ Wait's over — go ahead"),
               h("div", { style: { fontSize: 10.5, opacity: 0.6, marginTop: 6 } }, kept ? "Kept open — tap ✕ to close" : "Tap to keep open"))),
       h("button", {
         "data-testid": "step-tip-close",
         "aria-label": "Close",
         onClick: e => { e.stopPropagation(); onClose(); },
-        style: { flexShrink: 0, width: 28, height: 28, borderRadius: 100, border: "none", background: "rgba(255,255,255,0.14)", color: "#fff", fontSize: 13, cursor: "pointer", padding: 0 }
+        style: { flexShrink: 0, width: 28, height: 28, borderRadius: 2, border: "none", background: "rgba(255,255,255,0.14)", color: "#fff", fontSize: 13, cursor: "pointer", padding: 0 }
       }, "✕")),
     counting
       ? h("div", { "data-testid": "step-tip-bar", style: { height: 3, background: T.accent, transformOrigin: "left", transform: `scaleX(${Math.max(0, Math.min(1, left / waitSec))})`, transition: "transform 1s linear" } })
@@ -7047,7 +7136,7 @@ const StepTipToast = ({ tip, onClose }) => {
 // ran in the last day: why, in plain words, and the two choices.
 const IrritationWarning = ({ product, risks, sessionLabel, onAddAnyway, onCancel }) => {
   const h = React.createElement;
-  const font = "'Hanken Grotesk','Assistant',-apple-system,sans-serif";
+  const font = "'Jost','Assistant',-apple-system,sans-serif";
   return h("div", {
     "data-testid": "risk-prompt",
     role: "dialog",
@@ -7056,25 +7145,25 @@ const IrritationWarning = ({ product, risks, sessionLabel, onAddAnyway, onCancel
     style: { position: "fixed", inset: 0, background: "rgba(44,36,32,0.55)", zIndex: 1100, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }
   }, h("div", {
     onClick: e => e.stopPropagation(),
-    style: { background: T.card, borderRadius: 16, maxWidth: 400, width: "100%", maxHeight: "85vh", overflowY: "auto", padding: "18px 18px 14px", boxShadow: "0 10px 40px rgba(44,36,32,0.25)", fontFamily: font }
+    style: { background: T.card, borderRadius: 2, maxWidth: 400, width: "100%", maxHeight: "85vh", overflowY: "auto", padding: "18px 18px 14px", boxShadow: "0 10px 40px rgba(44,36,32,0.25)", fontFamily: font }
   },
-    h("div", { style: { fontSize: 16, fontWeight: 700, color: T.text } }, "⚠️ This may irritate your skin"),
+    h("div", { style: { fontSize: 16, fontWeight: 600, color: T.text } }, "⚠️ This may irritate your skin"),
     h("div", { style: { fontSize: 13, color: T.muted, marginTop: 4 } }, "Adding ", h("b", { style: { color: T.text } }, product.genericName), " ", sessionLabel, ":"),
     h("div", { style: { marginTop: 10 } }, risks.map((r, i) => h("div", {
       key: i,
       "data-testid": "risk-reason",
-      style: { display: "flex", gap: 8, fontSize: 13, lineHeight: 1.5, color: T.text, padding: "8px 10px", borderRadius: 10, background: T.redSoft || "#fdecea", marginTop: i ? 6 : 0 }
+      style: { display: "flex", gap: 8, fontSize: 13, lineHeight: 1.5, color: T.text, padding: "8px 10px", borderRadius: 2, background: T.redSoft || "#fdecea", marginTop: i ? 6 : 0 }
     }, h("span", { "aria-hidden": "true", style: { flexShrink: 0 } }, "•"), h("span", { style: { flex: 1, minWidth: 0 } }, r.text)))),
     h("div", { style: { display: "flex", gap: 8, marginTop: 14 } },
       h("button", {
         "data-testid": "risk-cancel",
         onClick: onCancel,
-        style: { flex: 1, padding: "11px 10px", borderRadius: 12, border: "none", background: T.accent, color: "#fff", fontWeight: 700, fontSize: 13, cursor: "pointer", fontFamily: font }
+        style: { flex: 1, padding: "11px 10px", borderRadius: 2, border: "none", background: T.accent, color: "#fff", fontWeight: 600, fontSize: 13, cursor: "pointer", fontFamily: font }
       }, "You're right, don't add"),
       h("button", {
         "data-testid": "risk-add-anyway",
         onClick: onAddAnyway,
-        style: { flex: 1, padding: "11px 10px", borderRadius: 12, border: `1.5px solid ${T.border}`, background: T.card, color: T.text, fontWeight: 600, fontSize: 13, cursor: "pointer", fontFamily: font }
+        style: { flex: 1, padding: "11px 10px", borderRadius: 2, border: `1.5px solid ${T.border}`, background: T.card, color: T.text, fontWeight: 500, fontSize: 13, cursor: "pointer", fontFamily: font }
       }, "Add anyway"))));
 };
 const SwapPickerModal = ({
@@ -7118,7 +7207,7 @@ const SwapPickerModal = ({
   // outside the Toners block that its own name would lead you to expect.
   const otherOpen = showOther || filter.trim() !== "" || sameCount <= 1 && otherItems.length > 0;
   const alreadyIn = buildAlreadyInRoutine(activeProducts, excludeProduct, filter);
-  const chip = (txt, color) => h("span", { style: { fontSize: 9, fontWeight: 700, background: `${color}18`, color, border: `1px solid ${color}44`, borderRadius: 100, padding: "1px 7px" } }, txt);
+  const chip = (txt, color) => h("span", { style: { fontSize: 9, fontWeight: 600, background: `${color}18`, color, border: `1px solid ${color}44`, borderRadius: 2, padding: "1px 7px" } }, txt);
   const renderRow = ({ p, note }, showCat, last) => {
     const col = pcolor(p);
     const rank = getProductRank(p);
@@ -7130,22 +7219,22 @@ const SwapPickerModal = ({
     },
       h("div", { style: { width: 8, height: 8, borderRadius: "50%", background: col.border, flexShrink: 0 } }),
       h("div", { style: { flex: 1, minWidth: 0 } },
-        h("div", { style: { fontSize: 13, fontWeight: 600, color: T.text } }, p.genericName, p.brandName && h("span", { style: { color: T.muted, fontWeight: 400, fontSize: 12 } }, " · ", p.brandName)),
+        h("div", { style: { fontSize: 13, fontWeight: 500, color: T.text } }, p.genericName, p.brandName && h("span", { style: { color: T.muted, fontWeight: 400, fontSize: 12 } }, " · ", p.brandName)),
         showCat && h("div", { style: { fontSize: 11, color: T.muted, marginTop: 1 } }, productCategoryGroup(p)),
         note && h("div", { "data-testid": "picker-note", style: { fontSize: 11, color: T.muted, marginTop: 2, lineHeight: 1.4 } }, note)),
       // Rank verdict stays: you can see you're swapping to a lower-ranked
       // product rather than that only surfacing later in the detail view.
-      h("span", { style: { fontSize: 9, fontWeight: 700, background: RANK_STYLE[rank.tag].bg, color: RANK_STYLE[rank.tag].color, border: `1px solid ${RANK_STYLE[rank.tag].color}44`, borderRadius: 100, padding: "1px 7px", flexShrink: 0 } }, RANK_STYLE[rank.tag].label));
+      h("span", { style: { fontSize: 9, fontWeight: 600, background: RANK_STYLE[rank.tag].bg, color: RANK_STYLE[rank.tag].color, border: `1px solid ${RANK_STYLE[rank.tag].color}44`, borderRadius: 2, padding: "1px 7px", flexShrink: 0 } }, RANK_STYLE[rank.tag].label));
   };
   const block = (key, title, color, sub, items, showCat) => h("div", {
     key,
     "data-testid": "picker-block",
-    style: { margin: "12px 0", border: `1px solid ${T.border}`, borderRadius: 12, overflow: "hidden" }
+    style: { margin: "12px 0", border: `1px solid ${T.border}`, borderRadius: 2, overflow: "hidden" }
   },
     h("div", { style: { padding: "8px 12px", background: T.faint, borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "baseline", gap: 8 } },
       h("span", { style: { width: 8, height: 8, borderRadius: "50%", background: color, flexShrink: 0, alignSelf: "center" } }),
-      h("span", { style: { fontSize: 12, fontWeight: 700, color: T.text, fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif" } }, title),
-      sub && h("span", { style: { fontSize: 11, color: T.muted, fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif" } }, sub),
+      h("span", { style: { fontSize: 12, fontWeight: 600, color: T.text, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" } }, title),
+      sub && h("span", { style: { fontSize: 11, color: T.muted, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" } }, sub),
       h("span", { style: { marginLeft: "auto", fontSize: 11, color: T.muted } }, items.length)),
     items.map((it, i) => renderRow(it, showCat, i === items.length - 1)));
   return h("div", {
@@ -7154,20 +7243,20 @@ const SwapPickerModal = ({
   },
     h("div", {
       onClick: e => e.stopPropagation(),
-      style: { background: T.card, borderRadius: "24px 24px 0 0", width: "100%", maxWidth: 580, maxHeight: `min(80vh, ${vvHeight}px)`, display: "flex", flexDirection: "column", boxShadow: T.shadowMd }
+      style: { background: T.card, borderRadius: 0, width: "100%", maxWidth: 580, maxHeight: `min(80vh, ${vvHeight}px)`, display: "flex", flexDirection: "column", boxShadow: T.shadowMd }
     },
       h("div", { style: { padding: "14px 20px 10px", borderBottom: `1px solid ${T.border}`, flexShrink: 0 } },
         h("div", { style: { width: 40, height: 4, background: T.border, borderRadius: 2, margin: "0 auto 10px" } }),
         h("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between" } },
           h("div", null,
-            h("div", { style: { fontWeight: 600, color: T.text, fontSize: 18, fontFamily: "'Cormorant Garamond','Frank Ruhl Libre',serif" } }, mode === "swap" ? `Swap "${excludeProduct?.genericName || ""}"` : "Add a step"),
-            mode === "swap" && category && h("div", { style: { fontSize: 11, color: T.muted, fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif", marginTop: 1 } }, `Showing ${category} first`)),
+            h("div", { style: { fontWeight: 500, color: T.text, fontSize: 18, fontFamily: "'Bodoni Moda','Frank Ruhl Libre',serif" } }, mode === "swap" ? `Swap "${excludeProduct?.genericName || ""}"` : "Add a step"),
+            mode === "swap" && category && h("div", { style: { fontSize: 11, color: T.muted, fontFamily: "'Jost','Assistant',-apple-system,sans-serif", marginTop: 1 } }, `Showing ${category} first`)),
           h("button", { onClick: onClose, style: { background: T.faint, border: "none", borderRadius: "50%", width: 28, height: 28, cursor: "pointer", fontSize: 14, color: T.muted } }, "×")),
         h("input", {
           value: filter,
           onChange: e => setFilter(e.target.value),
           placeholder: "Search products…",
-          style: { width: "100%", marginTop: 10, padding: "8px 12px", borderRadius: 8, border: `1px solid ${T.border}`, fontSize: 13, fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif" }
+          style: { width: "100%", marginTop: 10, padding: "8px 12px", borderRadius: 2, border: `1px solid ${T.border}`, fontSize: 13, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
         })),
       h("div", { style: { overflowY: "auto", padding: "0 20px 24px", flex: 1 } },
         candidates.length === 0 && h("div", { style: { color: T.muted, fontSize: 13, fontStyle: "italic", padding: "16px 0", textAlign: "center" } }, "No matching products."),
@@ -7176,16 +7265,16 @@ const SwapPickerModal = ({
         otherItems.length > 0 && !otherOpen && h("button", {
           onClick: () => setShowOther(true),
           "data-testid": "show-other-categories",
-          style: { width: "100%", marginTop: 12, padding: "10px 0", borderRadius: 10, border: `1px dashed ${T.border}`, background: "transparent", color: T.muted, fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif" }
+          style: { width: "100%", marginTop: 12, padding: "10px 0", borderRadius: 2, border: `1px dashed ${T.border}`, background: "transparent", color: T.muted, fontSize: 12, fontWeight: 500, cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
         }, `Show ${otherItems.length} from other categories`),
         otherItems.length > 0 && otherOpen && block("other", "Other categories", T.muted, `Outside ${category}`, otherItems, true),
         riskyCandidates.length > 0 && h("div", {
           key: "risky",
           "data-testid": "risky-block",
-          style: { margin: "12px 0", border: `1px solid ${T.border}`, borderRadius: 12, overflow: "hidden" }
+          style: { margin: "12px 0", border: `1px solid ${T.border}`, borderRadius: 2, overflow: "hidden" }
         },
           h("div", { style: { padding: "8px 12px", background: T.faint, borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "baseline", gap: 8 } },
-            h("span", { style: { fontSize: 12, fontWeight: 700, color: T.text, fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif" } }, "\u26a0\ufe0f Not right now \u2014 may irritate"),
+            h("span", { style: { fontSize: 12, fontWeight: 600, color: T.text, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" } }, "\u26a0\ufe0f Not right now \u2014 may irritate"),
             h("span", { style: { marginLeft: "auto", fontSize: 11, color: T.muted } }, riskyCandidates.length)),
           riskyCandidates.map(({ p }, i) => h("div", {
             key: p.id,
@@ -7193,14 +7282,14 @@ const SwapPickerModal = ({
             onClick: () => onSelect(p),
             style: { padding: "10px 12px", borderBottom: i === riskyCandidates.length - 1 ? "none" : `1px solid ${T.border}`, cursor: "pointer", background: T.card, opacity: 0.85 }
           },
-            h("div", { style: { fontSize: 13, fontWeight: 600, color: T.text } }, p.genericName, p.brandName && h("span", { style: { color: T.muted, fontWeight: 400, fontSize: 12 } }, " \u00b7 ", p.brandName)),
+            h("div", { style: { fontSize: 13, fontWeight: 500, color: T.text } }, p.genericName, p.brandName && h("span", { style: { color: T.muted, fontWeight: 400, fontSize: 12 } }, " \u00b7 ", p.brandName)),
             h("div", { style: { fontSize: 11.5, color: T.red, marginTop: 2, lineHeight: 1.4 } }, risksById.get(p.id)[0].text)))),
         alreadyIn.length > 0 && h("div", {
           "data-testid": "already-in-block",
-          style: { margin: "12px 0", border: `1px solid ${T.border}`, borderRadius: 12, overflow: "hidden", opacity: 0.75 }
+          style: { margin: "12px 0", border: `1px solid ${T.border}`, borderRadius: 2, overflow: "hidden", opacity: 0.75 }
         },
           h("div", { style: { padding: "8px 12px", background: T.faint, borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "baseline", gap: 8 } },
-            h("span", { style: { fontSize: 12, fontWeight: 700, color: T.text, fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif" } }, session === "pm" ? "Already in tonight's routine" : "Already in this morning's routine"),
+            h("span", { style: { fontSize: 12, fontWeight: 600, color: T.text, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" } }, session === "pm" ? "Already in tonight's routine" : "Already in this morning's routine"),
             h("span", { style: { marginLeft: "auto", fontSize: 11, color: T.muted } }, alreadyIn.length)),
           alreadyIn.map((p, i) => h("div", {
             key: p.id,
@@ -7209,7 +7298,7 @@ const SwapPickerModal = ({
           },
             h("div", { style: { width: 8, height: 8, borderRadius: "50%", background: pcolor(p).border, flexShrink: 0 } }),
             h("div", { style: { flex: 1, minWidth: 0 } },
-              h("div", { style: { fontSize: 13, fontWeight: 600, color: T.text } }, p.genericName, p.brandName && h("span", { style: { color: T.muted, fontWeight: 400, fontSize: 12 } }, " \u00b7 ", p.brandName)),
+              h("div", { style: { fontSize: 13, fontWeight: 500, color: T.text } }, p.genericName, p.brandName && h("span", { style: { color: T.muted, fontWeight: 400, fontSize: 12 } }, " \u00b7 ", p.brandName)),
               h("div", { style: { fontSize: 11, color: T.muted, marginTop: 1 } }, productCategoryGroup(p)))))))));
 };
 // PM-only strip for logging treatments (microneedling / red-light LED) on a
@@ -7250,12 +7339,12 @@ const TreatmentStrip = ({ ds, profile, onUpdate }) => {
         gap: 8,
         padding: "8px 10px",
         marginBottom: 6,
-        borderRadius: 8,
+        borderRadius: 2,
         background: T.greenSoft,
-        fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif"
+        fontFamily: "'Jost','Assistant',-apple-system,sans-serif"
       }
     }, /*#__PURE__*/React.createElement("span", { style: { fontSize: 15 } }, def.icon), /*#__PURE__*/React.createElement("div", { style: { flex: 1, minWidth: 0 } }, /*#__PURE__*/React.createElement("div", {
-      style: { fontSize: 13, fontWeight: 700, color: T.text }
+      style: { fontSize: 13, fontWeight: 600, color: T.text }
     }, def.label), /*#__PURE__*/React.createElement("div", {
       style: { fontSize: 11, color: T.muted, marginTop: 2 }
     }, def.blockNights ? "Actives paused tonight and tomorrow night" : "No recovery window — actives unaffected")), /*#__PURE__*/React.createElement("button", {
@@ -7265,18 +7354,18 @@ const TreatmentStrip = ({ ds, profile, onUpdate }) => {
         background: "transparent",
         color: T.muted,
         fontSize: 12,
-        fontWeight: 600,
+        fontWeight: 500,
         cursor: "pointer",
-        fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif"
+        fontFamily: "'Jost','Assistant',-apple-system,sans-serif"
       }
     }, "Remove"));
   }),
   open ? /*#__PURE__*/React.createElement("div", {
     style: {
       padding: 10,
-      borderRadius: 8,
+      borderRadius: 2,
       border: `1px solid ${T.border}`,
-      fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif"
+      fontFamily: "'Jost','Assistant',-apple-system,sans-serif"
     }
   }, Object.entries(PROCEDURE_TYPES).filter(([, def]) => !def.ownButton).map(([type, def]) => {
     const already = logged.some(x => x.type === type);
@@ -7290,15 +7379,15 @@ const TreatmentStrip = ({ ds, profile, onUpdate }) => {
         textAlign: "left",
         marginBottom: 6,
         padding: "8px 10px",
-        borderRadius: 8,
+        borderRadius: 2,
         border: `1px solid ${T.border}`,
         background: already ? T.faint : "transparent",
         opacity: already ? 0.5 : 1,
         cursor: already ? "default" : "pointer",
-        fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif"
+        fontFamily: "'Jost','Assistant',-apple-system,sans-serif"
       }
     }, /*#__PURE__*/React.createElement("div", {
-      style: { fontSize: 13, fontWeight: 700, color: T.text }
+      style: { fontSize: 13, fontWeight: 600, color: T.text }
     }, `${def.icon} ${def.label}`), /*#__PURE__*/React.createElement("div", {
       style: { fontSize: 11, color: T.muted, marginTop: 2 }
     }, `Last: ${sinceText(type)}`), /*#__PURE__*/React.createElement("div", {
@@ -7311,23 +7400,23 @@ const TreatmentStrip = ({ ds, profile, onUpdate }) => {
       background: "transparent",
       color: T.muted,
       fontSize: 12,
-      fontWeight: 600,
+      fontWeight: 500,
       cursor: "pointer",
-      fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif"
+      fontFamily: "'Jost','Assistant',-apple-system,sans-serif"
     }
   }, "Cancel")) : /*#__PURE__*/React.createElement("button", {
     onClick: () => setOpen(true),
     style: {
       width: "100%",
       padding: "8px 0",
-      borderRadius: 8,
+      borderRadius: 2,
       border: `1px dashed ${T.border}`,
       background: "transparent",
       color: T.muted,
       fontSize: 12,
-      fontWeight: 600,
+      fontWeight: 500,
       cursor: "pointer",
-      fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif"
+      fontFamily: "'Jost','Assistant',-apple-system,sans-serif"
     }
   }, "+ Log treatment"));
 };
@@ -7652,18 +7741,18 @@ const RoutineBlock = ({
   const doneCount = prods.filter(p => isHandled(p.id)).length;
   return /*#__PURE__*/React.createElement("div", {
     style: {
-      background: T.faint,
-      borderRadius: 18,
+      background: T.card,
+      borderRadius: 0,
       border: `1px solid ${T.border}`,
       overflow: "hidden",
-      marginBottom: 14,
-      boxShadow: T.shadow
+      marginBottom: 18,
+      boxShadow: "none"
     }
   }, /*#__PURE__*/React.createElement("div", {
     onClick: () => setCollapsed(c => !c),
     style: {
       background: T.card,
-      padding: "12px 16px",
+      padding: "16px 16px",
       borderBottom: collapsed ? "none" : `1px solid ${T.border}`,
       display: "flex",
       alignItems: "center",
@@ -7678,11 +7767,11 @@ const RoutineBlock = ({
       gap: 8,
       rowGap: 4,
       minWidth: 0,
-      fontWeight: 600,
+      fontWeight: 400,
       color: T.text,
-      fontSize: 20,
-      letterSpacing: "0.005em",
-      fontFamily: "'Cormorant Garamond','Frank Ruhl Libre',serif"
+      fontSize: 19,
+      letterSpacing: "0.01em",
+      fontFamily: "'Bodoni Moda','Frank Ruhl Libre',serif"
     }
   }, /*#__PURE__*/React.createElement("span", {
     style: {
@@ -7694,10 +7783,11 @@ const RoutineBlock = ({
     }
   }, "▾"), icon, " ", label, prods.length > 0 && /*#__PURE__*/React.createElement("span", {
     style: {
-      fontSize: 11,
-      fontWeight: 600,
+      fontSize: 10.5,
+      fontWeight: 400,
+      letterSpacing: "0.08em",
       color: T.muted,
-      fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif"
+      fontFamily: "'Jost','Assistant',-apple-system,sans-serif"
     }
   }, doneCount, "/", prods.length), session === "pm" && prods.length > 0 && (() => {
     const nk = nightKind(prods);
@@ -7706,15 +7796,17 @@ const RoutineBlock = ({
       "data-testid": "night-badge",
       "data-kind": nk.key,
       style: {
-        fontSize: 10.5,
-        fontWeight: 700,
+        fontSize: 9,
+        fontWeight: 500,
+        letterSpacing: "0.16em",
+        textTransform: "uppercase",
         color: c,
-        background: `${c}1A`,
-        border: `1px solid ${c}40`,
-        borderRadius: 100,
-        padding: "1px 8px",
+        background: "transparent",
+        border: `1px solid ${c}55`,
+        borderRadius: 0,
+        padding: "3px 8px",
         whiteSpace: "nowrap",
-        fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif"
+        fontFamily: "'Jost','Assistant',-apple-system,sans-serif"
       }
     }, nk.label);
   })()), /*#__PURE__*/React.createElement("button", {
@@ -7723,15 +7815,19 @@ const RoutineBlock = ({
       markAll(prods, session);
     },
     style: {
-      padding: "5px 14px",
-      borderRadius: 100,
-      border: `1.5px solid ${allDone ? T.green : T.border}`,
-      background: allDone ? T.greenSoft : "transparent",
+      padding: "8px 12px",
+      borderRadius: 0,
+      border: `1px solid ${allDone ? T.green : T.text}`,
+      background: allDone ? "transparent" : "transparent",
       color: allDone ? T.green : T.text,
-      fontSize: 11,
-      fontWeight: 600,
+      fontSize: 9,
+      fontWeight: 500,
+      letterSpacing: "0.16em",
+      textTransform: "uppercase",
+      whiteSpace: "nowrap",
+      flexShrink: 0,
       cursor: "pointer",
-      fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif"
+      fontFamily: "'Jost','Assistant',-apple-system,sans-serif"
     }
   }, allDone ? "✓ All Done" : "Mark All Done")), !collapsed && /*#__PURE__*/React.createElement("div", {
     style: {
@@ -7768,14 +7864,15 @@ const RoutineBlock = ({
         // not off tap targets, which stay at their full size.
         padding: "16px 9px",
         minHeight: 84,
-        margin: "0 0 8px",
-        borderRadius: 12,
+        margin: 0,
+        borderRadius: 0,
         // One background declaration, not two: an earlier edit left a second
         // `background` key after this one, which silently won and made every
         // step row transparent regardless of state.
-        background: dragId === p.id ? T.faint : done ? "transparent" : T.card,
-        border: `1px solid ${done ? "transparent" : T.border}`,
-        boxShadow: done ? "none" : "0 1px 2px rgba(44,36,32,0.03)",
+        background: dragId === p.id ? T.faint : "transparent",
+        border: "none",
+        borderBottom: `1px solid ${T.border}`,
+        boxShadow: "none",
         transition: "background-color .18s ease, border-color .18s ease, box-shadow .18s ease",
         opacity: dragId === p.id ? 0.45 : 1
       }
@@ -7798,8 +7895,8 @@ const RoutineBlock = ({
         width: 20,
         height: 20,
         borderRadius: "50%",
-        border: `2px solid ${done ? T.green : skipped ? T.muted : col.border}`,
-        background: done ? T.green : "transparent",
+        border: `1px solid ${done ? T.text : skipped ? T.border : T.text}`,
+        background: done ? T.text : "transparent",
         flexShrink: 0,
         display: "flex",
         alignItems: "center",
@@ -7809,9 +7906,9 @@ const RoutineBlock = ({
       }
     }, done && /*#__PURE__*/React.createElement("span", {
       style: {
-        color: "#fff",
+        color: T.bg,
         fontSize: 10,
-        fontWeight: 700
+        fontWeight: 500
       }
     }, "✓")), /*#__PURE__*/React.createElement("div", {
       style: {
@@ -7821,10 +7918,11 @@ const RoutineBlock = ({
       },
       onClick: () => toggleDone(p.id, session)
     }, /*#__PURE__*/React.createElement("span", {
+      "data-testid": "step-name",
       style: {
         color: done ? T.muted : skipped ? T.muted : T.text,
-        fontSize: 13,
-        fontWeight: 600,
+        fontSize: 14,
+        fontWeight: 500,
         textDecoration: done ? "line-through" : "none",
         // A long name used to wrap to three lines and set the card's height
         // on its own. Capped at two tight lines: short names give a uniform
@@ -7840,11 +7938,13 @@ const RoutineBlock = ({
       }
     }, /*#__PURE__*/React.createElement("span", {
       style: {
-        color: done ? T.muted : accent,
+        color: T.muted,
         fontSize: 12,
-        marginRight: 4
+        marginRight: 7,
+        fontFamily: "'Bodoni Moda','Frank Ruhl Libre',serif",
+        letterSpacing: "0.04em"
       }
-    }, i + 1, "."), p.genericName, p.brandName && /*#__PURE__*/React.createElement("span", {
+    }, String(i + 1).padStart(2, "0")), p.genericName, p.brandName && /*#__PURE__*/React.createElement("span", {
       style: {
         color: T.muted,
         fontWeight: 400,
@@ -7867,23 +7967,29 @@ const RoutineBlock = ({
       // everywhere it appears in the app.
     }, /*#__PURE__*/React.createElement("span", {
       style: {
-        fontSize: 10,
-        fontWeight: 700,
-        background: `${catColor}18`,
+        fontSize: 9,
+        fontWeight: 500,
+        letterSpacing: "0.1em",
+        textTransform: "uppercase",
+        background: "transparent",
         color: catColor,
-        border: `1px solid ${catColor}44`,
-        borderRadius: 20,
-        padding: "1px 6px",
+        border: `1px solid ${catColor}55`,
+        borderRadius: 0,
+        padding: "2px 6px",
         whiteSpace: "nowrap",
         flexShrink: 0
       }
     }, cat), p.frequency !== "daily" && FREQS[p.frequency] && /*#__PURE__*/React.createElement("span", {
       style: {
-        fontSize: 10,
-        background: col.bg,
-        color: col.text,
-        borderRadius: 20,
-        padding: "1px 6px",
+        fontSize: 9,
+        fontWeight: 500,
+        letterSpacing: "0.08em",
+        textTransform: "uppercase",
+        background: "transparent",
+        color: T.muted,
+        border: `1px solid ${T.border}`,
+        borderRadius: 0,
+        padding: "2px 6px",
         whiteSpace: "nowrap",
         flexShrink: 0
       }
@@ -7893,7 +7999,7 @@ const RoutineBlock = ({
         background: T.faint,
         color: T.muted,
         border: `1px solid ${T.border}`,
-        borderRadius: 20,
+        borderRadius: 2,
         padding: "1px 6px",
         whiteSpace: "nowrap",
         flexShrink: 0
@@ -7904,7 +8010,7 @@ const RoutineBlock = ({
         background: T.faint,
         color: T.muted,
         border: `1px solid ${T.border}`,
-        borderRadius: 20,
+        borderRadius: 2,
         padding: "1px 7px"
       }
     }, rotationRoleFor(p) ? "skipped \u00b7 back next turn" : "skipped \u00b7 tomorrow"), p.pinned && !done && /*#__PURE__*/React.createElement("span", {
@@ -7912,7 +8018,7 @@ const RoutineBlock = ({
         fontSize: 10,
         background: T.accentSoft,
         color: T.accent,
-        borderRadius: 20,
+        borderRadius: 2,
         padding: "1px 7px"
       }
     }, "added today"), /*#__PURE__*/React.createElement("span", {
@@ -7922,13 +8028,15 @@ const RoutineBlock = ({
       },
       title: "Tap for why",
       style: {
-        fontSize: 10,
-        background: RANK_STYLE[rank.tag].bg,
+        fontSize: 9,
+        letterSpacing: "0.1em",
+        textTransform: "uppercase",
+        background: "transparent",
         color: RANK_STYLE[rank.tag].color,
-        border: `1px solid ${RANK_STYLE[rank.tag].color}44`,
-        borderRadius: 20,
-        padding: "1px 7px",
-        fontWeight: 700,
+        border: `1px solid ${RANK_STYLE[rank.tag].color}55`,
+        borderRadius: 0,
+        padding: "2px 7px",
+        fontWeight: 500,
         cursor: "pointer"
       }
       // Surfaces the rank verdict right where the routine is actually used
@@ -7966,27 +8074,31 @@ const RoutineBlock = ({
       style: {
         height: 25,
         padding: 0,
-        borderRadius: 7,
+        borderRadius: 2,
         border: `1px solid ${T.border}`,
         background: "transparent",
-        color: T.muted,
-        fontSize: 10,
-        fontWeight: 600,
+        color: T.text,
+        fontSize: 8.5,
+        fontWeight: 500,
+        letterSpacing: "0.14em",
+        textTransform: "uppercase",
         cursor: "pointer",
-        fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif"
+        fontFamily: "'Jost','Assistant',-apple-system,sans-serif"
       }
-    }, "\u21c4 Swap"), /*#__PURE__*/React.createElement("button", {
+    }, "Swap"), /*#__PURE__*/React.createElement("button", {
       onClick: () => removePin(p.id),
       style: {
         height: 24,
-        borderRadius: 7,
+        borderRadius: 2,
         border: `1px solid ${T.border}`,
         background: "transparent",
-        color: T.muted,
-        fontSize: 10,
-        fontWeight: 600,
+        color: T.text,
+        fontSize: 8.5,
+        fontWeight: 500,
+        letterSpacing: "0.14em",
+        textTransform: "uppercase",
         cursor: "pointer",
-        fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif",
+        fontFamily: "'Jost','Assistant',-apple-system,sans-serif",
         padding: 0
       }
     }, "Remove")) : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
@@ -8002,28 +8114,32 @@ const RoutineBlock = ({
         justifyContent: "center",
         gap: 3,
         padding: 0,
-        borderRadius: 7,
+        borderRadius: 2,
         border: `1px solid ${T.border}`,
         background: "transparent",
-        color: T.muted,
-        fontSize: 10,
-        fontWeight: 600,
+        color: T.text,
+        fontSize: 8.5,
+        fontWeight: 500,
+        letterSpacing: "0.14em",
+        textTransform: "uppercase",
         cursor: "pointer",
-        fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif"
+        fontFamily: "'Jost','Assistant',-apple-system,sans-serif"
       }
-    }, "\u21c4 Swap"), /*#__PURE__*/React.createElement("button", {
+    }, "Swap"), /*#__PURE__*/React.createElement("button", {
       onClick: () => toggleSkip(p.id, session),
       style: {
         height: 25,
         padding: 0,
-        borderRadius: 7,
-        border: `1px solid ${skipped ? T.accent : T.border}`,
-        background: skipped ? T.accentSoft : "transparent",
-        color: skipped ? T.accent : T.muted,
-        fontSize: 10,
-        fontWeight: 600,
+        borderRadius: 2,
+        border: `1px solid ${skipped ? T.text : T.border}`,
+        background: skipped ? T.text : "transparent",
+        color: skipped ? T.bg : T.text,
+        fontSize: 8.5,
+        fontWeight: 500,
+        letterSpacing: "0.14em",
+        textTransform: "uppercase",
         cursor: "pointer",
-        fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif"
+        fontFamily: "'Jost','Assistant',-apple-system,sans-serif"
       }
     }, skipped ? "Skipped" : "Skip"))), /*#__PURE__*/React.createElement("button", {
       onClick: e => {
@@ -8046,14 +8162,14 @@ const RoutineBlock = ({
         alignItems: "center",
         justifyContent: "center",
         border: "none",
-        borderLeft: `1px solid ${T.border}`,
-        borderRadius: usageOpen[p.id] ? "0 12px 0 0" : "0 12px 12px 0",
-        background: usageOpen[p.id] ? T.accentSoft : "transparent",
+        borderLeft: "none",
+        borderRadius: 0,
+        background: "transparent",
         color: usageOpen[p.id] ? T.accent : T.muted,
         fontSize: 10,
         lineHeight: 1,
         cursor: "pointer",
-        fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif",
+        fontFamily: "'Jost','Assistant',-apple-system,sans-serif",
         flexShrink: 0,
         padding: 0
       }
@@ -8080,9 +8196,9 @@ const RoutineBlock = ({
     "data-testid": "add-notice",
     className: "sr-expand",
     onClick: () => setAddNotice(null),
-    style: { marginTop: 6, padding: "9px 12px", borderRadius: 10, background: T.greenSoft, border: `1px solid ${T.green}33`, cursor: "pointer", fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif" }
+    style: { marginTop: 6, padding: "9px 12px", borderRadius: 2, background: T.greenSoft, border: `1px solid ${T.green}33`, cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
   }, /*#__PURE__*/React.createElement("div", {
-    style: { fontSize: 12, fontWeight: 700, color: T.text }
+    style: { fontSize: 12, fontWeight: 600, color: T.text }
   }, "Added ", addNotice.added, addNotice.removed.length || (addNotice.tomorrow || []).length ? "" : " \u2014 nothing else had to change"), addNotice.removed.map(r => /*#__PURE__*/React.createElement("div", {
     key: r.id,
     style: { fontSize: 12, color: T.text, marginTop: 3, lineHeight: 1.4 }
@@ -8097,13 +8213,13 @@ const RoutineBlock = ({
     style: {
       marginTop: 6,
       padding: "8px 10px",
-      borderRadius: 8,
+      borderRadius: 2,
       background: T.accentSoft,
       color: T.accent,
       fontSize: 12,
-      fontWeight: 600,
+      fontWeight: 500,
       cursor: "pointer",
-      fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif"
+      fontFamily: "'Jost','Assistant',-apple-system,sans-serif"
     }
   }, dragWarning), /*#__PURE__*/React.createElement("button", {
     onClick: () => setPicker({
@@ -8114,14 +8230,14 @@ const RoutineBlock = ({
       width: "100%",
       marginTop: 6,
       padding: "8px 0",
-      borderRadius: 8,
+      borderRadius: 2,
       border: `1px dashed ${T.border}`,
       background: "transparent",
       color: T.muted,
       fontSize: 12,
-      fontWeight: 600,
+      fontWeight: 500,
       cursor: "pointer",
-      fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif"
+      fontFamily: "'Jost','Assistant',-apple-system,sans-serif"
     }
   }, "+ Add step")), picker && /*#__PURE__*/React.createElement(SwapPickerModal, {
     mode: picker.mode,
@@ -8224,31 +8340,31 @@ const DayAgenda = ({
     style: {
       margin: "0 0 12px",
       padding: "10px 12px",
-      borderRadius: 12,
+      borderRadius: 2,
       background: T.blueSoft,
       border: `1px solid ${T.blue}33`,
       fontSize: 12.5,
       lineHeight: 1.45,
       color: T.text,
-      fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif"
+      fontFamily: "'Jost','Assistant',-apple-system,sans-serif"
     }
   }, /*#__PURE__*/React.createElement("div", {
-    style: { fontWeight: 700, marginBottom: 2 }
+    style: { fontWeight: 600, marginBottom: 2 }
   }, "\uD83C\uDF19 Clay mask ", ds === todayDs ? "tonight" : "this evening", " \u2014 ", clay.product.genericName), `It needs ${clay.minutes} on the skin before you rinse, so it's easy to skip at bedtime. `, clay.early ? `There's no retinoid ${ds === todayDs ? "tonight" : "that evening"}, so do the whole evening routine early \u2014 when you get home or before dinner.` : "Start the evening routine a little earlier."), trip && /*#__PURE__*/React.createElement("div", {
     "data-testid": "trip-note",
     style: {
       margin: "0 0 12px",
       padding: "10px 12px",
-      borderRadius: 12,
+      borderRadius: 2,
       background: T.faint,
       border: `1px solid ${T.border}`,
       fontSize: 12.5,
       lineHeight: 1.45,
       color: T.text,
-      fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif"
+      fontFamily: "'Jost','Assistant',-apple-system,sans-serif"
     }
   }, /*#__PURE__*/React.createElement("div", {
-    style: { fontWeight: 700, marginBottom: 2 }
+    style: { fontWeight: 600, marginBottom: 2 }
   }, "\u2708\uFE0F Trip routine \u2014 until ", short(trip.until)), tripKitText(trip, profile.products) || ["Strong sun, so a light routine: cleanse, hydrate, moisturize, sunscreen. Reapply sunscreen every 2 hours outdoors and after swimming. Tretinoin twice a week at most", dives ? `, none ${short(dives[0])}\u2013${short(dives[dives.length - 1])} (dives)` : "", ". No acids, vitamin C, masks or self-tan until you're home."].join("")), /*#__PURE__*/React.createElement(RoutineBlock, {
     prods: amProds,
     session: "am",
@@ -8333,14 +8449,14 @@ const ListStepRow = ({ p, i, status, total }) => {
       justifyContent: "center"
     }
   }, status === "done" && /*#__PURE__*/React.createElement("span", {
-    style: { color: "#fff", fontSize: 8, fontWeight: 700 }
+    style: { color: "#fff", fontSize: 8, fontWeight: 600 }
   }, "\u2713")), /*#__PURE__*/React.createElement("div", {
     style: { flex: 1, minWidth: 0 }
   }, /*#__PURE__*/React.createElement("span", {
     style: {
       color: st.strike ? T.muted : T.text,
       fontSize: 13,
-      fontWeight: 600,
+      fontWeight: 500,
       textDecoration: st.strike ? "line-through" : "none"
     }
   }, /*#__PURE__*/React.createElement("span", {
@@ -8367,11 +8483,11 @@ const ListStepRow = ({ p, i, status, total }) => {
     title: "Tap for why",
     style: {
       fontSize: 10,
-      fontWeight: 700,
+      fontWeight: 600,
       background: RANK_STYLE[rank.tag].bg,
       color: RANK_STYLE[rank.tag].color,
       border: `1px solid ${RANK_STYLE[rank.tag].color}44`,
-      borderRadius: 20,
+      borderRadius: 2,
       padding: "1px 7px",
       flexShrink: 0,
       cursor: "pointer"
@@ -8379,7 +8495,7 @@ const ListStepRow = ({ p, i, status, total }) => {
   }, rank.tag === "bad" ? "\u26a0 " : "", RANK_STYLE[rank.tag].label), st.label && /*#__PURE__*/React.createElement("span", {
     style: {
       fontSize: 10,
-      fontWeight: 700,
+      fontWeight: 600,
       color: st.color,
       flexShrink: 0
     }
@@ -8397,7 +8513,7 @@ const ListSession = ({ label, icon, accent, prods, logs, session, todayDs, ds })
       alignItems: "center",
       gap: 6,
       fontSize: 11,
-      fontWeight: 700,
+      fontWeight: 600,
       color: accent,
       textTransform: "uppercase",
       letterSpacing: 0.4,
@@ -8429,7 +8545,7 @@ const ListDayCard = ({ date, profile, amSchedule, pmSchedule, todayDs, onOpenDay
     style: {
       background: isToday ? T.accentSoft : T.card,
       border: `1.5px solid ${isToday ? T.accent : T.border}`,
-      borderRadius: 14,
+      borderRadius: 2,
       padding: "12px 14px",
       marginBottom: 10,
       cursor: "pointer"
@@ -8443,13 +8559,13 @@ const ListDayCard = ({ date, profile, amSchedule, pmSchedule, todayDs, onOpenDay
     }
   }, /*#__PURE__*/React.createElement("span", {
     style: {
-      fontWeight: 600,
+      fontWeight: 500,
       color: T.text,
       fontSize: 17,
-      fontFamily: "'Cormorant Garamond','Frank Ruhl Libre',serif"
+      fontFamily: "'Bodoni Moda','Frank Ruhl Libre',serif"
     }
   }, fmtLong(date)), isToday && /*#__PURE__*/React.createElement("span", {
-    style: { color: T.accent, fontSize: 10, fontWeight: 700 }
+    style: { color: T.accent, fontSize: 10, fontWeight: 600 }
   }, "TODAY")), /*#__PURE__*/React.createElement(ListSession, {
     label: "Morning",
     icon: "\u263C",
@@ -8648,14 +8764,14 @@ const ActivesCard = ({ profile }) => {
   }, [profile.products, profile.logs, profile.pins, profile.procedures, profile.removedProducts, todayDs]);
   const [open, setOpen] = useState(true);
   if (rows && !rows.length) return null;
-  const font = "'Hanken Grotesk','Assistant',-apple-system,sans-serif";
+  const font = "'Jost','Assistant',-apple-system,sans-serif";
   const num = n => n > 0 ? (Number.isInteger(n) ? String(n) : n.toFixed(1)) : "—";
-  const head = { fontSize: 10, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: T.muted, textAlign: "right", fontFamily: font };
+  const head = { fontSize: 10, fontWeight: 600, letterSpacing: "0.06em", textTransform: "uppercase", color: T.muted, textAlign: "right", fontFamily: font };
   return h(Card, { style: { padding: 16 } },
     h("div", { "data-testid": "actives-card" },
       h("button", { onClick: () => setOpen(o => !o), "aria-expanded": open, style: { display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", background: "none", border: "none", padding: 0, cursor: "pointer", textAlign: "left", fontFamily: font } },
         h("div", null,
-          h("div", { style: { fontWeight: 600, color: T.text, fontSize: 19, fontFamily: "'Cormorant Garamond','Frank Ruhl Libre',serif" } }, "How often each active runs"),
+          h("div", { style: { fontWeight: 500, color: T.text, fontSize: 19, fontFamily: "'Bodoni Moda','Frank Ruhl Libre',serif" } }, "How often each active runs"),
           h("div", { style: { fontSize: 12, color: T.muted, marginTop: 2 } }, "Days a week — planned for the next 4 weeks, and ticked in the last 4.")),
         h("span", { style: { color: T.muted, fontSize: 12, marginLeft: 8 } }, open ? "▴" : "▾")),
       open && !rows && h("div", { "data-testid": "actives-loading", style: { fontSize: 12, color: T.muted, marginTop: 12, fontFamily: font } }, "Working it out\u2026"),
@@ -8663,7 +8779,7 @@ const ActivesCard = ({ profile }) => {
         h("div", null), h("div", { style: head }, "Planned"), h("div", { style: head }, "Ticked"),
         rows.map(r => [
           h("div", { key: r.key + ":l", "data-testid": "active-row", "data-key": r.key, style: { fontSize: 13, color: T.text, fontFamily: font, minWidth: 0 } }, r.label),
-          h("div", { key: r.key + ":p", "data-testid": "active-planned", style: { fontSize: 13, fontWeight: 700, color: T.text, textAlign: "right", fontVariantNumeric: "tabular-nums", fontFamily: font } }, num(r.planned)),
+          h("div", { key: r.key + ":p", "data-testid": "active-planned", style: { fontSize: 13, fontWeight: 600, color: T.text, textAlign: "right", fontVariantNumeric: "tabular-nums", fontFamily: font } }, num(r.planned)),
           h("div", { key: r.key + ":u", "data-testid": "active-used", style: { fontSize: 13, color: r.used > 0 ? T.text : T.muted, textAlign: "right", fontVariantNumeric: "tabular-nums", fontFamily: font } }, num(r.used))
         ]))));
 };
@@ -8696,22 +8812,22 @@ const WeekGlance = ({ cursor, today, profile, pmSchedule, onPick }) => {
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
-        gap: 2,
-        padding: "6px 0 7px",
-        borderRadius: 10,
-        border: `1.5px solid ${sel ? T.accent : T.border}`,
-        background: sel ? T.accentSoft : T.card,
-        opacity: past && !sel ? 0.55 : 1,
+        gap: 3,
+        padding: "8px 0 9px",
+        borderRadius: 0,
+        border: `1px solid ${sel ? T.text : "transparent"}`,
+        background: sel ? T.text : "transparent",
+        opacity: past && !sel ? 0.45 : 1,
         cursor: "pointer",
-        fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif",
+        fontFamily: "'Jost','Assistant',-apple-system,sans-serif",
         minWidth: 0
       }
     }, /*#__PURE__*/React.createElement("span", {
-      style: { fontSize: 10, fontWeight: 600, color: T.muted }
+      style: { fontSize: 8.5, fontWeight: 500, letterSpacing: "0.16em", textTransform: "uppercase", color: sel ? T.bg : T.muted, paddingLeft: "0.16em" }
     }, DAYS[d.getDay()].slice(0, 3)), /*#__PURE__*/React.createElement("span", {
-      style: { fontSize: 13, fontWeight: 700, color: ds === todayDs ? T.accent : T.text, lineHeight: 1.1 }
+      style: { fontSize: 17, fontWeight: 400, fontFamily: "'Bodoni Moda','Frank Ruhl Libre',serif", color: sel ? T.bg : T.text, lineHeight: 1.1, textDecoration: ds === todayDs && !sel ? "underline" : "none", textUnderlineOffset: 3 }
     }, d.getDate()), /*#__PURE__*/React.createElement("span", {
-      style: { fontSize: 9.5, fontWeight: 700, color: c, background: `${c}1A`, borderRadius: 100, padding: "1px 5px", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }
+      style: { fontSize: 8, fontWeight: 500, letterSpacing: "0.12em", textTransform: "uppercase", color: sel ? T.bg : c, opacity: sel ? 0.8 : 1, padding: "1px 2px", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }
     }, nk.short));
   }));
 };
@@ -8743,13 +8859,14 @@ const CalendarTab = ({
     width: 30,
     height: 30,
     flexShrink: 0,
-    background: T.faint,
-    border: `1px solid ${T.border}`,
-    borderRadius: 9,
+    background: "transparent",
+    border: "none",
+    borderRadius: 0,
     padding: 0,
     color: T.text,
     cursor: "pointer",
-    fontSize: 15,
+    fontSize: 22,
+    fontWeight: 300,
     lineHeight: 1
   };
   return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
@@ -8771,25 +8888,26 @@ const CalendarTab = ({
     style: {
       display: "flex",
       flexShrink: 0,
-      background: T.faint,
-      borderRadius: 100,
-      padding: 2,
-      border: `1px solid ${T.border}`
+      background: "transparent",
+      borderRadius: 0,
+      padding: 0,
+      border: `1px solid ${T.text}`
     }
   }, ["list", "day"].map(v => /*#__PURE__*/React.createElement("button", {
     key: v,
     onClick: () => setView(v),
     style: {
-      padding: "6px 11px",
-      borderRadius: 100,
-      background: view === v ? T.accent : "transparent",
-      color: view === v ? "#fff" : T.muted,
+      padding: "7px 10px",
+      borderRadius: 0,
+      background: view === v ? T.text : "transparent",
+      color: view === v ? T.bg : T.text,
       border: "none",
-      fontWeight: 600,
-      fontSize: 12,
+      fontWeight: 500,
+      fontSize: 9.5,
+      letterSpacing: "0.14em",
       cursor: "pointer",
-      fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif",
-      textTransform: "capitalize"
+      fontFamily: "'Jost','Assistant',-apple-system,sans-serif",
+      textTransform: "uppercase"
     }
   }, v))), view === "day" && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
     onClick: prev,
@@ -8801,9 +8919,9 @@ const CalendarTab = ({
       flex: 1,
       minWidth: 0,
       textAlign: "center",
-      fontWeight: 600,
+      fontWeight: 400,
       color: T.text,
-      fontFamily: "'Cormorant Garamond','Frank Ruhl Libre',serif",
+      fontFamily: "'Bodoni Moda','Frank Ruhl Libre',serif",
       fontSize: 19,
       whiteSpace: "nowrap",
       overflow: "hidden",
@@ -8821,15 +8939,17 @@ const CalendarTab = ({
     style: {
       height: 30,
       flexShrink: 0,
-      padding: "0 10px",
-      borderRadius: 9,
-      border: `1px solid ${T.border}`,
+      padding: "0 9px",
+      borderRadius: 0,
+      border: `1px solid ${isToday ? T.border : T.text}`,
       background: "transparent",
       color: isToday ? T.border : T.text,
-      fontSize: 11,
-      fontWeight: 600,
+      fontSize: 9,
+      letterSpacing: "0.14em",
+      textTransform: "uppercase",
+      fontWeight: 500,
       cursor: isToday ? "default" : "pointer",
-      fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif"
+      fontFamily: "'Jost','Assistant',-apple-system,sans-serif"
     }
   }, "Today"))), view === "day" && /*#__PURE__*/React.createElement(WeekGlance, {
     cursor: cursor,
@@ -8916,15 +9036,13 @@ const ProductRow = ({
       gap: 12
     }
   }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      width: 10,
-      height: 10,
-      borderRadius: "50%",
-      background: catColor,
-      flexShrink: 0,
-      marginTop: 3
-    }
-  }), /*#__PURE__*/React.createElement("div", {
+    onClick: onSelect ? () => onSelect(p.id) : undefined,
+    style: { cursor: onSelect ? "pointer" : undefined, flexShrink: 0 }
+  }, /*#__PURE__*/React.createElement(ProductImage, {
+    p: p,
+    height: 64,
+    width: 52
+  })), /*#__PURE__*/React.createElement("div", {
     // Row content (name/badges/schedule chip) is the click target for
     // opening the product detail view — kept separate from the Edit and
     // × buttons (siblings below), so tapping this area never triggers
@@ -8937,16 +9055,11 @@ const ProductRow = ({
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      fontWeight: 600,
+      fontWeight: 500,
       color: T.text,
       fontSize: 13
     }
-  }, rank?.tag === "best" && /*#__PURE__*/React.createElement("span", {
-    title: "Best in its category",
-    style: {
-      marginRight: 4
-    }
-  }, "🏆"), p.genericName, p.brandName && /*#__PURE__*/React.createElement("span", {
+  }, p.genericName, p.brandName && /*#__PURE__*/React.createElement("span", {
     style: {
       color: T.muted,
       fontWeight: 400,
@@ -8960,10 +9073,10 @@ const ProductRow = ({
       background: RANK_STYLE[rank.tag].bg,
       color: RANK_STYLE[rank.tag].color,
       border: `1px solid ${RANK_STYLE[rank.tag].color}44`,
-      borderRadius: 100,
+      borderRadius: 2,
       padding: "1px 8px",
       fontSize: 10,
-      fontWeight: 700,
+      fontWeight: 600,
       marginTop: 3
     }
   }, RANK_STYLE[rank.tag].label), tagMode === "category" && /*#__PURE__*/React.createElement("span", {
@@ -8973,10 +9086,10 @@ const ProductRow = ({
       background: `${catColor}18`,
       color: catColor,
       border: `1px solid ${catColor}44`,
-      borderRadius: 100,
+      borderRadius: 2,
       padding: "1px 8px",
       fontSize: 10,
-      fontWeight: 700,
+      fontWeight: 600,
       marginTop: 3
     }
   }, cat), p.scheduled ? /*#__PURE__*/React.createElement("div", {
@@ -8990,20 +9103,20 @@ const ProductRow = ({
     style: {
       background: T.faint,
       color: T.muted,
-      borderRadius: 20,
+      borderRadius: 2,
       padding: "1px 8px",
       fontSize: 11,
-      fontWeight: 600
+      fontWeight: 500
     }
   }, hasFixedDays(p) ? fixedDaysLabel(p) : `${p.session === "both" ? "AM+PM" : p.session?.toUpperCase()} · ${FREQS[p.frequency] || p.frequency}`), isDs(p.activeFrom) && p.activeFrom > todayStr() && /*#__PURE__*/React.createElement("span", {
     "data-testid": "active-from",
     style: {
       background: T.blueSoft || T.faint,
       color: T.blue,
-      borderRadius: 20,
+      borderRadius: 2,
       padding: "1px 8px",
       fontSize: 11,
-      fontWeight: 600
+      fontWeight: 500
     }
   }, "Back ", parseDate(p.activeFrom).toLocaleDateString("en-US", { month: "short", day: "numeric" }))) : /*#__PURE__*/React.createElement("div", {
     style: {
@@ -9023,12 +9136,12 @@ const ProductRow = ({
     style: {
       background: T.faint,
       border: `1px solid ${T.border}`,
-      borderRadius: 8,
+      borderRadius: 2,
       padding: "5px 10px",
       fontSize: 11,
       color: T.text,
       cursor: "pointer",
-      fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif",
+      fontFamily: "'Jost','Assistant',-apple-system,sans-serif",
       flexShrink: 0
     }
   }, p.scheduled ? "Edit" : "Schedule"), /*#__PURE__*/React.createElement("button", {
@@ -9051,12 +9164,12 @@ const ProductRow = ({
       marginTop: 8,
       marginLeft: 22,
       padding: "10px 12px",
-      borderRadius: 10,
+      borderRadius: 2,
       background: T.redSoft,
       border: `1px solid ${T.red}33`
     }
   }, /*#__PURE__*/React.createElement("div", {
-    style: { fontSize: 12, color: T.text, fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif", marginBottom: 8 }
+    style: { fontSize: 12, color: T.text, fontFamily: "'Jost','Assistant',-apple-system,sans-serif", marginBottom: 8 }
   }, "Delete ", /*#__PURE__*/React.createElement("b", null, p.genericName), "? You can restore it from Recently deleted."), /*#__PURE__*/React.createElement("div", {
     style: { display: "flex", gap: 8 }
   }, /*#__PURE__*/React.createElement("button", {
@@ -9065,28 +9178,28 @@ const ProductRow = ({
       removeProduct(p.id);
     },
     "data-testid": "delete-confirm-yes",
-    style: { border: "none", background: T.red, color: "#fff", borderRadius: 8, padding: "6px 14px", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif" }
+    style: { border: "none", background: T.red, color: "#fff", borderRadius: 2, padding: "6px 14px", fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
   }, "Delete"), /*#__PURE__*/React.createElement("button", {
     onClick: () => setConfirmDelete(false),
-    style: { border: `1px solid ${T.border}`, background: T.card, color: T.text, borderRadius: 8, padding: "6px 14px", fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif" }
+    style: { border: `1px solid ${T.border}`, background: T.card, color: T.text, borderRadius: 2, padding: "6px 14px", fontSize: 12, fontWeight: 500, cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
   }, "Cancel"))), !p.scheduled && !isEditing && /*#__PURE__*/React.createElement("div", {
     style: { marginLeft: 22, marginTop: 6 }
   }, /*#__PURE__*/React.createElement("button", {
     onClick: () => setShowWhy(v => !v),
     "data-testid": "why-toggle",
-    style: { border: "none", background: "transparent", color: T.muted, fontSize: 11, fontWeight: 600, cursor: "pointer", padding: 0, fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif" }
+    style: { border: "none", background: "transparent", color: T.muted, fontSize: 11, fontWeight: 500, cursor: "pointer", padding: 0, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
   }, showWhy ? "Why isn't this scheduled? \u25b4" : "Why isn't this scheduled? \u25be"), showWhy && (() => {
     const why = unscheduledReason(p);
     return /*#__PURE__*/React.createElement("div", {
       "data-testid": "why-panel",
       className: "sr-expand",
-      style: { marginTop: 6, padding: "10px 12px", borderRadius: 12, background: T.card, border: `1px solid ${T.border}`, boxShadow: "inset 0 1px 2px rgba(44,36,32,0.03)" }
+      style: { marginTop: 6, padding: "10px 12px", borderRadius: 2, background: T.card, border: `1px solid ${T.border}`, boxShadow: "inset 0 1px 2px rgba(44,36,32,0.03)" }
     }, /*#__PURE__*/React.createElement("div", {
-      style: { fontSize: 12, fontWeight: 700, color: why.blocked ? T.red : T.text, fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif" }
+      style: { fontSize: 12, fontWeight: 600, color: why.blocked ? T.red : T.text, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
     }, why.title), /*#__PURE__*/React.createElement("div", {
-      style: { fontSize: 12, color: T.text, marginTop: 3, lineHeight: 1.45, fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif" }
+      style: { fontSize: 12, color: T.text, marginTop: 3, lineHeight: 1.45, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
     }, why.detail), /*#__PURE__*/React.createElement("div", {
-      style: { fontSize: 11, color: T.muted, marginTop: 5, fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif" }
+      style: { fontSize: 11, color: T.muted, marginTop: 5, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
     }, why.fix));
   })()), isEditing && /*#__PURE__*/React.createElement("div", {
     style: {
@@ -9094,7 +9207,7 @@ const ProductRow = ({
       marginLeft: 22,
       background: T.faint,
       border: `1px solid ${T.border}`,
-      borderRadius: 10,
+      borderRadius: 2,
       padding: 12,
       display: "flex",
       flexDirection: "column",
@@ -9172,7 +9285,7 @@ const ProductRow = ({
     style: {
       background: "#D95F5F12",
       border: "1px solid #D95F5F33",
-      borderRadius: 8,
+      borderRadius: 2,
       padding: 8
     }
   }, liveCheck.map((msg, i) => /*#__PURE__*/React.createElement("div", {
@@ -9235,7 +9348,7 @@ const renderProductGroups = (groups, tagMode, editId, setEditId, updateSchedule,
   key: `grp-${tagMode}-${gi}`,
   style: {
     fontSize: 10,
-    fontWeight: 700,
+    fontWeight: 600,
     color: T.muted,
     textTransform: "uppercase",
     letterSpacing: "0.06em",
@@ -9278,31 +9391,40 @@ const ProductDetailModal = ({ product, onClose }) => {
     "no-better-option": { color: T.muted, label: "No better option" }
   };
 
+  // The product's photo first, full bleed, then the brand in tracked
+  // capitals over the name in the display serif (2026-12-17)
   const header = /*#__PURE__*/React.createElement("div", {
-    style: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 }
-  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    style: { fontWeight: 700, fontSize: 16, color: T.text }
-  }, product.genericName), product.brandName && /*#__PURE__*/React.createElement("div", {
-    style: { fontSize: 13, color: T.muted, marginTop: 1 }
-  }, product.brandName)), /*#__PURE__*/React.createElement("button", {
+    style: { margin: "-20px -20px 18px", position: "relative" }
+  }, /*#__PURE__*/React.createElement(ProductImage, {
+    p: product,
+    height: 260,
+    caption: true
+  }), /*#__PURE__*/React.createElement("button", {
     onClick: onClose,
-    style: { background: "none", border: "none", cursor: "pointer", color: T.muted, fontSize: 22, lineHeight: 1, padding: 4 }
-  }, "×"));
+    "aria-label": "Close",
+    style: { position: "absolute", top: 10, right: 10, width: 34, height: 34, background: T.card, border: `1px solid ${T.border}`, borderRadius: 0, cursor: "pointer", color: T.text, fontSize: 18, lineHeight: 1, padding: 0 }
+  }, "×"), /*#__PURE__*/React.createElement("div", {
+    style: { padding: "18px 20px 0", textAlign: "center" }
+  }, product.brandName && /*#__PURE__*/React.createElement("div", {
+    style: { fontSize: 9.5, color: T.muted, letterSpacing: "0.2em", textTransform: "uppercase", marginBottom: 8 }
+  }, product.brandName), /*#__PURE__*/React.createElement("div", {
+    style: { fontWeight: 400, fontSize: 21, color: T.text, fontFamily: "'Bodoni Moda','Frank Ruhl Libre',serif", lineHeight: 1.25 }
+  }, product.genericName)));
 
   const badges = /*#__PURE__*/React.createElement("div", {
-    style: { display: "flex", gap: 6, marginBottom: 16, flexWrap: "wrap" }
+    style: { display: "flex", gap: 6, marginBottom: 18, flexWrap: "wrap", justifyContent: "center" }
   }, /*#__PURE__*/React.createElement("span", {
     style: {
-      fontSize: 11, fontWeight: 700, background: RANK_STYLE[rank.tag].bg, color: RANK_STYLE[rank.tag].color,
-      border: `1px solid ${RANK_STYLE[rank.tag].color}44`, borderRadius: 100, padding: "2px 9px"
+      fontSize: 11, fontWeight: 600, background: RANK_STYLE[rank.tag].bg, color: RANK_STYLE[rank.tag].color,
+      border: `1px solid ${RANK_STYLE[rank.tag].color}44`, borderRadius: 2, padding: "2px 9px"
     }
   }, RANK_STYLE[rank.tag].label), /*#__PURE__*/React.createElement("span", {
     style: {
-      fontSize: 11, fontWeight: 700, background: `${catColor}18`, color: catColor,
-      border: `1px solid ${catColor}44`, borderRadius: 100, padding: "2px 9px"
+      fontSize: 11, fontWeight: 600, background: `${catColor}18`, color: catColor,
+      border: `1px solid ${catColor}44`, borderRadius: 2, padding: "2px 9px"
     }
   }, cat), product.scheduled && /*#__PURE__*/React.createElement("span", {
-    style: { fontSize: 11, fontWeight: 600, background: T.faint, color: T.muted, borderRadius: 100, padding: "2px 9px" }
+    style: { fontSize: 11, fontWeight: 500, background: T.faint, color: T.muted, borderRadius: 2, padding: "2px 9px" }
   }, hasFixedDays(product) ? fixedDaysLabel(product) : `${product.session === "both" ? "AM+PM" : product.session?.toUpperCase()} · ${FREQS[product.frequency] || product.frequency}`));
 
   const stepSection = stepInfo && /*#__PURE__*/React.createElement("div", {
@@ -9349,13 +9471,13 @@ const ProductDetailModal = ({ product, onClose }) => {
     return /*#__PURE__*/React.createElement("div", {
       key: i,
       style: {
-        background: T.faint, border: `1px solid ${T.border}`, borderRadius: 10,
+        background: T.faint, border: `1px solid ${T.border}`, borderRadius: 2,
         padding: 10, marginBottom: i === alternatives.length - 1 ? 0 : 8
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: { display: "flex", alignItems: "center", gap: 6, marginBottom: 3 }
     }, /*#__PURE__*/React.createElement("span", {
-      style: { fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em", color: style.color }
+      style: { fontSize: 10, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.04em", color: style.color }
     }, style.label)), /*#__PURE__*/React.createElement(AltComparison, { alt }));
   });
 
@@ -9378,7 +9500,7 @@ const ProductDetailModal = ({ product, onClose }) => {
     onClick: e => e.stopPropagation(),
     style: {
       background: T.card,
-      borderRadius: "16px 16px 0 0",
+      borderRadius: 0,
       padding: 20,
       width: "100%",
       maxWidth: 480,
@@ -9550,10 +9672,10 @@ const ProductsTab = ({
     }
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     style: {
-      fontWeight: 600,
+      fontWeight: 500,
       color: T.text,
       fontSize: 21,
-      fontFamily: "'Cormorant Garamond','Frank Ruhl Libre',serif"
+      fontFamily: "'Bodoni Moda','Frank Ruhl Libre',serif"
     }
   }, "Products"), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -9575,13 +9697,13 @@ const ProductsTab = ({
     style: {
       fontSize: 12,
       color: T.green,
-      fontWeight: 600
+      fontWeight: 500
     }
   }, "✓ Saved"), autoScheduledFlash > 0 && /*#__PURE__*/React.createElement("span", {
     style: {
       fontSize: 12,
       color: T.green,
-      fontWeight: 600
+      fontWeight: 500
     }
   }, "✓ Auto-scheduled ", autoScheduledFlash, " — review below")), profile.products.length > 0 && /*#__PURE__*/React.createElement("div", {
     style: { position: "relative", marginTop: showAdd ? 0 : 12 }
@@ -9618,7 +9740,7 @@ const ProductsTab = ({
       right: 0,
       background: T.card,
       border: `1px solid ${T.border}`,
-      borderRadius: 10,
+      borderRadius: 2,
       boxShadow: T.shadowMd,
       zIndex: 20,
       maxHeight: 200,
@@ -9706,9 +9828,9 @@ const ProductsTab = ({
     }
   }, "🧴"), /*#__PURE__*/React.createElement("div", {
     style: {
-      fontFamily: "'Cormorant Garamond','Frank Ruhl Libre',serif",
+      fontFamily: "'Bodoni Moda','Frank Ruhl Libre',serif",
       fontSize: 19,
-      fontWeight: 600,
+      fontWeight: 500,
       color: T.text,
       marginBottom: 8
     }
@@ -9724,13 +9846,13 @@ const ProductsTab = ({
     style: {
       background: T.redSoft,
       border: `1px solid ${T.red}33`,
-      borderRadius: 12,
+      borderRadius: 2,
       padding: "12px 14px"
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       color: T.red,
-      fontWeight: 700,
+      fontWeight: 600,
       fontSize: 13,
       marginBottom: 6
     }
@@ -9755,7 +9877,7 @@ const ProductsTab = ({
   }, /*#__PURE__*/React.createElement("div", {
     style: { flex: 1, minWidth: 0 }
   }, /*#__PURE__*/React.createElement("div", {
-    style: { fontSize: 13, fontWeight: 600, color: T.text }
+    style: { fontSize: 13, fontWeight: 500, color: T.text }
   }, rp.genericName, rp.brandName && /*#__PURE__*/React.createElement("span", {
     style: { color: T.muted, fontWeight: 400, fontSize: 12 }
   }, " · ", rp.brandName)), /*#__PURE__*/React.createElement("div", {
@@ -9763,7 +9885,7 @@ const ProductsTab = ({
   }, "Deleted ", rp.removedAt === todayStr() ? "today" : rp.removedAt)), /*#__PURE__*/React.createElement("button", {
     onClick: () => restoreProduct(rp.id),
     "data-testid": "restore-btn",
-    style: { border: `1px solid ${T.border}`, background: "transparent", color: T.accent, borderRadius: 8, padding: "6px 12px", fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif", flexShrink: 0 }
+    style: { border: `1px solid ${T.border}`, background: "transparent", color: T.accent, borderRadius: 2, padding: "6px 12px", fontSize: 12, fontWeight: 500, cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif", flexShrink: 0 }
   }, "Restore")))), detailProduct && /*#__PURE__*/React.createElement(ProductDetailModal, {
     product: detailProduct,
     onClose: () => setDetailId(null)
@@ -9951,7 +10073,7 @@ const BackupPanel = ({ profile }) => {
   const [token, setToken] = useState("");
   const [busy, setBusy] = useState(false);
   const on = backupConfigured(cfg);
-  const field = { width: "100%", padding: "9px 11px", borderRadius: 10, border: `1.5px solid ${T.border}`, background: T.faint, color: T.text, fontSize: 13, fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif", marginTop: 6 };
+  const field = { width: "100%", padding: "9px 11px", borderRadius: 2, border: `1.5px solid ${T.border}`, background: T.faint, color: T.text, fontSize: 13, fontFamily: "'Jost','Assistant',-apple-system,sans-serif", marginTop: 6 };
   const save = async () => {
     const next = writeBackupCfg({ repo: repo.trim(), ...(token.trim() ? { token: token.trim() } : {}), lastStamp: "" });
     setCfg(next); setToken(""); setBusy(true);
@@ -9961,39 +10083,39 @@ const BackupPanel = ({ profile }) => {
   const now = async () => { setBusy(true); await runBackup(profile, { force: true }); setCfg(readBackupCfg()); setBusy(false); };
   const off = () => { try { localStorage.removeItem(BACKUP_KEY); } catch (e) {} setCfg({}); setRepo(""); setToken(""); };
   const when = cfg.lastAt ? new Date(cfg.lastAt) : null;
-  return h("div", { "data-testid": "backup-panel", style: { border: `1px solid ${T.border}`, borderRadius: 14, padding: "12px 14px", marginBottom: 18, background: T.faint } },
-    h("div", { style: { fontSize: 14, fontWeight: 700, color: T.text } }, "Automatic backup"),
+  return h("div", { "data-testid": "backup-panel", style: { border: `1px solid ${T.border}`, borderRadius: 2, padding: "12px 14px", marginBottom: 18, background: T.faint } },
+    h("div", { style: { fontSize: 14, fontWeight: 600, color: T.text } }, "Automatic backup"),
     h("div", { style: { fontSize: 12.5, color: T.muted, lineHeight: 1.5, marginTop: 3 } }, on
       ? "Your data is copied to your private GitHub repository after changes (at most every 30 minutes), so the monthly check can see what you ticked."
       : "Copies your data to a private GitHub repository of yours, so the monthly check can see what you ticked. Set up once: the repository, and a token that can write only to it."),
-    on && h("div", { "data-testid": "backup-status", style: { fontSize: 12.5, marginTop: 8, color: cfg.lastError ? T.red : T.green, fontWeight: 600 } },
+    on && h("div", { "data-testid": "backup-status", style: { fontSize: 12.5, marginTop: 8, color: cfg.lastError ? T.red : T.green, fontWeight: 500 } },
       cfg.lastError ? `Last try failed: ${cfg.lastError}` : when ? `\u2713 Backed up ${when.toLocaleDateString(undefined, { day: "numeric", month: "short" })}, ${when.toTimeString().slice(0, 5)} \u2192 ${cfg.repo}` : "Set up — first copy pending"),
     !on && h("div", null,
       h("input", { "data-testid": "backup-repo", value: repo, onChange: e => setRepo(e.target.value), placeholder: "owner/repository (private)", autoCapitalize: "off", autoCorrect: "off", spellCheck: false, style: field }),
       h("input", { "data-testid": "backup-token", value: token, onChange: e => setToken(e.target.value), placeholder: "token (github_pat_…)", type: "password", autoComplete: "off", style: field })),
     h("div", { style: { display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" } },
-      !on && h("button", { "data-testid": "backup-save", disabled: busy || !validBackupRepo(repo) || token.trim().length < 20, onClick: save, style: { padding: "7px 14px", borderRadius: 100, border: "none", background: T.accent, color: "#fff", fontSize: 12.5, fontWeight: 700, cursor: "pointer", opacity: busy || !validBackupRepo(repo) || token.trim().length < 20 ? 0.5 : 1, fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif" } }, busy ? "Saving\u2026" : "Turn on"),
-      on && h("button", { "data-testid": "backup-now", disabled: busy, onClick: now, style: { padding: "7px 14px", borderRadius: 100, border: `1.5px solid ${T.accent}55`, background: T.accentSoft, color: T.accent, fontSize: 12.5, fontWeight: 700, cursor: "pointer", fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif" } }, busy ? "Backing up\u2026" : "Back up now"),
-      on && h("button", { "data-testid": "backup-off", onClick: off, style: { padding: "7px 14px", borderRadius: 100, border: `1.5px solid ${T.border}`, background: "transparent", color: T.muted, fontSize: 12.5, fontWeight: 600, cursor: "pointer", fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif" } }, "Turn off")));
+      !on && h("button", { "data-testid": "backup-save", disabled: busy || !validBackupRepo(repo) || token.trim().length < 20, onClick: save, style: { padding: "7px 14px", borderRadius: 2, border: "none", background: T.accent, color: "#fff", fontSize: 12.5, fontWeight: 600, cursor: "pointer", opacity: busy || !validBackupRepo(repo) || token.trim().length < 20 ? 0.5 : 1, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" } }, busy ? "Saving\u2026" : "Turn on"),
+      on && h("button", { "data-testid": "backup-now", disabled: busy, onClick: now, style: { padding: "7px 14px", borderRadius: 2, border: `1.5px solid ${T.accent}55`, background: T.accentSoft, color: T.accent, fontSize: 12.5, fontWeight: 600, cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif" } }, busy ? "Backing up\u2026" : "Back up now"),
+      on && h("button", { "data-testid": "backup-off", onClick: off, style: { padding: "7px 14px", borderRadius: 2, border: `1.5px solid ${T.border}`, background: "transparent", color: T.muted, fontSize: 12.5, fontWeight: 500, cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif" } }, "Turn off")));
 };
 // Idea "ui-header" (2026-11-30): Sync and "load the latest version" are
 // rare, so they live behind ⋯ rather than taking the header.
 const HeaderMenu = ({ onSync, onRefresh, refreshing, newerVersion, themePref = "auto", isDark = false, onTheme }) => {
   const h = React.createElement;
   const [open, setOpen] = useState(false);
-  const item = { display: "flex", alignItems: "center", gap: 10, width: "100%", padding: "11px 14px", background: "transparent", border: "none", color: T.text, fontSize: 13, fontWeight: 600, textAlign: "left", cursor: "pointer", fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif", whiteSpace: "nowrap" };
+  const item = { display: "flex", alignItems: "center", gap: 10, width: "100%", padding: "11px 14px", background: "transparent", border: "none", color: T.text, fontSize: 13, fontWeight: 500, textAlign: "left", cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif", whiteSpace: "nowrap" };
   return h("div", { style: { position: "relative" } },
     h("button", {
       "data-testid": "header-menu",
       "aria-label": "More",
       "aria-expanded": open ? "true" : "false",
       onClick: () => setOpen(o => !o),
-      style: { position: "relative", zIndex: open ? 902 : "auto", width: 34, height: 32, borderRadius: 100, border: `1.5px solid ${T.border}`, background: "transparent", color: T.muted, fontSize: 17, lineHeight: 1, padding: 0, cursor: "pointer", fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif" }
+      style: { position: "relative", zIndex: open ? 902 : "auto", width: 34, height: 32, borderRadius: 2, border: `1.5px solid ${T.border}`, background: "transparent", color: T.muted, fontSize: 17, lineHeight: 1, padding: 0, cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
     }, "\u22ef", newerVersion && h("span", { "data-testid": "header-menu-dot", style: { position: "absolute", top: -2, right: -2, width: 9, height: 9, borderRadius: "50%", background: T.accent, border: `2px solid ${T.card}` } })),
     open && h("div", { onClick: () => setOpen(false), style: { position: "fixed", inset: 0, zIndex: 900 } }),
     open && h("div", {
       "data-testid": "header-menu-list",
-      style: { position: "absolute", right: 0, top: 38, zIndex: 901, background: T.card, border: `1px solid ${T.border}`, borderRadius: 12, boxShadow: T.shadowMd, overflow: "hidden", minWidth: 210 }
+      style: { position: "absolute", right: 0, top: 38, zIndex: 901, background: T.card, border: `1px solid ${T.border}`, borderRadius: 2, boxShadow: T.shadowMd, overflow: "hidden", minWidth: 210 }
     },
       h("button", { "data-testid": "menu-sync", style: item, onClick: () => { setOpen(false); onSync(); } }, "\u21c4 Sync & backup"),
       h("div", { style: { height: 1, background: T.border } }),
@@ -10088,16 +10210,16 @@ const ReportButton = ({ profile, tabName, inBar, purpose, label }) => {
         height: label ? 36 : inBar ? 32 : 38,
         minWidth: inBar ? 32 : 38,
         padding: status === "ready" ? "0 12px" : 0,
-        borderRadius: 100,
+        borderRadius: 2,
         border: `1.5px solid ${T.accent}`,
         background: status === "ready" ? T.accent : inBar ? T.accentSoft : "rgba(255,255,255,0.92)",
         color: status === "ready" ? "#fff" : T.accent,
         boxShadow: inBar ? "none" : "0 2px 10px rgba(44,36,32,0.15)",
         fontSize: status === "ready" ? 12 : inBar ? 15 : 17,
         whiteSpace: "nowrap",
-        fontWeight: 700,
+        fontWeight: 600,
         cursor: "pointer",
-        fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif",
+        fontFamily: "'Jost','Assistant',-apple-system,sans-serif",
         lineHeight: 1,
         ...(label ? { padding: "0 16px", fontSize: 13, background: status === "ready" ? T.accent : T.card, boxShadow: "none" } : {})
       }
@@ -10105,8 +10227,8 @@ const ReportButton = ({ profile, tabName, inBar, purpose, label }) => {
     msg && h("div", {
       "data-testid": "report-msg",
       style: inBar || label
-        ? { position: "fixed", left: "50%", transform: "translateX(-50%)", bottom: "calc(18px + env(safe-area-inset-bottom))", zIndex: 1000, background: T.toastBg, color: "#fff", fontSize: 12, padding: "8px 12px", borderRadius: 10, maxWidth: 280, fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif", boxShadow: T.shadowMd }
-        : { pointerEvents: "auto", background: T.text, color: "#fff", fontSize: 12, padding: "7px 11px", borderRadius: 10, maxWidth: 240, fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif" }
+        ? { position: "fixed", left: "50%", transform: "translateX(-50%)", bottom: "calc(18px + env(safe-area-inset-bottom))", zIndex: 1000, background: T.toastBg, color: "#fff", fontSize: 12, padding: "8px 12px", borderRadius: 2, maxWidth: 280, fontFamily: "'Jost','Assistant',-apple-system,sans-serif", boxShadow: T.shadowMd }
+        : { pointerEvents: "auto", background: T.text, color: "#fff", fontSize: 12, padding: "7px 11px", borderRadius: 2, maxWidth: 240, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
     }, msg));
 };
 // Israel, 2026-11-11: Claude's proposals (UX, UI, the monthly check-up)
@@ -10177,16 +10299,16 @@ const SkinCheckin = ({ profile, onUpdate }) => {
   if (!checkinDue(profile, today)) return null;
   return h("div", {
     "data-testid": "skin-checkin",
-    style: { background: T.card, border: `1px solid ${T.border}`, borderRadius: 16, padding: "12px 14px", margin: "0 0 12px", boxShadow: T.shadow, fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif" }
+    style: { background: T.card, border: `1px solid ${T.border}`, borderRadius: 0, padding: "16px 16px", margin: "0 0 18px", boxShadow: "none", fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
   },
     h("div", { style: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8, marginBottom: 10 } },
-      h("div", { style: { fontSize: 19, fontWeight: 600, color: T.text, fontFamily: "'Cormorant Garamond','Frank Ruhl Libre',serif" } }, "How's your skin this week?"),
-      h("button", { "data-testid": "checkin-later", onClick: () => onUpdate({ checkinSnooze: today }), style: { background: "none", border: "none", color: T.muted, fontSize: 12, textDecoration: "underline", cursor: "pointer", padding: 0, fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif" } }, "Later")),
+      h("div", { style: { fontSize: 18, fontWeight: 400, color: T.text, fontFamily: "'Bodoni Moda','Frank Ruhl Libre',serif" } }, "How's your skin this week?"),
+      h("button", { "data-testid": "checkin-later", onClick: () => onUpdate({ checkinSnooze: today }), style: { background: "none", border: "none", color: T.muted, fontSize: 12, textDecoration: "underline", cursor: "pointer", padding: 0, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" } }, "Later")),
     h("div", { style: { display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 6 } },
       CHECKIN_ANSWERS.map(([key, icon, label]) => h("button", {
         key, "data-testid": `checkin-${key}`,
         onClick: () => onUpdate(recordCheckin(profile, key, today)),
-        style: { display: "flex", flexDirection: "column", alignItems: "center", gap: 3, padding: "11px 2px", borderRadius: 12, border: `1px solid ${T.border}`, background: T.faint, color: T.text, fontSize: 12, fontWeight: 500, letterSpacing: "0.02em", cursor: "pointer", fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif" }
+        style: { display: "flex", flexDirection: "column", alignItems: "center", gap: 3, padding: "11px 2px", borderRadius: 0, border: `1px solid ${T.text}`, background: "transparent", color: T.text, fontSize: 9.5, fontWeight: 500, letterSpacing: "0.14em", textTransform: "uppercase", cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
       }, label))));
 };
 // { open, accepted, rejected } over the cards currently in the list.
@@ -10208,11 +10330,11 @@ const SuggestionsTab = ({ profile, onUpdate }) => {
   const sum = suggestionSummary(profile);
   const btn = (label, color, soft, onClick, testid) => h("button", {
     onClick, "data-testid": testid,
-    style: { background: soft, color, border: `1.5px solid ${color}55`, borderRadius: 100, padding: "7px 16px", fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif" }
+    style: { background: soft, color, border: `1.5px solid ${color}55`, borderRadius: 2, padding: "7px 16px", fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
   }, label);
-  return h("div", { dir: "rtl", "data-testid": "suggestions", style: { display: "flex", flexDirection: "column", gap: 14, fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif", textAlign: "right" } },
+  return h("div", { dir: "rtl", "data-testid": "suggestions", style: { display: "flex", flexDirection: "column", gap: 14, fontFamily: "'Jost','Assistant',-apple-system,sans-serif", textAlign: "right" } },
     h(Card, null,
-      h("div", { style: { fontSize: 20, fontWeight: 700, color: T.text, marginBottom: 4 } }, "הצעות לשיפור"),
+      h("div", { style: { fontSize: 20, fontWeight: 600, color: T.text, marginBottom: 4 } }, "הצעות לשיפור"),
       h("div", { "data-testid": "suggestions-summary", style: { fontSize: 13, color: T.muted, lineHeight: 1.5 } }, `${sum.open} ממתינות · ${sum.accepted} אושרו · ${sum.rejected} נדחו`),
       h("div", { style: { fontSize: 13, color: T.text, lineHeight: 1.5, marginTop: 8 } }, "אשר או דחה כל הצעה. כשתסיים, לחץ על ✦ ושלח ל־Claude: מה שאישרת ייבנה, ומה שדחית לא יחזור.")),
     (() => {
@@ -10220,34 +10342,34 @@ const SuggestionsTab = ({ profile, onUpdate }) => {
       const fmt = ds => { const [y, m, dd] = ds.split("-").map(Number); return `${dd}.${m}`; };
       return h("div", {
         "data-testid": "checkup-card", "data-due": cs.due ? "1" : "0",
-        style: { background: cs.due ? T.accentSoft : T.card, border: `1px solid ${cs.due ? T.accent + "66" : T.border}`, borderRadius: 16, padding: "14px 16px" }
+        style: { background: cs.due ? T.accentSoft : T.card, border: `1px solid ${cs.due ? T.accent + "66" : T.border}`, borderRadius: 2, padding: "14px 16px" }
       },
-        h("div", { style: { fontSize: 15, fontWeight: 700, color: T.text, marginBottom: 4 } }, cs.due ? "הגיע הזמן לבדיקה החודשית" : "בדיקה חודשית"),
+        h("div", { style: { fontSize: 15, fontWeight: 600, color: T.text, marginBottom: 4 } }, cs.due ? "הגיע הזמן לבדיקה החודשית" : "בדיקה חודשית"),
         h("div", { style: { fontSize: 13, color: T.muted, lineHeight: 1.5 } }, cs.due
           ? `הבדיקה האחרונה הייתה ב־${fmt(cs.last)}. שלח דוח, או פשוט שאל את Claude משהו: בפנייה הראשונה אחרי 30 יום הוא בודק את הרוטינה, את מה שסימנת מול מה שתוכנן, ואם יצאו מוצרים טובים יותר.`
           : `הבאה ב־${fmt(cs.next)} (עוד ${cs.daysLeft} ימים). חוץ מזה, ב־1 בכל חודש רצה בדיקה אוטומטית שמוסיפה כאן הצעות.`),
         cs.due && h("div", { style: { marginTop: 12 } }, h(ReportButton, { profile, tabName: "💡 Ideas", purpose: "monthly-checkup", label: "✦ שלח דוח לבדיקה" })));
     })(),
-    h("div", { "data-testid": "claude-changes", style: { background: T.card, border: `1px solid ${T.border}`, borderRadius: 16, padding: "14px 16px" } },
-      h("div", { style: { fontSize: 15, fontWeight: 700, color: T.text, marginBottom: 2 } }, "מה Claude שינה"),
+    h("div", { "data-testid": "claude-changes", style: { background: T.card, border: `1px solid ${T.border}`, borderRadius: 2, padding: "14px 16px" } },
+      h("div", { style: { fontSize: 15, fontWeight: 600, color: T.text, marginBottom: 2 } }, "מה Claude שינה"),
       h("div", { style: { fontSize: 12.5, color: T.muted, lineHeight: 1.5, marginBottom: 10 } }, "שינויים קטנים Claude עושה לבד ומדווח כאן. שינויים גדולים, כמו להוסיף, להוציא או להחליף מוצר, מופיעים כהצעה ומחכים לאישור שלך."),
       CLAUDE_CHANGES.slice(0, 8).map((c, i) => h("div", { key: i, "data-testid": "claude-change", style: { display: "flex", gap: 10, fontSize: 13, color: T.text, lineHeight: 1.5, padding: "6px 0", borderTop: i ? `1px solid ${T.border}` : "none" } },
         h("span", { style: { color: T.muted, flexShrink: 0, fontSize: 12, paddingTop: 1 } }, c.date.slice(8) + "." + String(+c.date.slice(5, 7))),
         h("span", null, c.text)))),
     IDEA_GROUPS.filter(([g]) => IDEAS.some(s => s.group === g)).map(([g, label]) => h("div", { key: g, "data-testid": `idea-group-${g}`, style: { display: "flex", flexDirection: "column", gap: 10 } },
-      h("div", { style: { fontSize: 12, fontWeight: 700, color: T.muted, letterSpacing: "0.04em", padding: "4px 6px 0" } }, label),
+      h("div", { style: { fontSize: 12, fontWeight: 600, color: T.muted, letterSpacing: "0.04em", padding: "4px 6px 0" } }, label),
       IDEAS.filter(s => s.group === g).map(s => {
         const dec = d[s.id] && d[s.id].decision;
         return h("div", {
           key: s.id, "data-testid": `suggestion-${s.id}`, "data-decision": dec || "open",
-          style: { background: T.card, border: `1px solid ${dec === "accept" ? T.green + "66" : T.border}`, borderRadius: 16, padding: "14px 16px", opacity: dec === "reject" ? 0.55 : 1 }
+          style: { background: T.card, border: `1px solid ${dec === "accept" ? T.green + "66" : T.border}`, borderRadius: 2, padding: "14px 16px", opacity: dec === "reject" ? 0.55 : 1 }
         },
-          h("div", { style: { fontSize: 15, fontWeight: 700, color: T.text, marginBottom: 4 } }, s.title),
+          h("div", { style: { fontSize: 15, fontWeight: 600, color: T.text, marginBottom: 4 } }, s.title),
           h("div", { style: { fontSize: 13.5, color: T.text, lineHeight: 1.55, marginBottom: 12 } }, s.body),
           dec
             ? h("div", { style: { display: "flex", alignItems: "center", gap: 12 } },
-                h("span", { style: { fontSize: 13, fontWeight: 700, color: dec === "accept" ? T.green : T.muted } }, dec === "accept" ? "✓ אושר" : "✕ נדחה"),
-                h("button", { onClick: () => onUpdate(decideSuggestion(profile, s.id, null)), "data-testid": `undo-${s.id}`, style: { background: "none", border: "none", color: T.muted, fontSize: 12.5, textDecoration: "underline", cursor: "pointer", fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif" } }, "בטל"))
+                h("span", { style: { fontSize: 13, fontWeight: 600, color: dec === "accept" ? T.green : T.muted } }, dec === "accept" ? "✓ אושר" : "✕ נדחה"),
+                h("button", { onClick: () => onUpdate(decideSuggestion(profile, s.id, null)), "data-testid": `undo-${s.id}`, style: { background: "none", border: "none", color: T.muted, fontSize: 12.5, textDecoration: "underline", cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif" } }, "בטל"))
             : h("div", { style: { display: "flex", gap: 10 } },
                 btn("✓ אשר", T.green, T.greenSoft, () => onUpdate(decideSuggestion(profile, s.id, "accept")), `accept-${s.id}`),
                 btn("✕ דחה", T.muted, T.faint, () => onUpdate(decideSuggestion(profile, s.id, "reject")), `reject-${s.id}`)));
@@ -10460,9 +10582,9 @@ function App() {
           }
         }, /*#__PURE__*/React.createElement(Card, null, /*#__PURE__*/React.createElement("div", {
           style: {
-            fontFamily: "'Cormorant Garamond','Frank Ruhl Libre',serif",
+            fontFamily: "'Bodoni Moda','Frank Ruhl Libre',serif",
             fontSize: 22,
-            fontWeight: 600,
+            fontWeight: 500,
             color: T.text,
             marginBottom: 4
           }
@@ -10505,9 +10627,9 @@ function App() {
           onUpdate: update
         }), /*#__PURE__*/React.createElement(Card, null, /*#__PURE__*/React.createElement("div", {
           style: {
-            fontFamily: "'Cormorant Garamond','Frank Ruhl Libre',serif",
+            fontFamily: "'Bodoni Moda','Frank Ruhl Libre',serif",
             fontSize: 20,
-            fontWeight: 600,
+            fontWeight: 500,
             color: T.text,
             marginBottom: 4
           }
@@ -10544,7 +10666,7 @@ function App() {
           style: {
             width: 80,
             height: 80,
-            borderRadius: 10,
+            borderRadius: 2,
             objectFit: "cover",
             border: `2px solid ${T.border}`
           }
@@ -10565,7 +10687,7 @@ function App() {
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif",
+            fontFamily: "'Jost','Assistant',-apple-system,sans-serif",
             padding: 0
           }
         }, "✕")))), !imgLoading && /*#__PURE__*/React.createElement("div", {
@@ -10585,11 +10707,11 @@ function App() {
           style: {
             background: T.accent,
             color: "#fff",
-            borderRadius: 100,
+            borderRadius: 2,
             padding: "10px 18px",
             fontSize: 13,
-            fontWeight: 600,
-            fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif"
+            fontWeight: 500,
+            fontFamily: "'Jost','Assistant',-apple-system,sans-serif"
           }
         }, "Camera"), /*#__PURE__*/React.createElement("input", {
           id: "photo-profile-cam",
@@ -10618,11 +10740,11 @@ function App() {
             background: T.faint,
             color: T.accent,
             border: `1.5px solid ${T.accent}44`,
-            borderRadius: 100,
+            borderRadius: 2,
             padding: "10px 18px",
             fontSize: 13,
-            fontWeight: 600,
-            fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif"
+            fontWeight: 500,
+            fontFamily: "'Jost','Assistant',-apple-system,sans-serif"
           }
         }, "Gallery"), /*#__PURE__*/React.createElement("input", {
           id: "photo-profile-lib",
@@ -10645,7 +10767,7 @@ function App() {
             fontSize: 12,
             background: T.redSoft,
             padding: "10px 12px",
-            borderRadius: 8
+            borderRadius: 2
           }
         }, "⚠️ ", imgError)));
       case 2:
@@ -10666,70 +10788,63 @@ function App() {
     style: {
       minHeight: "100vh",
       background: T.bg,
-      fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif"
+      fontFamily: "'Jost','Assistant',-apple-system,sans-serif"
     }
   }, /*#__PURE__*/React.createElement("style", null, `
         input:focus,select:focus,textarea:focus{border-color:${T.accent}!important;box-shadow:0 0 0 3px ${T.accentSoft}!important;}
         button:hover:not(:disabled){opacity:0.9;}
-        input,select,textarea{font-family:'Hanken Grotesk','Assistant',-apple-system,sans-serif;}
+        input,select,textarea{font-family:'Jost','Assistant',-apple-system,sans-serif;}
       `), /*#__PURE__*/React.createElement("div", {
-    // The masthead: a quiet serif wordmark on the paper, one hairline under
-    // it — no badge, no gradient (2026-12-11 facelift).
+    // The masthead: a centred Didone wordmark in spaced capitals, the way a
+    // maison signs its boutique — one hairline under it (2026-12-17).
     "data-testid": "masthead",
     style: {
       background: T.bg,
       borderBottom: `1px solid ${T.border}`,
-      padding: "14px 18px 12px",
+      padding: "18px 18px 14px",
       display: "flex",
       alignItems: "center",
-      gap: 12
+      position: "relative",
+      minHeight: 64
     }
   }, /*#__PURE__*/React.createElement("div", {
-    "aria-hidden": "true",
+    style: { flex: 1, textAlign: "center", padding: "0 44px" }
+  }, /*#__PURE__*/React.createElement("div", {
     style: {
-      width: 34,
-      height: 34,
-      borderRadius: "50%",
-      border: `1px solid ${T.accent}`,
-      color: T.accent,
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      fontFamily: "'Cormorant Garamond','Frank Ruhl Libre',serif",
-      fontStyle: "italic",
-      fontSize: 18,
+      fontFamily: "'Bodoni Moda','Frank Ruhl Libre',serif",
+      fontSize: 21,
       fontWeight: 500,
-      letterSpacing: "0.02em",
-      flexShrink: 0
-    }
-  }, "SR"), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontFamily: "'Cormorant Garamond','Frank Ruhl Libre',serif",
-      fontSize: 25,
-      fontWeight: 500,
-      letterSpacing: "0.01em",
-      lineHeight: 1.05,
-      color: T.text
+      letterSpacing: "0.32em",
+      textTransform: "uppercase",
+      lineHeight: 1.1,
+      color: T.text,
+      paddingLeft: "0.32em"
     }
   }, "Skin Ritual"), /*#__PURE__*/React.createElement("div", {
     style: {
-      fontSize: 9.5,
+      fontSize: 8.5,
       color: T.muted,
-      letterSpacing: "0.2em",
+      letterSpacing: "0.34em",
       textTransform: "uppercase",
-      marginTop: 3,
-      fontWeight: 500
+      marginTop: 6,
+      fontWeight: 400,
+      paddingLeft: "0.34em"
     }
-  }, "Daily ritual", /*#__PURE__*/React.createElement("span", {
+  }, "The daily ritual", /*#__PURE__*/React.createElement("span", {
     style: {
       textTransform: "none",
-      letterSpacing: "0.04em",
-      opacity: 0.65,
+      letterSpacing: "0.06em",
+      opacity: 0.6,
       marginLeft: 8
     }
   }, "v", APP_VERSION))), /*#__PURE__*/React.createElement("div", {
     style: {
-      marginLeft: "auto",
+      // no transform here: it would make the menu's full-screen tap-catcher
+      // (position: fixed) only as big as this box
+      position: "absolute",
+      right: 14,
+      top: 0,
+      bottom: 0,
       display: "flex",
       alignItems: "center",
       gap: 10
@@ -10738,7 +10853,7 @@ function App() {
     style: {
       fontSize: 11,
       color: T.green,
-      fontWeight: 600
+      fontWeight: 500
     }
   }, "✓ Saved"), /*#__PURE__*/React.createElement(HeaderMenu, {
     onSync: () => {
@@ -10760,7 +10875,7 @@ function App() {
       textAlign: "center",
       padding: "8px 12px",
       fontSize: 12,
-      fontWeight: 600,
+      fontWeight: 500,
       cursor: "pointer"
     }
   }, "⟳ Update available (v", newerVersion, ") — tap to refresh"), /*#__PURE__*/React.createElement("div", {
@@ -10796,7 +10911,7 @@ function App() {
       letterSpacing: "0.16em",
       textTransform: "uppercase",
       cursor: "pointer",
-      fontFamily: "'Hanken Grotesk','Assistant',-apple-system,sans-serif",
+      fontFamily: "'Jost','Assistant',-apple-system,sans-serif",
       transition: "all 0.15s"
     }
   }, tab, i === 3 && suggestionSummary(profile).open > 0 && /*#__PURE__*/React.createElement("span", {
@@ -10805,10 +10920,10 @@ function App() {
       marginLeft: 5,
       background: T.accent,
       color: "#fff",
-      borderRadius: 100,
+      borderRadius: 2,
       padding: "1px 6px",
       fontSize: 10,
-      fontWeight: 700
+      fontWeight: 600
     }
   }, suggestionSummary(profile).open))), /*#__PURE__*/React.createElement(ReportButton, {
     profile: profile,
@@ -10836,7 +10951,7 @@ function App() {
     onClick: e => e.stopPropagation(),
     style: {
       background: T.card,
-      borderRadius: 20,
+      borderRadius: 2,
       width: "100%",
       maxWidth: 520,
       maxHeight: "85vh",
@@ -10853,9 +10968,9 @@ function App() {
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      fontFamily: "'Cormorant Garamond','Frank Ruhl Libre',serif",
+      fontFamily: "'Bodoni Moda','Frank Ruhl Libre',serif",
       fontSize: 22,
-      fontWeight: 600,
+      fontWeight: 500,
       color: T.text
     }
   }, "Sync & backup"), /*#__PURE__*/React.createElement("button", {
@@ -10910,7 +11025,7 @@ function App() {
       height: 90,
       background: T.faint,
       border: `1.5px solid ${T.border}`,
-      borderRadius: 10,
+      borderRadius: 2,
       padding: "10px 12px",
       fontSize: 10,
       color: T.muted,
@@ -10932,7 +11047,7 @@ function App() {
       height: 90,
       background: T.faint,
       border: `1.5px solid ${T.border}`,
-      borderRadius: 10,
+      borderRadius: 2,
       padding: "10px 12px",
       fontSize: 10,
       color: T.text,
@@ -10953,8 +11068,8 @@ function App() {
       marginTop: 14,
       fontSize: 13,
       padding: "10px 14px",
-      borderRadius: 10,
-      fontWeight: 600,
+      borderRadius: 2,
+      fontWeight: 500,
       background: dataMsg.startsWith("✓") ? T.greenSoft : T.accentSoft,
       color: dataMsg.startsWith("✓") ? T.green : T.accent
     }

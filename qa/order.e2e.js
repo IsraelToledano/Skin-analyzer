@@ -18,7 +18,7 @@ await ctx.addInitScript(({seed})=>{const R=Date;const fx=new R(2026,8,20,20,30).
   localStorage.setItem('skinritual_v4',JSON.stringify({v:4,profile:seed}));},{seed:profile({products,migrations:MIG})});
 const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.goto('http://localhost:8141/');await page.waitForSelector('[data-testid=usage-toggle]');
-const readOrder=()=>page.evaluate(()=>[...document.querySelectorAll('[data-testid=usage-toggle]')].map(b=>b.closest('div[style*="flex-wrap"]').querySelector('span[style*="font-weight: 600"]').innerText.replace(/^\d+\.\s*/,'').split(' · ')[0].trim()));
+const readOrder=()=>page.evaluate(()=>[...document.querySelectorAll('[data-testid=usage-toggle]')].map(b=>b.closest('div[style*="flex-wrap"]').querySelector('[data-testid=step-name]').innerText.replace(/^\d{2}\s*/,'').split(' · ')[0].trim()));
 let order=await readOrder();
 console.log('   rendered:',order.join(' → '));
 const idx=n=>order.findIndex(x=>x.startsWith(n));

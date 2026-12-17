@@ -23,8 +23,8 @@ const open=async({hour=9,scheme='light',theme=null,seedX={}}={})=>{
   ok(days.length===7&&days[0].d==='2026-11-29'&&days[6].d==='2026-12-05','the week strip: Sun 29 to Sat 5');
   ok(days.every(x=>['tretinoin','rest'].includes(x.k))&&days.some(x=>x.k==='tretinoin')&&days.some(x=>x.k==='rest'),'each evening named (tretinoin or rest here): '+days.map(x=>x.k).join());
   ok(days[1].k===(await page.getAttribute('[data-testid=night-badge]','data-kind')),'today\'s cell matches the evening badge');
-  ok(/Tret/.test(days[1].t),'the cell shows the short tag');
-  ok((await page.getAttribute('[data-testid=night-badge]','data-kind'))==='tretinoin'&&/Tretinoin night/.test(await page.innerText('[data-testid=night-badge]')),'the evening header says "Tretinoin night"');
+  ok(/Tret/i.test(days[1].t),'the cell shows the short tag');
+  ok((await page.getAttribute('[data-testid=night-badge]','data-kind'))==='tretinoin'&&/Tretinoin night/i.test(await page.innerText('[data-testid=night-badge]')),'the evening header says "Tretinoin night"');
   await page.click('[data-testid=week-day][data-date="2026-12-02"]');await page.waitForTimeout(200);
   ok(/Dec 2/.test(await page.innerText('[data-testid=calendar-date]')),'tapping a day opens it');
   ok(await page.locator('[data-testid=skin-checkin]').count()===0,'the check-in only shows on today');
@@ -43,7 +43,7 @@ const open=async({hour=9,scheme='light',theme=null,seedX={}}={})=>{
   ok((await page.getAttribute('[data-testid=menu-theme]','data-pref'))==='auto'&&/light now/.test(await page.innerText('[data-testid=menu-theme]')),'Appearance: Auto (light now) at 9:00');
   await page.click('[data-testid=menu-theme]');await page.waitForTimeout(150);
   ok((await page.evaluate(()=>document.documentElement.dataset.theme))==='dark'&&(await page.getAttribute('[data-testid=menu-theme]','data-pref'))==='dark','→ Dark');
-  const bg=await page.evaluate(()=>getComputedStyle(document.body).backgroundColor);ok(bg==='rgb(19, 17, 15)','dark background, espresso #13110F ('+bg+')');
+  const bg=await page.evaluate(()=>getComputedStyle(document.body).backgroundColor);ok(bg==='rgb(11, 11, 11)','dark background, black #0B0B0B ('+bg+')');
   await page.click('[data-testid=menu-theme]');await page.waitForTimeout(150);
   ok((await page.evaluate(()=>document.documentElement.dataset.theme))==='light','→ Light');
   await page.click('[data-testid=menu-theme]');await page.waitForTimeout(150);

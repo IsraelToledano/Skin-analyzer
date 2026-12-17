@@ -16,7 +16,7 @@ await ctx.addInitScript(({seed})=>{const R=Date;const fx=new R(2026,8,20,20,30).
   if(!localStorage.getItem('skinritual_v4'))localStorage.setItem('skinritual_v4',JSON.stringify({v:4,profile:seed}));},{seed:profile({products,migrations:MIG})});
 const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.goto('http://localhost:8157/');await page.waitForSelector('[data-testid=usage-toggle]');
-const names=async()=>page.evaluate(()=>[...document.querySelectorAll('[data-testid=usage-toggle]')].map(b=>b.closest('div[style*="flex-wrap"]').innerText.split('\n').find(l=>/^\d+\./.test(l))||''));
+const names=async()=>page.evaluate(()=>[...document.querySelectorAll('[data-testid=usage-toggle]')].map(b=>b.closest('div[style*="flex-wrap"]').innerText.split('\n').find(l=>/^\d{2}/.test(l))||''));
 const row=n=>page.locator('div[style*="flex-wrap"]',{has:page.locator(`span:has-text("${n}")`)}).last();
 const swapTo=async(from,to)=>{await row(from).getByRole('button',{name:/Swap/}).click();await page.waitForSelector('[data-testid=picker-row]');
   await page.locator('[data-testid=picker-row]',{hasText:to}).first().click();await page.waitForTimeout(250);};
