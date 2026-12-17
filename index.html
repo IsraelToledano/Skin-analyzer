@@ -220,7 +220,7 @@ try { if (typeof window !== "undefined" && typeof document !== "undefined" && ty
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2026-12-18.2";
+const APP_VERSION = "2026-12-18.3";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -632,6 +632,9 @@ const isWashOffMask = p => detectType(p) === "mask" && /clay|pore mask|pore clea
 // but it put a leave-on acid before the toner, against the makers' own
 // directions (Paula's Choice: after cleansing and toning). A leave-on acid
 // now goes after the toner (22) and before essences and serums.
+// The Microfoliant on his evenings (2026-12-18): in the shower after the
+// face wash, and on tretinoin skin lighter and shorter than the label.
+const MICROFOLIANT_HOWTO = "In the shower, after your face wash: \u00bd teaspoon into wet hands, add water to a paste, then massage very lightly for 30 seconds, away from the eyes. Rinse, pat dry. Skip it if red, peeling or stinging, or you shaved today.";
 const isWashOffExfoliant = p => !!p && detectType(p) === "exfoliant" && (isRinseOffProduct(p) || /microfoliant|powder exfoliant|peeling solution|gel peel/.test([p.genericName, p.brandName].filter(Boolean).join(" ").toLowerCase()));
 const canonicalStepOrder = p => isWashOffMask(p) ? 16 : detectType(p) === "exfoliant" ? (isWashOffExfoliant(p) ? 18 : 22) : CATEGORY_STEP_ORDER[detectType(p)] ?? 50;
 // The step cap is about how much you're asking your FACE to absorb in one
@@ -3583,7 +3586,7 @@ const MIGRATIONS = [{
     const NOTES = [
       [/skin1004.*cleansing oil|centella light cleansing oil/, "1–2 pumps into dry hands and roll gently over a dry face. Add a little water until it turns milky, then rinse with lukewarm water."],
       [/exfoliating sa cleanser|cetaphil/, "Massage onto damp skin for about 30 seconds, then rinse with lukewarm water."],
-      [/microfoliant/, "About ½ teaspoon into wet hands, work it into a creamy paste, massage gently for about a minute (away from the eyes), then rinse thoroughly."],
+      [/microfoliant/, MICROFOLIANT_HOWTO],
       [/2% bha liquid/, "Sweep over the face with a cotton pad or press in with your palms. Don't rinse."],
       [/vinopure blemish control/, "A few drops over clean, dry skin — focus on the T-zone and breakout areas. Don't rinse."],
       [/indian healing clay/, "Mix with water (gentler than vinegar) into a smooth paste in a non-metal bowl. Thin layer, away from eyes and mouth. 10 minutes max, then rinse with warm water — don't scrub."],
@@ -4625,6 +4628,28 @@ const MIGRATIONS = [{
     });
     return changed ? { ...profile, products } : profile;
   }
+}, {
+  id: "microfoliant_monthly_v1",
+  // Israel, 2026-12-18: "the powder exfoliant should be part of the monthly
+  // routine". Paused since the rest week (Dec 5); back on the schedule as a
+  // Wednesday turn of plan bhaWeek, once in four weeks. The how-to follows
+  // his evening (in the shower, after the face wash) and his tretinoin:
+  // lighter and shorter than the label's minute, with a skip rule.
+  // Only over values we set; a setting he chose by hand stays.
+  apply: profile => {
+    if (todayStr() < "2026-12-18") return profile;
+    const hay = p => [p.genericName, p.brandName].filter(Boolean).join(" ").toLowerCase();
+    const MICRO_OLD = "About \u00bd teaspoon into wet hands, work it into a creamy paste, massage gently for about a minute (away from the eyes), then rinse thoroughly.";
+    let changed = false;
+    const products = (profile.products || []).map(p => {
+      if (!p || !/microfoliant/.test(hay(p)) || !p.restWeekPaused || p.scheduled !== false) return p;
+      const q = { ...p, scheduled: true, session: "pm", frequency: "monthly", ...(p.howTo === MICRO_OLD ? { howTo: MICROFOLIANT_HOWTO } : {}) };
+      delete q.restWeekPaused;
+      changed = true;
+      return q;
+    });
+    return changed ? { ...profile, products } : profile;
+  }
 }];
 const applyMigrations = profile => {
   if (!profile) return profile;
@@ -5329,7 +5354,15 @@ const ROTATION_PLANS = {
   // Mi if it's gone): after the Friday rest, not between two tretinoin
   // nights. (Both from the independent review, 2026-12-17.) The peels'
   // turns don't move.
-  bhaWeek: [{ role: "tretinoin", weekday: 0 }, { role: "exfoliant", weekday: 1, rotate: [["skin perfecting|paula", "some by mi|miracle toner", "skin perfecting|paula", "aha/bha clarifying"]] }, { role: "retinol", weekday: 2, everyWeeks: 4, weekOffset: 1, fallback: "tretinoin" }, { role: "tretinoin", weekday: 2, everyWeeks: 4, weekOffset: 2 }, { role: "tretinoin", weekday: 2, everyWeeks: 4, weekOffset: 3 }, { role: "tretinoin", weekday: 2, everyWeeks: 4, weekOffset: 0 }, { role: "exfoliant", weekday: 3, prefer: "salicylic", othersEvery: 0, rotate: [["blemish control salicylic", "skin perfecting|paula"]] }, { role: "tretinoin", weekday: 4 }, { role: "exfoliant", weekday: 6, everyWeeks: 2, weekOffset: 0, rotate: [[["glycolic acid 7%", "some by mi|miracle toner"]], ["one step peel", "peeling solution", "gel peel"]] }, { role: "mask", weekday: 6, everyWeeks: 2, weekOffset: 1, withSelfTan: true, rotate: [["red bean refreshing", "d[ée]tox", "aztec", "melaxin|dubai peptide"]] }]
+  //   2026-12-18 (Israel: "the powder exfoliant should be part of the
+  //   monthly routine"): the Microfoliant takes every other Vinopure serum
+  //   Wednesday — the week after a clay Saturday, never in a week that
+  //   opened with an AHA Saturday and a toner Monday, and always the one
+  //   before a Glycolic Saturday, never three days before a strong peel. The AHA Saturdays are
+  //   full (the Glycolic and the peels would drop below monthly), and its
+  //   acid is salicylic, like the Wednesday BHAs'. The serum goes to once a
+  //   month; the Paula's keeps its four.
+  bhaWeek: [{ role: "tretinoin", weekday: 0 }, { role: "exfoliant", weekday: 1, rotate: [["skin perfecting|paula", "some by mi|miracle toner", "skin perfecting|paula", "aha/bha clarifying"]] }, { role: "retinol", weekday: 2, everyWeeks: 4, weekOffset: 1, fallback: "tretinoin" }, { role: "tretinoin", weekday: 2, everyWeeks: 4, weekOffset: 2 }, { role: "tretinoin", weekday: 2, everyWeeks: 4, weekOffset: 3 }, { role: "tretinoin", weekday: 2, everyWeeks: 4, weekOffset: 0 }, { role: "exfoliant", weekday: 3, prefer: "salicylic", othersEvery: 0, rotate: [["microfoliant", "skin perfecting|paula", "blemish control salicylic", "skin perfecting|paula"]] }, { role: "tretinoin", weekday: 4 }, { role: "exfoliant", weekday: 6, everyWeeks: 2, weekOffset: 0, rotate: [[["glycolic acid 7%", "some by mi|miracle toner"]], ["one step peel", "peeling solution", "gel peel"]] }, { role: "mask", weekday: 6, everyWeeks: 2, weekOffset: 1, withSelfTan: true, rotate: [["red bean refreshing", "d[ée]tox", "aztec", "melaxin|dubai peptide"]] }]
 };
 const ROTATION_SLOTS = ROTATION_PLANS.winter;
 // The plan in force on `ds`: the latest "rotation" entry on or before it
@@ -6124,7 +6157,9 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
         // takes it, except one night every `othersEvery` days that goes to
         // the other members in their own fair turn — counted from the last
         // such night, or from the day the plan started.
-        if (slot.prefer === "salicylic") {
+        // (with named turns the turn stands: the Wednesday's Microfoliant
+        // turn isn't a BHA, and the BHA preference mustn't overrule it)
+        if (slot.prefer === "salicylic" && !slot.rotate) {
           const since = lastOtherOn[slot.role] || rotationStartOn(procedures, ds);
           // othersEvery: 0 — the slot is always a BHA (winterPores)
           const othersDue = slot.othersEvery !== 0 && (!since || daysBetween(since, ds) >= (slot.othersEvery || 14));
@@ -10217,6 +10252,7 @@ const checkupStatus = (today = todayStr(), last = LAST_CHECKUP) => {
 // and listed here; big ones (adding, removing or replacing a product) come
 // as a card above and wait for him. Newest first.
 const CLAUDE_CHANGES = [
+  { date: "2026-12-18", text: "ה־Microfoliant חוזר, פעם בחודש: ברביעי, בשבוע שאחרי שבת של מסכת חימר ולפני שבת ה־Glycolic — לא לפני פילינג חזק. בתורו נכנס במקום ה־Vinopure הסליצילי (שיורד לפעם בחודש); ה־Paula's נשאר 4 פעמים. במקלחת, אחרי שטיפת הפנים, עיסוי קל מאוד של 30 שניות. למחרת בבוקר בלי שטיפת חומצה." },
   { date: "2026-12-17", text: "הבקרים מאוזנים יותר: Cetaphil SA בשלישי ובחמישי אחד מכל שניים; Caudalie Vinopure בשבת ובחמישי האחר. כל אחד בערך 4–5 פעמים בחודש. הם לא עולים בבוקר של ערב AHA או פילינג, לא בבוקר שאחריו, ולא בבוקר אחרי שיזוף — ואז ה־Anua במקומם. ה־Anua בכל הערבים ובבקרים של שני, רביעי ושישי. כשהם ייגמרו, ה־Anua הוא זה שקונים שוב." },
   { date: "2026-12-17", text: "כל מוצר עולה לפחות פעם בחודש: ה־Glycolic 7% מקבל את שבת ה־AHA של הטונר. ה־COSRX וה־Some By Mi מתחלפים בשני שאחרי שבת של חומצה, במקום ה־BHA של Paula's Choice, כדי שאחרי חומצה וטרטינואין יבוא משהו עדין. ה־BHA יורד מ־8 ל־6 ערבים בחודש." },
   { date: "2026-12-17", text: "רוטציה בין התרחיצים: ה־Anua הוא התרחיץ היומיומי בבוקר ובערב. ה־Cetaphil SA וה־Caudalie Vinopure מתחלפים בשבת בבוקר של שבועות החימר (פעם בחודש כל אחד), אחרי ערב המנוחה. בהוראות שלהם כתוב: במקום התרחיץ הרגיל, לא בנוסף." },

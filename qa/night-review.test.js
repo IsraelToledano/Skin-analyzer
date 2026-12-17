@@ -108,7 +108,9 @@ const review=(label,get,prof,days,{week=null}={})=>{
         // (one Tuesday in four the La Roche-Posay retinol takes tretinoin's place, 2026-12-11)
         // (and since 2026-12-17 the Monday after an AHA Saturday is a mild toner, the Some By Mi or the COSRX, in turn: acid for acid)
         const wedToner=wd(k)===1&&w==='bha'&&got==='acid'&&pl[k].some(p=>/some by mi|miracle toner|aha\/bha clarifying/i.test(p.genericName+' '+(p.brandName||'')));
-        assert.ok(w?got===w||wd(k)===2&&w==='tretinoin'&&got==='retinol'||wedToner:sat.includes(got),`${k} ${W[wd(k)]}: ${got}: ${pl[k].map(nm).join(' > ')}`);});});
+        // (and since 2026-12-18 one Wednesday in four is the Microfoliant's, the BHA's place)
+        const wedMicro=wd(k)===3&&w==='bha'&&got==='acid'&&pl[k].some(p=>/microfoliant/i.test(p.genericName+' '+(p.brandName||'')));
+        assert.ok(w?got===w||wd(k)===2&&w==='tretinoin'&&got==='retinol'||wedToner||wedMicro:sat.includes(got),`${k} ${W[wd(k)]}: ${got}: ${pl[k].map(nm).join(' > ')}`);});});
     // 2026-12-17 ("put them in the monthly scale"): every acid toner and both
     // acid washes come up at least once in any 30 days; the BHA keeps at
     // least six evenings in any four weeks (two Wednesdays went to the toners)
@@ -116,9 +118,28 @@ const review=(label,get,prof,days,{week=null}={})=>{
       if(!prof.products.some(p=>/cetaphil/i.test(p.brandName||'')&&(p.fixedDays||[]).length))return; // a plan built before Dec 17
       const days=[...new Set(keys.map(k=>k.slice(0,10)))].sort().filter(d=>d>='2026-12-17');
       const has=(re,from,n)=>days.filter(d=>d>=from&&d<addDay(from,n)).some(d=>[`${d}:am`,`${d}:pm`].some(k=>(pl[k]||[]).some(p=>re.test(p.genericName+' '+(p.brandName||'')))));
-      const want=[/glycolic acid 7%/i,/aha\/bha clarifying/i,/some by mi|miracle toner/i,/cetaphil/i,/vinopure purifying gel/i].filter(re=>prof.products.some(p=>p.scheduled&&re.test(p.genericName+' '+(p.brandName||''))));
+      const want=[/glycolic acid 7%/i,/aha\/bha clarifying/i,/some by mi|miracle toner/i,/cetaphil/i,/vinopure purifying gel/i,/microfoliant/i,/blemish control salicylic/i].filter(re=>prof.products.some(p=>p.scheduled&&re.test(p.genericName+' '+(p.brandName||''))));
       for(let i=0;i+30<=days.length;i++)want.forEach(re=>assert.ok(has(re,days[i],30),`${re} not between ${days[i]} and ${addDay(days[i],29)}`));
-      for(let i=0;i+28<=days.length;i++){const n=days.slice(i,i+28).filter(d=>NK(pl[`${d}:pm`]||[]).key==='bha').length;assert.ok(n>=6,`${days[i]}: ${n} BHA evenings in 28 days`);}});
+      // (since 2026-12-18 one of them is the Microfoliant's — salicylic too, in a rinse-off: five leave-on BHA evenings at least)
+      const micro=l=>l.some(p=>/microfoliant/i.test(p.genericName+' '+(p.brandName||'')));
+      for(let i=0;i+28<=days.length;i++){const ev=days.slice(i,i+28).map(d=>pl[`${d}:pm`]||[]);const n=ev.filter(l=>NK(l).key==='bha').length,m=ev.filter(micro).length;
+        assert.ok(n+m>=6&&n>=5,`${days[i]}: ${n} BHA evenings and ${m} Microfoliant in 28 days`);}});
+    // 2026-12-18 ("the powder exfoliant should be part of the monthly routine"): its evening, rules from how skin copes
+    t('the Microfoliant: once in any 28 days at most, a Wednesday after a clay Saturday — never in a week with an AHA Saturday or a toner Monday; after the wash, nothing acid or retinoid with it, a hydrating layer after it; the next morning no acid wash, azelaic or strong vitamin C; Saturday not a strong peel',()=>{
+      const micro=l=>l.some(p=>/microfoliant/i.test(hay(p)));const days=[...new Set(keys.map(k=>k.slice(0,10)))].sort();
+      const mk=pms.filter(k=>micro(pl[k]));const ds=mk.map(k=>k.slice(0,10));
+      for(let i=1;i<ds.length;i++)assert.ok((new Date(ds[i])-new Date(ds[i-1]))/864e5>=28,ds.join(', '));
+      mk.forEach(k=>{const d=k.slice(0,10),l=pl[k];assert.strictEqual(wd(k),3,`${k}: not a Wednesday`);
+        const sat=pl[`${addDay(d,-4)}:pm`],mon=pl[`${addDay(d,-2)}:pm`];if(sat)assert.ok(sat.some(clay)&&!acidEve(sat),`${k}: the Saturday before was ${sat.map(nm).join(' > ')}`);
+        if(mon)assert.ok(!mon.some(p=>/some by mi|miracle toner|aha\/bha clarifying/i.test(hay(p))),`${k}: a toner Monday that week`);
+        const mi=l.findIndex(p=>/microfoliant/i.test(hay(p)));assert.ok(mi>0&&WASH.includes(DT(l[mi-1])),`${k}: not straight after the wash`);
+        l.forEach((p,i)=>i!==mi&&assert.ok(!exfAcid(p)&&DT(p)!=='retinoid'&&!vitc(p)&&!clay(p),`${k}: ${nm(p)} with the Microfoliant`));
+        assert.ok(l.slice(mi+1).some(p=>opt(p)||get('isCreamMask')(p)),`${k}: no hydrating layer after it`);
+        const am=pl[`${addDay(d,1)}:am`]||[];am.forEach(p=>assert.ok(!acidWash(p)&&!aze(p)&&!lasc(p)&&!exfAcid(p),`${addDay(d,1)} am: ${nm(p)} after the Microfoliant`));
+        const nsat=pl[`${addDay(d,3)}:pm`]||[];assert.ok(!nsat.some(peel),`${k}: a strong peel three days later`);});
+      // and it does come: once in the first 28 days
+      if(prof.products.some(p=>p.scheduled&&/microfoliant/i.test(hay(p)))&&days.length>=28)assert.ok(mk.some(k=>k.slice(0,10)<addDay(days[0],28)),'no Microfoliant in the first 28 days');
+      prof.products.filter(p=>p.scheduled&&/microfoliant/i.test(hay(p))).forEach(p=>assert.ok(/in the shower/i.test(p.howTo||'')&&/skip it if/i.test(p.howTo||'')&&/lightly/i.test(p.howTo||''),p.howTo));});
     t('the Glycolic 7% never on an evening between two retinoid nights (independent review, 2026-12-17)',()=>pms.filter(k=>pl[k].some(p=>/glycolic acid 7%/i.test(p.genericName+' '+(p.brandName||'')))).forEach(k=>{const d=k.slice(0,10);
       const ret=x=>(pl[`${x}:pm`]||[]).some(p=>DT(p)==='retinoid');assert.ok(!(ret(addDay(d,-1))&&ret(addDay(d,1))),`${k}: between two retinoid nights`);}));
     t('the Monday after an acid Saturday is never the 2% BHA: a low-dose toner (independent review, 2026-12-17)',()=>{if(!prof.products.some(p=>/cetaphil/i.test(p.brandName||'')&&(p.fixedDays||[]).length))return;
@@ -407,6 +428,8 @@ if(rep11){const r11=JSON.parse(fs.readFileSync(rep11,'utf8'));const get=load([20
 {const get=load([2026,11,8]);review('the seed profile, 6 weeks (the BHA week)',get,seedProfile(get),42,{week:'bha'});}
 // the monthly turns (2026-12-17): toners on Wednesdays, acid washes on clay Saturdays
 {const get=load([2026,11,17]);review('the seed profile, 8 weeks from Dec 17 (the monthly turns)',get,seedProfile(get),56,{week:'bha'});}
+// the Microfoliant's Wednesday (2026-12-18)
+{const get=load([2026,11,18]);review('the seed profile, 8 weeks from Dec 18 (the Microfoliant Wednesday)',get,seedProfile(get),56,{week:'bha'});}
 // fixed days: unit cases
 {const get=load([2026,11,2]);console.log('fixed days');
   t('read and labelled; junk entries ignored',()=>{const F=get('fixedDaysOf');assert.deepStrictEqual(F({fixedDays:[{weekday:4,session:'am'},{weekday:9,session:'am'},{weekday:1,session:'noon'},null,'x']}),[{weekday:4,session:'am'}]);
