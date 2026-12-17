@@ -50,14 +50,19 @@ tones, statuses muted. Type: Bodoni Moda (weight 400–500) for titles, dates
 and step numbers ("01"); Jost for everything else, book/medium weights (500
 at most for emphasis). Labels, chips and buttons in small tracked capitals
 (9–11.5px, ~0.1–0.18em, weight 500); buttons are ink on white or white on
-ink. Assistant / Frank Ruhl Libre carry Hebrew. No emoji in headers, tabs or
+ink. Assistant / Frank Ruhl Libre carry Hebrew.
+Keep it crisp on the iPhone (2026-12-17, "the borders are blurry, and some
+text"): no text under 10px; hairlines in `T.border` (#D9D6D2), never fainter;
+faded text by colour, not `opacity`; no `mix-blend-mode`, and no `transform`
+to centre or animate anything with text in it (half-pixel offsets and
+composited layers render soft) — centre with flex or margins, animate
+opacity. No emoji in headers, tabs or
 buttons — use words or a quiet glyph (☼ ☾). Step tips stay up for their
 reading time (`tipReadSeconds`: ≥ 60 s, 1.5 s a word, ≤ 5 min).
 
 **Product photos** (`PRODUCT_IMAGES`, `ProductImage`): every product's detail
 view (the step's ▾ panel, the product modal) and its Products-tab row show
-its photo — the pack on a pale stone ground, white backgrounds melted in
-with multiply. The table maps a name pattern to a URL: the front photo from
+its photo — the pack centred on white inside a hairline. The table maps a name pattern to a URL: the front photo from
 the product's INCIdecoder page (`incidecoder-content.storage.googleapis.com`,
 public and stable — fetch the page through `inkeedecoder.com` with WebFetch
 and take the product image src), or the retailer's own photo when it has

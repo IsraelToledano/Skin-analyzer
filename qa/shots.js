@@ -6,7 +6,7 @@ const out=process.argv[2]||'/tmp/shots',tag=process.argv[3]||'now',theme=process
   const get=load([2026,11,17]);const prof=seedProfile(get);
   const server=await serve(8150);
   const b=await chromium.launch({executablePath:require('./chrome'),args:['--no-sandbox']});
-  const ctx=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:2});
+  const ctx=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:3});
   await ctx.addInitScript(({seed,THEME})=>{const R=Date;const fx=new R(2026,11,17,20,30).getTime();
     class D extends R{constructor(...a){if(a.length===0)super(fx);else super(...a)}static now(){return fx}}window.Date=D;
     try{localStorage.setItem('skinritual_theme',THEME)}catch(e){}
