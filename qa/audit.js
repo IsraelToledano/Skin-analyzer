@@ -239,7 +239,9 @@ function audit(get,profile,planObj,days){
       else if(got<exp*0.6){
         // (allowed: see above) a hydrating layer shares its one-per-night slot with the others, so
         // a fair cut (≥ 30%) of the nights the recipes leave it is enough
-        if(allowed<exp*0.6||allowed<exp&&get('isOptionalLayer')(p)&&got>=allowed*0.3)add('info',`freq:${s}`,`"${nameOf(p)}" ${got}× in ${days} ${s.toUpperCase()}s (${p.frequency}): the session recipes leave it ${allowed}`);
+        // a fixed acid wash sits out next to an AHA, a peel or a self-tan by design (2026-12-17); the night review counts it
+        if(get('isAcidWash')(p)&&(p.fixedDays||[]).length)add('info',`freq:${s}`,`"${nameOf(p)}" ${got}× in ${days} ${s.toUpperCase()}s: sits out next to an AHA, a peel or a self-tan`);
+        else if(allowed<exp*0.6||allowed<exp&&get('isOptionalLayer')(p)&&got>=allowed*0.3)add('info',`freq:${s}`,`"${nameOf(p)}" ${got}× in ${days} ${s.toUpperCase()}s (${p.frequency}): the session recipes leave it ${allowed}`);
         else add(p.frequency==='daily'?'info':'med',`freq:${s}`,`"${nameOf(p)}" ${got}× in ${days} ${s.toUpperCase()}s, expected ~${Math.round(exp)} (${p.frequency})`);}
       else if(got>exp*1.6+1)add('med',`freq:${s}`,`"${nameOf(p)}" ${got}× in ${days} ${s.toUpperCase()}s, expected ~${Math.round(exp)} (${p.frequency})`);
     });
@@ -269,7 +271,10 @@ function audit(get,profile,planObj,days){
     if(!strong)return;
     // vitamin C after a tretinoin-only night is the standard pairing (2026-12-07)
     const acidNight=ran.some(p=>get('classifyActiveGroups')(p).includes('acid-exfoliant'));
-    planObj[k].filter(p=>!p.pinned&&get('conflictGroupsFor')(p).some(g=>['vitamin-c','acid-exfoliant','retinoid','benzoyl'].includes(g))&&!(type(p)==='vitc'&&!acidNight)).forEach(p=>add('high',k,`"${nameOf(p)}" the morning after a retinoid/exfoliant evening`));
+    // a rinse-off acid wash on its own fixed morning is his call (2026-12-17:
+    // "I want to finish them"); it still never follows a peel (night review)
+    const fixedWash=p=>get('isAcidWash')(p)&&(p.fixedDays||[]).length>0;
+    planObj[k].filter(p=>!p.pinned&&!fixedWash(p)&&get('conflictGroupsFor')(p).some(g=>['vitamin-c','acid-exfoliant','retinoid','benzoyl'].includes(g))&&!(type(p)==='vitc'&&!acidNight)).forEach(p=>add('high',k,`"${nameOf(p)}" the morning after a retinoid/exfoliant evening`));
   });
   // R12 a leave-on treatment active runs at most once a day
   amKeys.forEach(k=>{

@@ -221,7 +221,7 @@ try { if (typeof window !== "undefined" && typeof document !== "undefined" && ty
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2026-12-17.1";
+const APP_VERSION = "2026-12-17.2";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -4481,6 +4481,68 @@ const MIGRATIONS = [{
     });
     return changed ? { ...profile, products } : profile;
   }
+}, {
+  id: "acid_wash_mornings_v1",
+  // Israel, 2026-12-17 (the morning after monthly_turns_v1): "the morning
+  // wash should be much more balanced — I want to finish them; the Anua can
+  // still be most of it". The two acid washes take the four mornings with
+  // no azelaic and no vitamin C: the Cetaphil SA Tuesdays and every other
+  // Thursday, the Caudalie gel Saturdays and the other Thursdays. They sit
+  // out next to an AHA or a peel and the morning after a self-tan (see the
+  // guard): on the AHA weekends that's the Saturday, after a mild-toner
+  // Monday the Tuesday, and every Sunday (a self-tan or an AHA the night
+  // before) — so each comes out about 4–5 times in 30 days, the Anua the rest.
+  // The evenings stay the Anua's (an acid wash before tretinoin or an acid
+  // is the October stacking), so the Anua is all the evenings and the
+  // Monday, Wednesday and Friday mornings. His call over the recovery-
+  // morning rule, for the washes only (see the fixedToday guard). When they
+  // run out, the gentle Anua is the one to buy again.
+  // The independent review of this: never on a peel's morning or the
+  // morning after any peel (the guard), and the how-to gets a skip rule
+  // (red, tight, peeling or stinging → the Anua) and keeps off the creases;
+  // the Tan-Luxe goes on mixed with a pea of the gel, not alone.
+  // Only over the fixed days monthly_turns_v1 set (or none); his own stay.
+  apply: profile => {
+    if (todayStr() < "2026-12-17") return profile;
+    const hay = p => [p.genericName, p.brandName].filter(Boolean).join(" ").toLowerCase();
+    const OURS = [[1, 6], [3, 6]].map(([o, w]) => JSON.stringify([{ weekday: w, session: "am", everyWeeks: 4, weekOffset: o, from: "2026-12-07" }]));
+    const CETA_OLD = "Salicylic, mandelic and PHA acids, rinse-off. Once a month, a Saturday morning after the Friday rest evening (turns with the Caudalie gel); the other mornings take the gentle wash.";
+    const CETA_NEW = "Salicylic, mandelic and PHA acids, rinse-off. Tuesday mornings and every other Thursday (the Caudalie gel has Saturday and the other Thursdays) — not next to an AHA, a peel or a self-tan; the other mornings and every evening take the gentle wash.";
+    const CAUD_OLD = "Once a month, a Saturday morning after the Friday rest evening (turns with the Cetaphil SA). Carries six essential oils plus allergens, so it stays out of the evenings; the Anua is the everyday wash.";
+    const CAUD_NEW = "Saturday mornings and every other Thursday (the Cetaphil SA has Tuesday and the other Thursdays) — not next to an AHA, a peel or a self-tan. Carries six essential oils plus allergens, so it stays out of the evenings; the Anua is the everyday wash.";
+    const ACIDWASH_OLD = "Instead of your usual wash, not on top of it: massage onto damp skin for about 30 seconds with lukewarm water, away from the eyes, then rinse. Already washed with your everyday cleanser this morning? Skip it.";
+    const ACIDWASH_NEW = "Instead of your usual wash, not on top of it: massage onto damp skin for about 30 seconds with lukewarm water, away from the eyes, nostril creases and mouth corners, then rinse. Red, tight, peeling or stinging this morning? Use the Anua instead — tonight's actives matter more. Shaving? Wash first, shave after. Already washed with your everyday cleanser this morning? Skip it.";
+    const TANLUXE_OLD = "Mix 2–4 drops into a little moisturizer, then over face and neck — alone it can sting after a clay mask. Blend at the hairline and jawline, off the brows; wash your hands after. Fades faster on tretinoin.";
+    const TANLUXE_NEW = "Over the water gel: mix 2–4 drops with a pea of the gel in your palm and spread it over face and neck as one thin layer — never the drops alone after a clay mask (they can sting). Blend at the hairline and jawline, off the brows; wash your hands after. Fades faster on tretinoin.";
+    // (the last review round) the Glycolic names tomorrow's tretinoin like
+    // the peel; the St. Tropez goes on like the Tan-Luxe; the peel names its
+    // barrier, the lip mask he has
+    const GLY_OLD = "In the evening, on dry skin (about 20 minutes after a hot shower): sweep over the face with a cotton pad, away from the eyes and lips. Don't rinse; the moisturizer after it. Skip it if your face is red, peeling or stinging.";
+    const GLY_NEW = "In the evening, on dry skin (about 20 minutes after a hot shower): sweep over the face with a cotton pad, away from the eyes and lips. Don't rinse; the moisturizer after it. Skip it if your face is red, peeling or stinging. Tomorrow night's tretinoin only if your skin is completely calm.";
+    const STT_OLD = "A couple of drops alone or in your moisturizer, over face and neck; blend lightly at the hairline and jawline, keep it off the brows. Don't rinse; wash your hands after. Develops in 4–8 hours; tretinoin and acids fade it unevenly.";
+    const STT_NEW = "Over the water gel: a couple of drops mixed with a pea of the gel in your palm, over face and neck — not alone after a clay mask; blend lightly at the hairline and jawline, keep it off the brows. Don't rinse; wash your hands after. Develops in 4–8 hours; tretinoin and acids fade it unevenly.";
+    const STEP_OLD = "First time: patch-test behind the ear 2 days before; redness or itch — skip it. No shaving that day or the day before. Lip balm on the nostril creases and mouth corners; keep it off the eyes, eyelids and lips. About 5 drops on a cotton pad over the face, on completely dry skin, 20 minutes after a hot shower. Don't rinse. Stings past a minute or two? Wash it off and moisturize. Strict sunscreen for 7 days. Skip it if your face is red or peeling. Tomorrow night's tretinoin only if your skin is completely calm — any tightness, pinkness or stinging, skip it.";
+    const STEP_NEW = "First time: patch-test behind the ear 2 days before; redness or itch — skip it. No shaving that day or the day before. First a dab of the Petitfée lip mask (or Vaseline) on the nostril creases and mouth corners as a barrier; keep it off the eyes, eyelids and lips. About 5 drops on a cotton pad over the face, on completely dry skin, 20 minutes after a hot shower. Don't rinse. Stings past a minute or two? Wash it off and moisturize. Strict sunscreen for 7 days. Skip it if your face is red or peeling. Tomorrow night's tretinoin only if your skin is completely calm — any tightness, pinkness or stinging, skip it.";
+    const ANUA_OLD = "150 ml. The everyday wash, morning and evening: fragrance-free, mild amino-acid surfactants, squalane/ceramide/ectoin, no acids — the right thing on skin about to get a retinoid or acid. The Cetaphil SA and the Caudalie gel each take one Saturday morning a month.";
+    const ANUA_NEW = "150 ml. The everyday wash — every evening, and the Monday, Wednesday and Friday mornings: fragrance-free, mild amino-acid surfactants, squalane/ceramide/ectoin, no acids — the right thing on skin about to get a retinoid or acid. The one to buy again.";
+    const mine = p => !fixedDaysOf(p).length || OURS.includes(JSON.stringify(fixedDaysOf(p)));
+    let changed = false;
+    const products = (profile.products || []).map(p => {
+      if (!p || !p.scheduled) return p;
+      const h = hay(p);
+      let q = p;
+      if (/cetaphil/.test(h) && /exfoliating|sa cleanser/.test(h) && mine(p)) q = { ...p, session: "am", frequency: "weekly", fixedDays: [{ weekday: 2, session: "am" }, { weekday: 4, session: "am", everyWeeks: 2, weekOffset: 0, from: "2026-12-07" }], ...(p.notes === CETA_OLD ? { notes: CETA_NEW } : {}), ...(p.howTo === ACIDWASH_OLD ? { howTo: ACIDWASH_NEW } : {}) };
+      else if (/caudalie/.test(h) && /purifying gel cleanser/.test(h) && mine(p)) q = { ...p, session: "am", frequency: "weekly", fixedDays: [{ weekday: 6, session: "am" }, { weekday: 4, session: "am", everyWeeks: 2, weekOffset: 1, from: "2026-12-07" }], ...(p.notes === CAUD_OLD ? { notes: CAUD_NEW } : {}), ...(p.howTo === ACIDWASH_OLD ? { howTo: ACIDWASH_NEW } : {}) };
+      else if (/anua/.test(h) && /hyaluronic/.test(h) && p.notes === ANUA_OLD) q = { ...p, notes: ANUA_NEW };
+      else if (/tan-luxe/.test(h) && p.howTo === TANLUXE_OLD) q = { ...p, howTo: TANLUXE_NEW };
+      else if (/st\. tropez/.test(h) && p.howTo === STT_OLD) q = { ...p, howTo: STT_NEW };
+      else if (/glycolic acid 7%/.test(h) && p.howTo === GLY_OLD) q = { ...p, howTo: GLY_NEW };
+      else if (/one step peel/.test(h) && p.howTo === STEP_OLD) q = { ...p, howTo: STEP_NEW };
+      if (q !== p) changed = true;
+      return q;
+    });
+    return changed ? { ...profile, products } : profile;
+  }
 }];
 const applyMigrations = profile => {
   if (!profile) return profile;
@@ -5486,6 +5548,10 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
     });
     let recoveryMorning = false;
     let acidLastNight = false;
+    // a peel of any strength (the One Step too), or any AHA, ran last night
+    let peelLastNight = false;
+    let ahaLastNight = false;
+    let tanLastNight = false;
     // Vitamin C the morning after a tretinoin night — the standard pairing
     // (vitamin C in the morning, the retinoid at night). The October
     // redness came after an EXFOLIANT night (Microfoliant, then an acid wash
@@ -5512,6 +5578,9 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
         if (!placedIds.has(id) && blockedMorningAfter(byId.get(id))) excludedToday.add(id);
       });
       const strongLastNight = [...ranLastNight].map(id => byId.get(id)).filter(isStrongEveningStep);
+      peelLastNight = [...ranLastNight].some(id => isPeelProduct(byId.get(id)));
+      ahaLastNight = strongLastNight.some(p => isAcidEveningStep(p) && !isSalicylicLeaveOn(p));
+      tanLastNight = [...ranLastNight].some(id => { const q = byId.get(id); return !!q && detectType(q) === "selftan"; });
       acidLastNight = strongLastNight.some(isAcidEveningStep);
       if (strongLastNight.some(isAcidEveningStep)) {
         sessionProducts.forEach(p => {
@@ -5628,21 +5697,31 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
     const fixedToday = kit ? [] : fixedHere.filter(p => {
       if (!fixedOn(p, ds, session) || placedIds.has(p.id) || excludedToday.has(p.id)) return false;
       if (isDs(p.activeFrom) && ds < p.activeFrom) return false;
-      if (session === "am" && recoveryMorning && recoveryBlocks(p)) return false;
+      // The fixed acid washes (Israel, 2026-12-17: "the mornings should be
+      // more balanced — I want to finish them") run on their mornings even
+      // after an acid or retinoid night, or before one: a wash is rinsed off
+      // within half a minute, and their mornings carry no azelaic, vitamin C
+      // or leave-on acid. A skin break, a trip, needling and a strong peel's
+      // quiet mornings still keep them out.
+      const fixedAcidWash = session === "am" && isAcidWash(p);
+      // (independent review, 2026-12-17) nor on a peel's or an AHA's own
+      // morning or the morning after it — AHAs irritate more than the BHA
+      // evenings he took the trade-off for; that skin gets the Anua
+      const ahaTonight = tonightSteps.some(q => isPeelProduct(q) || isAcidEveningStep(q) && !isSalicylicLeaveOn(q)) || peelNightOn(products, procedures, ds);
+      // ...nor the morning after a self-tan (a salicylic wash lifts a tan
+      // still developing, unevenly)
+      if (fixedAcidWash && (skinBreakOn(procedures, ds) || trip || peelQuietMorning || procedureBlocksActives(ds) || peelLastNight || ahaLastNight || ahaTonight || tanLastNight)) return false;
+      if (session === "am" && recoveryMorning && recoveryBlocks(p) && !fixedAcidWash) return false;
       if (acidLastNight && isAzelaic(p)) return false;
-      // a fixed acid wash (the clay-week Saturday mornings, 2026-12-17)
-      // never lands next to an acid or a retinoid: not the morning after
-      // one, not on a morning whose evening is one, not around a peel
-      if (session === "am" && isAcidWash(p) && (recoveryMorning || tonightSteps.some(isStrongEveningStep) || peelQuietMorning)) return false;
       const brk = skinBreakOn(procedures, ds);
       if (brk && (isAzelaic(p) || isWashOffMask(p) || (session === "am" && blockedOnRecoveryMorning(p)) || isActiveIngredient(p))) return false;
       if (trip && tripLeavesOut(p)) return false;
       if (isActiveIngredient(p) && procedureBlocksActives(ds)) return false;
       return true;
     });
-    // ...and never under a leave-on acid or an L-ascorbic vitamin C the
-    // same morning (the October stacking)
-    if (session === "am" && fixedToday.some(q => isLeaveOnAcid(q) || isLAscorbic(q))) for (let i = fixedToday.length - 1; i >= 0; i--) if (isAcidWash(fixedToday[i])) fixedToday.splice(i, 1);
+    // ...and never under a leave-on acid, an L-ascorbic vitamin C or the
+    // azelaic the same morning (the October stacking; azelaic is ticklish)
+    if (session === "am" && fixedToday.some(q => isLeaveOnAcid(q) || isLAscorbic(q) || isAzelaic(q))) for (let i = fixedToday.length - 1; i >= 0; i--) if (isAcidWash(fixedToday[i])) fixedToday.splice(i, 1);
     // A morning with a leave-on acid (the BHA morning) washes with the
     // gentle cleanser: an acid face wash under a leave-on acid is the same
     // acid twice.
@@ -10060,6 +10139,7 @@ const checkupStatus = (today = todayStr(), last = LAST_CHECKUP) => {
 // and listed here; big ones (adding, removing or replacing a product) come
 // as a card above and wait for him. Newest first.
 const CLAUDE_CHANGES = [
+  { date: "2026-12-17", text: "הבקרים מאוזנים יותר: Cetaphil SA בשלישי ובחמישי אחד מכל שניים; Caudalie Vinopure בשבת ובחמישי האחר. כל אחד בערך 4–5 פעמים בחודש. הם לא עולים בבוקר של ערב AHA או פילינג, לא בבוקר שאחריו, ולא בבוקר אחרי שיזוף — ואז ה־Anua במקומם. ה־Anua בכל הערבים ובבקרים של שני, רביעי ושישי. כשהם ייגמרו, ה־Anua הוא זה שקונים שוב." },
   { date: "2026-12-17", text: "כל מוצר עולה לפחות פעם בחודש: ה־Glycolic 7% מקבל את שבת ה־AHA של הטונר. ה־COSRX וה־Some By Mi מתחלפים בשני שאחרי שבת של חומצה, במקום ה־BHA של Paula's Choice, כדי שאחרי חומצה וטרטינואין יבוא משהו עדין. ה־BHA יורד מ־8 ל־6 ערבים בחודש." },
   { date: "2026-12-17", text: "רוטציה בין התרחיצים: ה־Anua הוא התרחיץ היומיומי בבוקר ובערב. ה־Cetaphil SA וה־Caudalie Vinopure מתחלפים בשבת בבוקר של שבועות החימר (פעם בחודש כל אחד), אחרי ערב המנוחה. בהוראות שלהם כתוב: במקום התרחיץ הרגיל, לא בנוסף." },
   { date: "2026-12-17", text: "תיקוני הוראות: האזלאית על עור יבש אחרי הניקוי (אין טונר לפניה); מסכת ה־VinoHydra ישר אחרי הניקוי; ב־One Step Peel: את הטרטינואין של מחרת רק אם העור רגוע לגמרי." },

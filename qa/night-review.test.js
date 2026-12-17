@@ -127,13 +127,28 @@ const review=(label,get,prof,days,{week=null}={})=>{
     t('how-tos: an acid wash is instead of the everyday wash; the cream mask comes after washing, not a toner; the One Step Peel says when Sunday\'s tretinoin waits',()=>{if(!prof.products.some(p=>/cetaphil/i.test(p.brandName||'')&&(p.fixedDays||[]).length))return;
       prof.products.filter(p=>p.scheduled&&acidWash(p)).forEach(p=>assert.ok(/instead of your usual wash/i.test(p.howTo||'')&&!/just tick it/i.test(p.howTo||''),`${nm(p)}: ${p.howTo}`));
       prof.products.filter(p=>p.scheduled&&/vinohydra/i.test(p.brandName||'')).forEach(p=>assert.ok(!/after the toner/i.test(p.howTo||''),p.howTo));
-      prof.products.filter(p=>p.scheduled&&/one step peel/i.test(p.genericName+' '+(p.brandName||''))).forEach(p=>assert.ok(/tretinoin/i.test(p.howTo||''),p.howTo));});
-    t('the acid washes: only a Saturday morning after the Friday rest evening, with a clay evening ahead (not an acid or a retinoid), and nothing else acidic or L-ascorbic that morning',()=>ams.filter(k=>k>='2026-12-17').forEach(k=>{const l=pl[k];const w=l.filter(acidWash);if(!w.length)return;const d=k.slice(0,10);
-      assert.ok(wd(k)===6,`${k}: ${nm(w[0])} on a ${W[wd(k)]}`);
-      assert.strictEqual(NK(pl[`${addDay(d,-1)}:pm`]||[]).key,'rest',`${k}: the evening before`);
-      const eve=pl[`${d}:pm`];if(eve)assert.strictEqual(NK(eve).key,'mask',`${k}: tonight is ${NK(eve).key}`);
-      l.forEach(p=>assert.ok(acidWash(p)||!exfAcid(p)&&!lasc(p)&&!aze(p),`${k}: ${nm(p)} with the acid wash`));
-      assert.strictEqual(l.filter(p=>DT(p)==='cleanser').length,1,`${k}: washes`);}));
+      prof.products.filter(p=>p.scheduled&&/one step peel/i.test(p.genericName+' '+(p.brandName||''))).forEach(p=>assert.ok(/tretinoin/i.test(p.howTo||''),p.howTo));
+      prof.products.filter(p=>p.scheduled&&/tan-luxe/i.test(p.brandName||'')).forEach(p=>assert.ok(/with a pea of the gel/i.test(p.howTo||''),p.howTo));});
+    // 2026-12-17 (his call: "the morning wash much more balanced — I want to finish them"):
+    // the two acid washes take the mornings with no azelaic, vitamin C or leave-on acid
+    t('the acid washes: mornings only, never with azelaic, vitamin C or a leave-on acid, never next to a peel; one wash a session; a skip rule in the how-to',()=>{
+      keys.filter(k=>k>='2026-12-17').forEach(k=>{const l=pl[k];const w=l.filter(acidWash);if(!w.length)return;
+        assert.ok(k.endsWith(':am'),`${k}: ${nm(w[0])} in the evening`);
+        l.forEach(p=>assert.ok(acidWash(p)||!exfAcid(p)&&!vitc(p)&&!aze(p),`${k}: ${nm(p)} with the acid wash`));
+        assert.strictEqual(l.filter(p=>WASH.includes(DT(p))).length,1,`${k}: washes`);
+        const d=k.slice(0,10);[1,2].forEach(n=>assert.ok(!(pl[`${addDay(d,-n)}:pm`]||[]).some(peel),`${k}: ${n} day(s) after a strong peel`));
+        // (independent review, 2026-12-17) nor a peel's own morning or the morning after any peel, the One Step too
+        const anyPeel=p=>get('isPeelProduct')(p);[0,-1].forEach(n=>assert.ok(!(pl[`${addDay(d,n)}:pm`]||[]).some(anyPeel),`${k}: next to a peel (${n})`));
+        // nor next to any AHA evening (independent review, 2026-12-17: AHAs irritate more than the BHA evenings he took the trade-off for)
+        const aha=p=>get('isAcidEveningStep')(p)&&!get('isSalicylicLeaveOn')(p);[0,-1].forEach(n=>assert.ok(!(pl[`${addDay(d,n)}:pm`]||[]).some(aha),`${k}: next to an AHA evening (${n})`));
+        // nor the morning after a self-tan (independent review, 2026-12-17: it lifts a developing tan unevenly)
+        assert.ok(!(pl[`${addDay(d,-1)}:pm`]||[]).some(p=>DT(p)==='selftan'),`${k}: the morning after a self-tan`);});
+      prof.products.filter(p=>p.scheduled&&acidWash(p)&&(p.fixedDays||[]).length>1).forEach(p=>assert.ok(/use the anua instead/i.test(p.howTo||''),`${nm(p)}: no skip rule`));});
+    t('the morning washes are balanced: each acid wash 3–7 mornings in any 30 days, within 2 of each other, the Anua still the most-used wash',()=>{if(!prof.products.some(p=>/cetaphil/i.test(p.brandName||'')&&(p.fixedDays||[]).length>1))return;
+      const days=[...new Set(keys.map(k=>k.slice(0,10)))].sort().filter(d=>d>='2026-12-17');
+      for(let i=0;i+30<=days.length;i++){const win=days.slice(i,i+30);const c=re=>win.reduce((n,d)=>n+[`${d}:am`,`${d}:pm`].filter(k=>(pl[k]||[]).some(p=>re.test(p.genericName+' '+(p.brandName||'')))).length,0);
+        const ce=c(/cetaphil/i),ca=c(/vinopure purifying gel/i),an=c(/anua/i);
+        [ce,ca].forEach(n=>assert.ok(n>=3&&n<=7&&Math.abs(ce-ca)<=2,`${win[0]}: Cetaphil ${ce}, Caudalie ${ca}`));assert.ok(an>ce&&an>ca,`${win[0]}: Anua ${an}`);}});
     t('the mornings: one active each — azelaic Mon/Wed, gentle vitamin C Tue/Thu, Trader Joe\'s Fri, niacinamide Sat/Sun',()=>{
       const want=[nia10,aze,p=>vitc(p)&&!lasc(p),aze,p=>vitc(p)&&!lasc(p),lasc,nia10];
       // (a library without the Light On has nothing on Tue/Thu)
@@ -144,7 +159,8 @@ const review=(label,get,prof,days,{week=null}={})=>{
         assert.strictEqual(acts.length,1,`${k}: ${l.map(nm).join(' > ')}`);assert.ok(want[wd(k)](acts[0]),`${k} ${W[wd(k)]}: ${nm(acts[0])}`);});});
     t('never two acid evenings in a row, and every acid evening has no acid in the morning around it',()=>pms.forEach(k=>{if(!acidEve(pl[k]))return;const d=k.slice(0,10);
       const nx=pl[`${addDay(d,1)}:pm`];if(nx)assert.ok(!acidEve(nx),`${k} and the next evening`);
-      [`${d}:am`,`${addDay(d,1)}:am`].forEach(m=>(pl[m]||[]).forEach(p=>assert.ok(!exfAcid(p)&&!lasc(p),`${m}: ${nm(p)}`)));}));
+      // (a rinse-off acid wash is his call since 2026-12-17: it may sit next to an acid evening, never on it)
+      [`${d}:am`,`${addDay(d,1)}:am`].forEach(m=>(pl[m]||[]).forEach(p=>assert.ok(!(exfAcid(p)&&!acidWash(p))&&!lasc(p),`${m}: ${nm(p)}`)));}));
     t('azelaic and strong vitamin C never the morning after an acid evening',()=>ams.forEach(k=>{const prev=pl[`${addDay(k.slice(0,10),-1)}:pm`];if(!prev||!acidEve(prev))return;
       pl[k].forEach(p=>assert.ok(!aze(p)&&!lasc(p),`${k}: ${nm(p)}`));}));
     t('the self-tan once a fortnight at most, only after a clay mask',()=>{const on=pms.filter(k=>pl[k].some(p=>DT(p)==='selftan'));
