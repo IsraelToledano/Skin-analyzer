@@ -102,11 +102,38 @@ const review=(label,get,prof,days,{week=null}={})=>{
     // (beyond the planned window too: the engine's own turn decides)
     const peel=p=>get('isStrongPeel')(p);const peelEve=d=>(pl[`${d}:pm`]||[]).some(peel)||get('peelNightOn')(prof.products,prof.procedures,d);
     const quiet=d=>[-1,1].some(n=>peelEve(addDay(d,n)));
-    t('the evenings follow the week: Sun/Tue/Thu tretinoin · Mon/Wed BHA · Fri rest · Sat the AHA (even weeks) or a clay mask (odd weeks); around a peel, rest',()=>{
+    t('the evenings follow the week: Sun/Tue/Thu tretinoin · Mon/Wed BHA (the Monday after an AHA Saturday a mild toner) · Fri rest · Sat the AHA (even weeks) or a clay mask (odd weeks); around a peel, rest',()=>{
       const want=['tretinoin','bha','tretinoin','bha','tretinoin','rest',null];
       pms.forEach(k=>{const got=NK(pl[k]).key;const w=quiet(k.slice(0,10))&&wd(k)!==6?'rest':want[wd(k)];const sat=wkB(k)%2===0?['acid']:['mask'];
         // (one Tuesday in four the La Roche-Posay retinol takes tretinoin's place, 2026-12-11)
-        assert.ok(w?got===w||wd(k)===2&&w==='tretinoin'&&got==='retinol':sat.includes(got),`${k} ${W[wd(k)]}: ${got}: ${pl[k].map(nm).join(' > ')}`);});});
+        // (and since 2026-12-17 the Monday after an AHA Saturday is a mild toner, the Some By Mi or the COSRX, in turn: acid for acid)
+        const wedToner=wd(k)===1&&w==='bha'&&got==='acid'&&pl[k].some(p=>/some by mi|miracle toner|aha\/bha clarifying/i.test(p.genericName+' '+(p.brandName||'')));
+        assert.ok(w?got===w||wd(k)===2&&w==='tretinoin'&&got==='retinol'||wedToner:sat.includes(got),`${k} ${W[wd(k)]}: ${got}: ${pl[k].map(nm).join(' > ')}`);});});
+    // 2026-12-17 ("put them in the monthly scale"): every acid toner and both
+    // acid washes come up at least once in any 30 days; the BHA keeps at
+    // least six evenings in any four weeks (two Wednesdays went to the toners)
+    t('the monthly scale: the Glycolic 7%, the COSRX toner, the Some By Mi, the Cetaphil SA and the Caudalie gel each at least once in any 30 days; the BHA at least 6 evenings in any 28',()=>{
+      if(!prof.products.some(p=>/cetaphil/i.test(p.brandName||'')&&(p.fixedDays||[]).length))return; // a plan built before Dec 17
+      const days=[...new Set(keys.map(k=>k.slice(0,10)))].sort().filter(d=>d>='2026-12-17');
+      const has=(re,from,n)=>days.filter(d=>d>=from&&d<addDay(from,n)).some(d=>[`${d}:am`,`${d}:pm`].some(k=>(pl[k]||[]).some(p=>re.test(p.genericName+' '+(p.brandName||'')))));
+      const want=[/glycolic acid 7%/i,/aha\/bha clarifying/i,/some by mi|miracle toner/i,/cetaphil/i,/vinopure purifying gel/i].filter(re=>prof.products.some(p=>p.scheduled&&re.test(p.genericName+' '+(p.brandName||''))));
+      for(let i=0;i+30<=days.length;i++)want.forEach(re=>assert.ok(has(re,days[i],30),`${re} not between ${days[i]} and ${addDay(days[i],29)}`));
+      for(let i=0;i+28<=days.length;i++){const n=days.slice(i,i+28).filter(d=>NK(pl[`${d}:pm`]||[]).key==='bha').length;assert.ok(n>=6,`${days[i]}: ${n} BHA evenings in 28 days`);}});
+    t('the Glycolic 7% never on an evening between two retinoid nights (independent review, 2026-12-17)',()=>pms.filter(k=>pl[k].some(p=>/glycolic acid 7%/i.test(p.genericName+' '+(p.brandName||'')))).forEach(k=>{const d=k.slice(0,10);
+      const ret=x=>(pl[`${x}:pm`]||[]).some(p=>DT(p)==='retinoid');assert.ok(!(ret(addDay(d,-1))&&ret(addDay(d,1))),`${k}: between two retinoid nights`);}));
+    t('the Monday after an acid Saturday is never the 2% BHA: a low-dose toner (independent review, 2026-12-17)',()=>{if(!prof.products.some(p=>/cetaphil/i.test(p.brandName||'')&&(p.fixedDays||[]).length))return;
+      pms.filter(k=>k>='2026-12-17'&&wd(k)===6&&acidEve(pl[k])).forEach(k=>{const m=pl[`${addDay(k.slice(0,10),2)}:pm`];if(!m)return;
+        m.forEach(p=>assert.ok(!/skin perfecting|paula/i.test(p.genericName+' '+(p.brandName||'')),`${addDay(k.slice(0,10),2)}: ${nm(p)} after the acid Saturday ${k.slice(0,10)}`));});});
+    t('how-tos: an acid wash is instead of the everyday wash; the cream mask comes after washing, not a toner; the One Step Peel says when Sunday\'s tretinoin waits',()=>{if(!prof.products.some(p=>/cetaphil/i.test(p.brandName||'')&&(p.fixedDays||[]).length))return;
+      prof.products.filter(p=>p.scheduled&&acidWash(p)).forEach(p=>assert.ok(/instead of your usual wash/i.test(p.howTo||'')&&!/just tick it/i.test(p.howTo||''),`${nm(p)}: ${p.howTo}`));
+      prof.products.filter(p=>p.scheduled&&/vinohydra/i.test(p.brandName||'')).forEach(p=>assert.ok(!/after the toner/i.test(p.howTo||''),p.howTo));
+      prof.products.filter(p=>p.scheduled&&/one step peel/i.test(p.genericName+' '+(p.brandName||''))).forEach(p=>assert.ok(/tretinoin/i.test(p.howTo||''),p.howTo));});
+    t('the acid washes: only a Saturday morning after the Friday rest evening, with a clay evening ahead (not an acid or a retinoid), and nothing else acidic or L-ascorbic that morning',()=>ams.filter(k=>k>='2026-12-17').forEach(k=>{const l=pl[k];const w=l.filter(acidWash);if(!w.length)return;const d=k.slice(0,10);
+      assert.ok(wd(k)===6,`${k}: ${nm(w[0])} on a ${W[wd(k)]}`);
+      assert.strictEqual(NK(pl[`${addDay(d,-1)}:pm`]||[]).key,'rest',`${k}: the evening before`);
+      const eve=pl[`${d}:pm`];if(eve)assert.strictEqual(NK(eve).key,'mask',`${k}: tonight is ${NK(eve).key}`);
+      l.forEach(p=>assert.ok(acidWash(p)||!exfAcid(p)&&!lasc(p)&&!aze(p),`${k}: ${nm(p)} with the acid wash`));
+      assert.strictEqual(l.filter(p=>DT(p)==='cleanser').length,1,`${k}: washes`);}));
     t('the mornings: one active each — azelaic Mon/Wed, gentle vitamin C Tue/Thu, Trader Joe\'s Fri, niacinamide Sat/Sun',()=>{
       const want=[nia10,aze,p=>vitc(p)&&!lasc(p),aze,p=>vitc(p)&&!lasc(p),lasc,nia10];
       // (a library without the Light On has nothing on Tue/Thu)
@@ -130,11 +157,13 @@ const review=(label,get,prof,days,{week=null}={})=>{
     t('a strong peel costs one active night, the Sunday: Thursday keeps its tretinoin, Monday its BHA (2026-12-11)',()=>pms.filter(k=>pl[k].some(peel)).forEach(k=>{const d=k.slice(0,10);
       const thu=pl[`${addDay(d,-2)}:pm`],mon=pl[`${addDay(d,2)}:pm`];
       if(thu)assert.strictEqual(NK(thu).key,'tretinoin',`${addDay(d,-2)}: ${thu.map(nm).join(' > ')}`);
-      if(mon)assert.strictEqual(NK(mon).key,'bha',`${addDay(d,2)}: ${mon.map(nm).join(' > ')}`);}));
+      // (since 2026-12-17 that Monday can be a mild toner in the BHA's place)
+      if(mon)assert.ok(NK(mon).key==='bha'||NK(mon).key==='acid'&&mon.some(p=>/some by mi|miracle toner|aha\/bha clarifying/i.test(p.genericName+' '+(p.brandName||''))),`${addDay(d,2)}: ${mon.map(nm).join(' > ')}`);}));
     t('a strong peel night gets the cream mask after the rinse (kept off the evening before so its spacing allows it)',()=>{const cm=p=>get('isCreamMask')(p);if(!prof.products.some(p=>p.scheduled&&cm(p)))return;
       pms.filter(k=>pl[k].some(peel)).forEach(k=>assert.ok(pl[k].some(cm),`${k}: ${pl[k].map(nm).join(' > ')}`));});
     t('the One Step Peel (a daily leave-on, by its maker) gets an acid toner\'s night: no quiet nights around it',()=>pms.filter(k=>pl[k].some(p=>/one step peel/i.test(hay(p)))).forEach(k=>{const d=k.slice(0,10);
-      [[-2,'tretinoin'],[1,'tretinoin'],[2,'bha']].forEach(([n,w])=>{const l=pl[`${addDay(d,n)}:pm`];if(l)assert.strictEqual(NK(l).key,w,`${addDay(d,n)}: ${l.map(nm).join(' > ')}`);});}));
+      // (the Monday after it: the BHA, or since 2026-12-17 a mild toner in its place)
+      [[-2,'tretinoin'],[1,'tretinoin'],[2,'bha']].forEach(([n,w])=>{const l=pl[`${addDay(d,n)}:pm`];if(l)assert.ok(NK(l).key===w||w==='bha'&&NK(l).key==='acid'&&l.some(p=>/some by mi|miracle toner|aha\/bha clarifying/i.test(hay(p))),`${addDay(d,n)}: ${l.map(nm).join(' > ')}`);});}));
     t('one rest evening a week, the Friday',()=>pms.filter(k=>wd(k)===5).forEach(k=>assert.ok(!pl[k].some(p=>DT(p)==='retinoid'||exfAcid(p)||clay(p)||vitc(p)),k)));
     t('niacinamide once a day: no niacinamide essence on an evening whose morning had the niacinamide serum',()=>pms.forEach(k=>{const am=pl[k.slice(0,10)+':am']||[];if(!am.some(nia10))return;
       pl[k].forEach(p=>assert.ok(!(opt(p)&&[...get('keyActivesOf')(p)].some(a=>/niacinamide/i.test(a))),`${k}: ${nm(p)}`));}));
@@ -360,6 +389,8 @@ if(rep11){const r11=JSON.parse(fs.readFileSync(rep11,'utf8'));const get=load([20
 {const get=load([2026,11,2]);review('the seed profile, 4 weeks (the Dec 1 week)',get,seedProfile(get),28);}
 {const get=load([2026,11,6]);review('the seed profile, 6 weeks (the rest week)',get,seedProfile(get),42,{week:'rest'});}
 {const get=load([2026,11,8]);review('the seed profile, 6 weeks (the BHA week)',get,seedProfile(get),42,{week:'bha'});}
+// the monthly turns (2026-12-17): toners on Wednesdays, acid washes on clay Saturdays
+{const get=load([2026,11,17]);review('the seed profile, 8 weeks from Dec 17 (the monthly turns)',get,seedProfile(get),56,{week:'bha'});}
 // fixed days: unit cases
 {const get=load([2026,11,2]);console.log('fixed days');
   t('read and labelled; junk entries ignored',()=>{const F=get('fixedDaysOf');assert.deepStrictEqual(F({fixedDays:[{weekday:4,session:'am'},{weekday:9,session:'am'},{weekday:1,session:'noon'},null,'x']}),[{weekday:4,session:'am'}]);

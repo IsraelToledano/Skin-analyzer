@@ -14,7 +14,10 @@ for(const st of starts){
     const pl=plan(get,pr,30);const {issues}=audit(get,pr,pl,30);
     // A blocked active night is dropped for that week, by design (no make-up
     // night) — so pool totals are expected to dip in the microneedling run.
-    const real=issues.filter(i=>i.sev!=='info'&&!(name==='microneedling'&&i.key==='freq:pool'));
+    // The microneedling scenario runs without his week plan, so there's no
+    // clay Saturday for the two acid washes' monthly turn (2026-12-17): they
+    // sit out, by design (an acid wash never lands next to a retinoid night).
+    const real=issues.filter(i=>i.sev!=='info'&&!(name==='microneedling'&&i.key==='freq:pool')&&!(name==='microneedling'&&i.key==='freq:am'&&/Cetaphil|Vinopure Purifying/.test(i.msg)));
     if(name==='microneedling'){
       // actives must be held back on the needling night and the next
       pr.procedures.forEach(x=>[0,1].forEach(o=>{const k=get('addDaysStr')(x.date,o)+':pm';(pl[k]||[]).forEach(p=>{const g=get('conflictGroupsFor')(p);if(!get('isRinseOffProduct')(p)&&(g.includes('retinoid')||g.includes('acid-exfoliant')))real.push({sev:'high',key:k,msg:`active "${p.genericName}" during microneedling recovery`})})}));

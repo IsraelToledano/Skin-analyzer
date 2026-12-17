@@ -221,7 +221,7 @@ try { if (typeof window !== "undefined" && typeof document !== "undefined" && ty
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2026-12-11.5";
+const APP_VERSION = "2026-12-17.1";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -4403,6 +4403,84 @@ const MIGRATIONS = [{
     });
     return changed ? { ...profile, products } : profile;
   }
+}, {
+  id: "monthly_turns_v1",
+  // Israel, 2026-12-17: "put them in the monthly scale" — the Glycolic 7%,
+  // the COSRX toner and the two acid washes, none of which had a turn in
+  // the coming month.
+  //   The toners: the COSRX and the Some By Mi (the mild ones) take the
+  //   Monday after an AHA Saturday in turn (plan bhaWeek); the Glycolic 7%
+  //   keeps the Saturday toner turn alone. Frequencies follow the turns.
+  //   How-tos (the same review): an acid wash is instead of the everyday
+  //   wash, never on top of it; the cream mask comes right after washing
+  //   (or rinsing a peel), not after a toner; the One Step Peel says when
+  //   Sunday's tretinoin waits.
+  //   The azelaic how-to waited for a toner no azelaic morning has
+  //   (independent review, 2026-12-17): after washing, on dry skin.
+  //   The washes: since Dec 5 the gentle-wash rules (no acid wash in any
+  //   evening, nor on a morning next to an acid, a retinoid or a clay
+  //   night) had kept both out of every session, so the Anua ran twice a
+  //   day. Now each has one Saturday morning a month, fixed: the clay
+  //   weeks (bhaWeek's odd weeks), after the Friday rest evening, with only
+  //   the niacinamide on — the Cetaphil SA one clay Saturday, the Caudalie
+  //   gel the next. His call over the clay-night part of the rule; the rest
+  //   still holds (the guard in fixedToday). The Caudalie gel leaves the
+  //   evenings — its essential oils never suited them — and with it the
+  //   old oil-cleanse pairing; the Friday oil cleanse goes on with the Anua.
+  //   The Anua becomes the wash of both sessions (the mornings had borrowed
+  //   it every day anyway; on a morning that borrows nothing — around a
+  //   microneedling night — there would be no wash at all).
+  // Only over values we set; a setting he chose by hand stays.
+  apply: profile => {
+    if (todayStr() < "2026-12-17") return profile;
+    const hay = p => [p.genericName, p.brandName].filter(Boolean).join(" ").toLowerCase();
+    const FROM = "2026-12-07"; // bhaWeek's first week: the clay Saturdays are its odd weeks
+    const OURS = ["weekly", "bi-weekly", "6-weekly", "8-weekly", "12-weekly", "16-weekly"];
+    const ANUA_OLD = "150 ml. Evening wash, the main one: fragrance-free, mild amino-acid surfactants, squalane/ceramide/ectoin, no acids — the right thing on skin about to get a retinoid or acid. Alternates with the Caudalie gel (about 2 evenings in 3). Mornings stay with the Cetaphil SA cleanser, which is what works on blackheads and pores.";
+    const ANUA_NEW = "150 ml. The everyday wash, morning and evening: fragrance-free, mild amino-acid surfactants, squalane/ceramide/ectoin, no acids — the right thing on skin about to get a retinoid or acid. The Cetaphil SA and the Caudalie gel each take one Saturday morning a month.";
+    const CAUD_OLD = "Evening cleanse, about 2 nights a week — alternates with the Anua gel cleanser, which is the main evening wash. Cut back because it carries six essential oils plus allergens; it still pairs with the weekly oil cleanse when that lands on its night.";
+    const CAUD_NEW = "Once a month, a Saturday morning after the Friday rest evening (turns with the Cetaphil SA). Carries six essential oils plus allergens, so it stays out of the evenings; the Anua is the everyday wash.";
+    const CETA_OLD = "Salicylic, mandelic and PHA acids, rinse-off. Morning only: scheduled at night its acids would count as an active night and hold back the retinoid/exfoliant rotation. Alternates mornings with the gel cleanser.";
+    const CETA_NEW = "Salicylic, mandelic and PHA acids, rinse-off. Once a month, a Saturday morning after the Friday rest evening (turns with the Caudalie gel); the other mornings take the gentle wash.";
+    const AZE_OLD = "Once the toner has dried (1–2 minutes), a thin layer over the whole face, not just on spots — about a pea-sized amount. Keep it off the eyes and lips. A tingle the first weeks is normal; real burning means a day off.";
+    const AZE_NEW = "On dry skin, a minute or two after washing: a thin layer over the whole face, not just on spots — about a pea-sized amount. Keep it off the eyes and lips. A tingle the first weeks is normal; real burning means a day off.";
+    const WASH_OLD = "Massage onto damp skin for about 30 seconds, then rinse with lukewarm water. Washed your face in the shower? That's this step — just tick it.";
+    const ACIDWASH_NEW = "Instead of your usual wash, not on top of it: massage onto damp skin for about 30 seconds with lukewarm water, away from the eyes, then rinse. Already washed with your everyday cleanser this morning? Skip it.";
+    const VINO_OLD = "No extra water: after the toner or a rinsed-off mask, on slightly damp skin. A generous layer for 10 minutes, then blot off the excess with a tissue (no rubbing), then your cream. Never over a retinoid, vitamin C or a leave-on acid.";
+    const VINO_NEW = "No extra water: right after washing (or after rinsing off a wash-off peel), on slightly damp skin. A generous layer for 10 minutes, then blot off the excess with a tissue (no rubbing), then your cream. Never over a retinoid, vitamin C or a leave-on acid.";
+    const STEP_OLD = "First time: patch-test behind the ear 2 days before; redness or itch — skip it. No shaving that day or the day before. Lip balm on the nostril creases and mouth corners; keep it off the eyes, eyelids and lips. About 5 drops on a cotton pad over the face, on completely dry skin, 20 minutes after a hot shower. Don't rinse. Stings past a minute or two? Wash it off and moisturize. Strict sunscreen for 7 days. Skip it if your face is red or peeling.";
+    const STEP_NEW = "First time: patch-test behind the ear 2 days before; redness or itch — skip it. No shaving that day or the day before. Lip balm on the nostril creases and mouth corners; keep it off the eyes, eyelids and lips. About 5 drops on a cotton pad over the face, on completely dry skin, 20 minutes after a hot shower. Don't rinse. Stings past a minute or two? Wash it off and moisturize. Strict sunscreen for 7 days. Skip it if your face is red or peeling. Tomorrow night's tretinoin only if your skin is completely calm — any tightness, pinkness or stinging, skip it.";
+    const caud = (profile.products || []).find(p => p && /caudalie/.test(hay(p)) && /purifying gel cleanser/.test(hay(p)));
+    const pairGroup = caud && caud.linkGroup;
+    let changed = false;
+    const products = (profile.products || []).map(p => {
+      if (!p) return p;
+      const h = hay(p);
+      let q = p;
+      if (/glycolic acid 7%/.test(h) && OURS.includes(p.frequency)) q = { ...p, frequency: "monthly" };
+      else if (/aha\/bha clarifying/.test(h) && OURS.includes(p.frequency)) q = { ...p, frequency: "monthly" };
+      else if (/some by mi|miracle toner/.test(h) && OURS.includes(p.frequency)) q = { ...p, frequency: "monthly" };
+      else if (isAzelaic(p) && p.howTo === AZE_OLD) q = { ...p, howTo: AZE_NEW };
+      else if (/vinohydra/.test(h) && p.howTo === VINO_OLD) q = { ...p, howTo: VINO_NEW };
+      else if (/one step peel/.test(h) && p.howTo === STEP_OLD) q = { ...p, howTo: STEP_NEW };
+      else if (/cetaphil/.test(h) && /exfoliating|sa cleanser/.test(h) && p.scheduled && !fixedDaysOf(p).length) {
+        q = { ...p, session: "am", frequency: "monthly", fixedDays: [{ weekday: 6, session: "am", everyWeeks: 4, weekOffset: 1, from: FROM }], ...(p.notes === CETA_OLD ? { notes: CETA_NEW } : {}), ...(p.howTo === WASH_OLD ? { howTo: ACIDWASH_NEW } : {}) };
+      } else if (caud && p.id === caud.id && p.scheduled && !fixedDaysOf(p).length) {
+        q = { ...p, session: "am", frequency: "monthly", fixedDays: [{ weekday: 6, session: "am", everyWeeks: 4, weekOffset: 3, from: FROM }], ...(p.notes === CAUD_OLD ? { notes: CAUD_NEW } : {}), ...(p.howTo === WASH_OLD ? { howTo: ACIDWASH_NEW } : {}) };
+        delete q.linkGroup;
+      } else if (pairGroup && p.linkGroup === pairGroup) {
+        q = { ...p };
+        delete q.linkGroup;
+      } else if (/anua/.test(h) && /hyaluronic/.test(h) && p.scheduled && (p.session === "pm" || p.notes === ANUA_OLD)) {
+        // the everyday wash in both sessions: with the Cetaphil on its fixed
+        // Saturdays, a morning would otherwise have no wash of its own
+        q = { ...p, ...(p.session === "pm" ? { session: "both" } : {}), ...(p.notes === ANUA_OLD ? { notes: ANUA_NEW } : {}) };
+      }
+      if (q !== p) changed = true;
+      return q;
+    });
+    return changed ? { ...profile, products } : profile;
+  }
 }];
 const applyMigrations = profile => {
   if (!profile) return profile;
@@ -5089,7 +5167,20 @@ const ROTATION_PLANS = {
   // least); peels: One Step, The Ordinary AHA 30%, Yeouth 30% — with the
   // peel's quiet nights around it (see nearPeelNight). Clay Saturdays go
   // through the four clay masks.
-  bhaWeek: [{ role: "tretinoin", weekday: 0 }, { role: "exfoliant", weekday: 1, prefer: "salicylic", othersEvery: 0, rotate: [["skin perfecting|paula"]] }, { role: "retinol", weekday: 2, everyWeeks: 4, weekOffset: 1, fallback: "tretinoin" }, { role: "tretinoin", weekday: 2, everyWeeks: 4, weekOffset: 2 }, { role: "tretinoin", weekday: 2, everyWeeks: 4, weekOffset: 3 }, { role: "tretinoin", weekday: 2, everyWeeks: 4, weekOffset: 0 }, { role: "exfoliant", weekday: 3, prefer: "salicylic", othersEvery: 0, rotate: [["blemish control salicylic", "skin perfecting|paula"]] }, { role: "tretinoin", weekday: 4 }, { role: "exfoliant", weekday: 6, everyWeeks: 2, weekOffset: 0, rotate: [["glycolic acid 7%", "some by mi|miracle toner", "glycolic acid 7%", "aha/bha clarifying"], ["one step peel", "peeling solution", "gel peel"]] }, { role: "mask", weekday: 6, everyWeeks: 2, weekOffset: 1, withSelfTan: true, rotate: [["red bean refreshing", "d[ée]tox", "aztec", "melaxin|dubai peptide"]] }]
+  //
+  // 2026-12-17 ("put them in the monthly scale", his choice of swapping
+  // two BHA Wednesdays over giving up the Friday rest): every acid toner
+  // runs once a month. The two mild ones take the Monday after each AHA
+  // Saturday — Mondays go Paula's → Some By Mi → Paula's → COSRX, so the
+  // Monday that follows an acid Saturday and a tretinoin Sunday gets a low
+  // dose, not the 2% BHA (acid for acid: the load doesn't change; the BHA
+  // nights go from ~8 to ~6 a month, both toners carrying a little
+  // salicylic too). Wednesdays stay the two BHAs in turn. The Glycolic 7%,
+  // the strongest toner, keeps the Saturday toner turn alone (the Some By
+  // Mi if it's gone): after the Friday rest, not between two tretinoin
+  // nights. (Both from the independent review, 2026-12-17.) The peels'
+  // turns don't move.
+  bhaWeek: [{ role: "tretinoin", weekday: 0 }, { role: "exfoliant", weekday: 1, rotate: [["skin perfecting|paula", "some by mi|miracle toner", "skin perfecting|paula", "aha/bha clarifying"]] }, { role: "retinol", weekday: 2, everyWeeks: 4, weekOffset: 1, fallback: "tretinoin" }, { role: "tretinoin", weekday: 2, everyWeeks: 4, weekOffset: 2 }, { role: "tretinoin", weekday: 2, everyWeeks: 4, weekOffset: 3 }, { role: "tretinoin", weekday: 2, everyWeeks: 4, weekOffset: 0 }, { role: "exfoliant", weekday: 3, prefer: "salicylic", othersEvery: 0, rotate: [["blemish control salicylic", "skin perfecting|paula"]] }, { role: "tretinoin", weekday: 4 }, { role: "exfoliant", weekday: 6, everyWeeks: 2, weekOffset: 0, rotate: [[["glycolic acid 7%", "some by mi|miracle toner"]], ["one step peel", "peeling solution", "gel peel"]] }, { role: "mask", weekday: 6, everyWeeks: 2, weekOffset: 1, withSelfTan: true, rotate: [["red bean refreshing", "d[ée]tox", "aztec", "melaxin|dubai peptide"]] }]
 };
 const ROTATION_SLOTS = ROTATION_PLANS.winter;
 // The plan in force on `ds`: the latest "rotation" entry on or before it
@@ -5120,7 +5211,8 @@ const weekdaySlotRunsOn = (slot, ds, procedures) => {
 // Aztec mask, the other acids and the peels without a single night). A
 // weekday slot can name its products: `rotate: [[...], [...]]` — the groups
 // take turns slot by slot, and each group goes down its own list. Names are
-// matched against brand + name; one he no longer has is passed over.
+// matched against brand + name; one he no longer has is passed over. An
+// entry can itself be a list of names, tried in order.
 const isPeelProduct = p => !!p && /peeling solution|gel peel|\bpeel\b/.test([p.genericName, p.brandName].filter(Boolean).join(" ").toLowerCase());
 const slotTurn = (slot, ds, procedures) => {
   const ew = Number.isInteger(slot.everyWeeks) && slot.everyWeeks > 1 ? slot.everyWeeks : 1;
@@ -5135,9 +5227,14 @@ const rotatePick = (slot, ds, procedures, pool) => {
     const g = groups[(k + gi) % groups.length];
     const i = Math.floor(k / groups.length);
     for (let j = 0; j < g.length; j++) {
-      const re = new RegExp(g[(i + j) % g.length], "i");
-      const hit = pool.find(p => re.test(hay(p)));
-      if (hit) return hit;
+      // an entry can be a list: the first he has takes the turn (the
+      // Saturday toner turn is the Glycolic 7%'s, the Some By Mi's when it's gone)
+      const entry = g[(i + j) % g.length];
+      for (const pat of Array.isArray(entry) ? entry : [entry]) {
+        const re = new RegExp(pat, "i");
+        const hit = pool.find(p => re.test(hay(p)));
+        if (hit) return hit;
+      }
     }
   }
   return null;
@@ -5533,12 +5630,19 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
       if (isDs(p.activeFrom) && ds < p.activeFrom) return false;
       if (session === "am" && recoveryMorning && recoveryBlocks(p)) return false;
       if (acidLastNight && isAzelaic(p)) return false;
+      // a fixed acid wash (the clay-week Saturday mornings, 2026-12-17)
+      // never lands next to an acid or a retinoid: not the morning after
+      // one, not on a morning whose evening is one, not around a peel
+      if (session === "am" && isAcidWash(p) && (recoveryMorning || tonightSteps.some(isStrongEveningStep) || peelQuietMorning)) return false;
       const brk = skinBreakOn(procedures, ds);
       if (brk && (isAzelaic(p) || isWashOffMask(p) || (session === "am" && blockedOnRecoveryMorning(p)) || isActiveIngredient(p))) return false;
       if (trip && tripLeavesOut(p)) return false;
       if (isActiveIngredient(p) && procedureBlocksActives(ds)) return false;
       return true;
     });
+    // ...and never under a leave-on acid or an L-ascorbic vitamin C the
+    // same morning (the October stacking)
+    if (session === "am" && fixedToday.some(q => isLeaveOnAcid(q) || isLAscorbic(q))) for (let i = fixedToday.length - 1; i >= 0; i--) if (isAcidWash(fixedToday[i])) fixedToday.splice(i, 1);
     // A morning with a leave-on acid (the BHA morning) washes with the
     // gentle cleanser: an acid face wash under a leave-on acid is the same
     // acid twice.
@@ -9956,6 +10060,9 @@ const checkupStatus = (today = todayStr(), last = LAST_CHECKUP) => {
 // and listed here; big ones (adding, removing or replacing a product) come
 // as a card above and wait for him. Newest first.
 const CLAUDE_CHANGES = [
+  { date: "2026-12-17", text: "כל מוצר עולה לפחות פעם בחודש: ה־Glycolic 7% מקבל את שבת ה־AHA של הטונר. ה־COSRX וה־Some By Mi מתחלפים בשני שאחרי שבת של חומצה, במקום ה־BHA של Paula's Choice, כדי שאחרי חומצה וטרטינואין יבוא משהו עדין. ה־BHA יורד מ־8 ל־6 ערבים בחודש." },
+  { date: "2026-12-17", text: "רוטציה בין התרחיצים: ה־Anua הוא התרחיץ היומיומי בבוקר ובערב. ה־Cetaphil SA וה־Caudalie Vinopure מתחלפים בשבת בבוקר של שבועות החימר (פעם בחודש כל אחד), אחרי ערב המנוחה. בהוראות שלהם כתוב: במקום התרחיץ הרגיל, לא בנוסף." },
+  { date: "2026-12-17", text: "תיקוני הוראות: האזלאית על עור יבש אחרי הניקוי (אין טונר לפניה); מסכת ה־VinoHydra ישר אחרי הניקוי; ב־One Step Peel: את הטרטינואין של מחרת רק אם העור רגוע לגמרי." },
   { date: "2026-12-11", text: "חזרו לשגרה: שמן הניקוי של SKIN1004 בכל ערב שישי, הסרום הסליצילי של Vinopure ברביעי שבוע כן שבוע לא (לסירוגין עם ה־BHA של Paula's Choice), והרטינול של La Roche-Posay פעם בחודש, בשלישי, במקום הטרטינואין, עד שייגמר." },
   { date: "2026-12-11", text: "בהוראות של שני הפילינגים החזקים: אם העור עוד מתקלף או מתוח מהטרטינואין — מדלגים, ואת הזמן מעלים קצת בכל פעם ולא קופצים ישר למקסימום." },
   { date: "2026-12-11", text: "פילינג חזק (The Ordinary 30%, Yeouth 30%) עולה עכשיו רק לילה אחד מכל צד: שישי של מנוחה ממילא, וראשון בלי טרטינואין. הטרטינואין של חמישי וה־BHA של שני נשארים. ה־One Step הוא חומצה עדינה לשימוש יומיומי (לפי היצרן), אז הוא מקבל לילה כמו טונר, בלי לילות שקטים." },
