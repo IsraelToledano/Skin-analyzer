@@ -39,20 +39,25 @@ with `bumps`), steps he added, steps never ticked. A repeated override is a
 signal the plan doesn't fit him — raise it and adapt, don't wait for him to
 say so. The weekly skin check-in (`profile.skinCheckins`) counts too.
 
-## Design (2026-12-17 — keep new screens in this look)
+## Design (2026-12-18 — keep new screens in this look)
 
-After Chanel / Dior / Sephora: a pure white canvas, near-black ink, hairline
-frames instead of cards on paper — no shadows, square corners (0 on frames,
-2px on small things; circles only for the check marks). Dark mode is the
-same restraint inverted, black with one champagne note. Colours only through
-`T` / `THEME_DARK`; category colours (`CATEGORY_COLORS`) are dusted-down
-tones, statuses muted. Type: Bodoni Moda (weight 400–500) for titles, dates
-and step numbers ("01"); Jost for everything else, book/medium weights (500
-at most for emphasis). Labels, chips and buttons in small tracked capitals
-(9–11.5px, ~0.1–0.18em, weight 500); buttons are ink on white or white on
-ink. Assistant / Frank Ruhl Libre carry Hebrew.
+After Chanel / Dior / Sephora, then softened on his word (12-18: "the white
+is too white, the font disappears, the frames are missing" — the same note
+as Drape 1.20): a warm ivory page (`T.bg` #F7F2E9), and every object — the
+week's days, routine blocks, each step, cards, modals — a lighter card
+(`T.card` #FFFDF8) inside a clear line (`T.border` #D8CFBF). Near-black
+ink (#14110E), no shadows, square corners (0 on frames, 2px on small
+things; circles only for the check marks). Dark mode is the same restraint
+inverted, black with one champagne note. Colours only through `T` /
+`THEME_DARK`; category colours (`CATEGORY_COLORS`) are dusted-down tones,
+statuses muted. Type: Libre Bodoni (the Bodoni cut for reading sizes —
+Bodoni Moda's hairlines vanished on his phone) at 500 for titles, dates
+and names; Jost, loaded as the variable font, at 450 for body text and
+500–600 for emphasis — never lighter. Labels, chips and buttons in small
+tracked capitals (10–11.5px, ~0.1–0.18em, weight 500); buttons are ink
+on ivory or ivory on ink. Assistant / Frank Ruhl Libre carry Hebrew.
 Keep it crisp on the iPhone (2026-12-17, "the borders are blurry, and some
-text"): no text under 10px; hairlines in `T.border` (#D9D6D2), never fainter;
+text"): no text under 10px; lines in `T.border` (#D8CFBF), never fainter;
 faded text by colour, not `opacity`; no `mix-blend-mode`, and no `transform`
 to centre or animate anything with text in it (half-pixel offsets and
 composited layers render soft) — centre with flex or margins, animate
@@ -62,7 +67,7 @@ reading time (`tipReadSeconds`: ≥ 60 s, 1.5 s a word, ≤ 5 min).
 
 **Product photos** (`PRODUCT_IMAGES`, `ProductImage`): every product's detail
 view (the step's ▾ panel, the product modal) and its Products-tab row show
-its photo — the pack centred on white inside a hairline. The table maps a name pattern to a URL: the front photo from
+its photo — the pack centred on white (packshots are shot on white) inside a line. The table maps a name pattern to a URL: the front photo from
 the product's INCIdecoder page (`incidecoder-content.storage.googleapis.com`,
 public and stable — fetch the page through `inkeedecoder.com` with WebFetch
 and take the product image src), or the retailer's own photo when it has
