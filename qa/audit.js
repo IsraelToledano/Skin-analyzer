@@ -217,6 +217,8 @@ function audit(get,profile,planObj,days){
         const prevA=(planObj[get('addDaysStr')(d,-1)+':pm']||[]).some(get('isAcidEveningStep'));
         if(s==='am'&&get('isAzelaic')(p)&&prevA)return false;
         if(s==='am'&&get('isLAscorbic')(p)){const ev=planObj[d+':pm']||[];if(prevA||ev.some(get('isAcidEveningStep')))return false;}
+        // a peel's window (2026-12-18 reviews): no azelaic or vitamin C from the Thursday before it to the Friday after
+        if(s==='am'&&(get('isAzelaic')(p)||type(p)==='vitc')&&[-6,-5,-4,-3,-2,-1,0,1,2].some(n=>get('peelNightOn')(profile.products,profile.procedures,get('addDaysStr')(d,n))))return false;
         return get('fitsRecipe')(r,p)&&!(r.noOil&&type(p)==='cleanser_oil')&&!(r.noAcidWash&&get('isAcidWash')(p))&&!(r.noCreamMask&&get('isCreamMask')(p))&&!(get('isOptionalLayer')(p)&&r.maxHydrating===0);};
       const fxw=get('fixedDaysOf')(p).filter(f=>f.session===s).map(f=>f.weekday);
       const allowedDays=planDays.filter(d=>!kitDay(d)&&!(tripOut(p)&&tripOf(d))&&(!fxw.length||get('fixedOn')(p,d,s))&&fits(planObj[d+':'+s]||[],d));

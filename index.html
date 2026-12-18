@@ -220,7 +220,7 @@ try { if (typeof window !== "undefined" && typeof document !== "undefined" && ty
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2026-12-18.3";
+const APP_VERSION = "2026-12-18.4";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -634,7 +634,11 @@ const isWashOffMask = p => detectType(p) === "mask" && /clay|pore mask|pore clea
 // now goes after the toner (22) and before essences and serums.
 // The Microfoliant on his evenings (2026-12-18): in the shower after the
 // face wash, and on tretinoin skin lighter and shorter than the label.
-const MICROFOLIANT_HOWTO = "In the shower, after your face wash: \u00bd teaspoon into wet hands, add water to a paste, then massage very lightly for 30 seconds, away from the eyes. Rinse, pat dry. Skip it if red, peeling or stinging, or you shaved today.";
+// The azelaic on his mornings (second and third reviews, 2026-12-18):
+// completely dry skin, and the gel underneath on a shaved morning or if it
+// still tickles (he shaves after the morning wash).
+const AZELAIC_HOWTO = "On completely dry skin, a few minutes after washing (damp skin stings more): a thin pea-sized layer, off the eyes and lips. Shaved this morning, or it still tickles? The gel first, the azelaic over it. Real burning means a day off.";
+const MICROFOLIANT_HOWTO = "In the shower, after your face wash: \u00bd teaspoon into wet hands, add water to a paste, then massage very lightly for 30 seconds, away from the eyes. Rinse, pat dry. Skip it if red, peeling or stinging, or with nicks or razor burn.";
 const isWashOffExfoliant = p => !!p && detectType(p) === "exfoliant" && (isRinseOffProduct(p) || /microfoliant|powder exfoliant|peeling solution|gel peel/.test([p.genericName, p.brandName].filter(Boolean).join(" ").toLowerCase()));
 const canonicalStepOrder = p => isWashOffMask(p) ? 16 : detectType(p) === "exfoliant" ? (isWashOffExfoliant(p) ? 18 : 22) : CATEGORY_STEP_ORDER[detectType(p)] ?? 50;
 // The step cap is about how much you're asking your FACE to absorb in one
@@ -4650,6 +4654,77 @@ const MIGRATIONS = [{
     });
     return changed ? { ...profile, products } : profile;
   }
+}, {
+  id: "peel_quiet_two_nights_v1",
+  // Israel, 2026-12-18, on the independent review ("1 and 2 — yes"): two
+  // quiet nights after every peel, the One Step too (see PEEL_QUIET_NIGHTS),
+  // so its how-to no longer offers Sunday's tretinoin; and of the three ways
+  // to share the acid evenings left, "without the serum": the Vinopure
+  // salicylic serum leaves the routine (alcohol and six essential oils, left
+  // on between tretinoin nights). His own text and settings stay.
+  apply: profile => {
+    if (todayStr() < "2026-12-18") return profile;
+    const hay = p => [p.genericName, p.brandName].filter(Boolean).join(" ").toLowerCase();
+    const STEP_SUN = "Tomorrow night's tretinoin only if your skin is completely calm \u2014 any tightness, pinkness or stinging, skip it.";
+    const STEP_TWO = "No tretinoin or other acid for the next two nights.";
+    let changed = false;
+    const products = (profile.products || []).map(p => {
+      if (!p) return p;
+      if (/one step peel/.test(hay(p)) && typeof p.howTo === "string" && p.howTo.includes(STEP_SUN)) {
+        changed = true;
+        return { ...p, howTo: p.howTo.replace(STEP_SUN, STEP_TWO) };
+      }
+      if (/blemish control salicylic/.test(hay(p)) && p.scheduled === true && !p.serumOut) {
+        changed = true;
+        return { ...p, scheduled: false, serumOut: "2026-12-18" };
+      }
+      return p;
+    });
+    return changed ? { ...profile, products } : profile;
+  }
+}, {
+  id: "aftercare_and_shaving_v1",
+  // The independent reviews of 2026-12-18 (rounds 2–4): the 30% peels'
+  // how-tos carry the aftercare the One Step's already does (the schedule
+  // keeps the two quiet nights; the text says so at the moment he reads
+  // it); the azelaic — "a little ticklish" — goes on completely dry skin,
+  // with the gel underneath on a shaved morning or if it still tickles; he
+  // shaves after his morning wash every day, so the Microfoliant's "skip it
+  // if you shaved today" would have skipped it every time (its morning
+  // notice asks for a trimmer instead), and the vitamin C waits 10 minutes
+  // after a shave. Only over our own text.
+  apply: profile => {
+    if (todayStr() < "2026-12-18") return profile;
+    const hay = p => [p.genericName, p.brandName].filter(Boolean).join(" ").toLowerCase();
+    const PEEL_END = "Skip it if your face is red, peeling, or still flaky or tight from the tretinoin.";
+    const PEEL_AFTER = " No tretinoin or other acid for the next two nights.";
+    const MICRO_SHAVED = "In the shower, after your face wash: \u00bd teaspoon into wet hands, add water to a paste, then massage very lightly for 30 seconds, away from the eyes. Rinse, pat dry. Skip it if red, peeling or stinging, or you shaved today.";
+    const VITC_OLD = "A few drops pressed into dry skin, away from the eyes; give it a minute before the next step. Skip it if your face is red or stinging. Cap tightly, keep it cool and dark; dark orange or brown means oxidized \u2014 replace it.";
+    const VITC_SHAVE = "A few drops pressed into dry skin, away from the eyes; a minute before the next step. Shaved? Wait 10 minutes. Skip it if red or stinging, or with nicks or razor burn. Cap tightly, keep it cool and dark; brown means oxidized.";
+    const AZE_OLD = "On dry skin, a minute or two after washing: a thin layer over the whole face, not just on spots \u2014 about a pea-sized amount. Keep it off the eyes and lips. A tingle the first weeks is normal; real burning means a day off.";
+    let changed = false;
+    const products = (profile.products || []).map(p => {
+      if (!p || typeof p.howTo !== "string") return p;
+      if (isStrongPeel(p) && p.howTo.endsWith(PEEL_END) && !/next two nights/.test(p.howTo)) {
+        changed = true;
+        return { ...p, howTo: p.howTo + PEEL_AFTER };
+      }
+      if (isAzelaic(p) && p.howTo === AZE_OLD) {
+        changed = true;
+        return { ...p, howTo: AZELAIC_HOWTO };
+      }
+      if (/microfoliant/.test(hay(p)) && p.howTo === MICRO_SHAVED) {
+        changed = true;
+        return { ...p, howTo: MICROFOLIANT_HOWTO };
+      }
+      if (detectType(p) === "vitc" && p.howTo === VITC_OLD) {
+        changed = true;
+        return { ...p, howTo: VITC_SHAVE };
+      }
+      return p;
+    });
+    return changed ? { ...profile, products } : profile;
+  }
 }];
 const applyMigrations = profile => {
   if (!profile) return profile;
@@ -5362,7 +5437,17 @@ const ROTATION_PLANS = {
   //   full (the Glycolic and the peels would drop below monthly), and its
   //   acid is salicylic, like the Wednesday BHAs'. The serum goes to once a
   //   month; the Paula's keeps its four.
-  bhaWeek: [{ role: "tretinoin", weekday: 0 }, { role: "exfoliant", weekday: 1, rotate: [["skin perfecting|paula", "some by mi|miracle toner", "skin perfecting|paula", "aha/bha clarifying"]] }, { role: "retinol", weekday: 2, everyWeeks: 4, weekOffset: 1, fallback: "tretinoin" }, { role: "tretinoin", weekday: 2, everyWeeks: 4, weekOffset: 2 }, { role: "tretinoin", weekday: 2, everyWeeks: 4, weekOffset: 3 }, { role: "tretinoin", weekday: 2, everyWeeks: 4, weekOffset: 0 }, { role: "exfoliant", weekday: 3, prefer: "salicylic", othersEvery: 0, rotate: [["microfoliant", "skin perfecting|paula", "blemish control salicylic", "skin perfecting|paula"]] }, { role: "tretinoin", weekday: 4 }, { role: "exfoliant", weekday: 6, everyWeeks: 2, weekOffset: 0, rotate: [[["glycolic acid 7%", "some by mi|miracle toner"]], ["one step peel", "peeling solution", "gel peel"]] }, { role: "mask", weekday: 6, everyWeeks: 2, weekOffset: 1, withSelfTan: true, rotate: [["red bean refreshing", "d[ée]tox", "aztec", "melaxin|dubai peptide"]] }]
+  //   2026-12-18, later — the peel's quiet days (see PEEL_QUIET_NIGHTS) take
+  //   the Monday after it and the Wednesday before it. Israel's choice of
+  //   the three ways to share the six acid evenings left: the COSRX moves to
+  //   the Wednesday after the peel (a mild toner for skin coming back), the
+  //   Vinopure serum leaves the routine (the review: alcohol and six
+  //   essential oils, left on between tretinoin nights), the Paula's has
+  //   three. Every 4 weeks — Mondays: quiet · Paula · Some By Mi · Paula;
+  //   Wednesdays: COSRX · Microfoliant · Paula · quiet (weeks counted from
+  //   the one after a peel; the Monday's fourth turn and the Wednesday's
+  //   third are the Paula's only if there is no peel that Saturday).
+  bhaWeek: [{ role: "tretinoin", weekday: 0 }, { role: "exfoliant", weekday: 1, rotate: [["skin perfecting|paula", "some by mi|miracle toner", "skin perfecting|paula", "skin perfecting|paula"]] }, { role: "retinol", weekday: 2, everyWeeks: 4, weekOffset: 1, fallback: "tretinoin" }, { role: "tretinoin", weekday: 2, everyWeeks: 4, weekOffset: 2 }, { role: "tretinoin", weekday: 2, everyWeeks: 4, weekOffset: 3 }, { role: "tretinoin", weekday: 2, everyWeeks: 4, weekOffset: 0 }, { role: "exfoliant", weekday: 3, prefer: "salicylic", othersEvery: 0, rotate: [["microfoliant", "skin perfecting|paula", "skin perfecting|paula", "aha/bha clarifying"]] }, { role: "tretinoin", weekday: 4 }, { role: "exfoliant", weekday: 6, everyWeeks: 2, weekOffset: 0, rotate: [[["glycolic acid 7%", "some by mi|miracle toner"]], ["one step peel", "peeling solution", "gel peel"]] }, { role: "mask", weekday: 6, everyWeeks: 2, weekOffset: 1, withSelfTan: true, rotate: [["red bean refreshing", "d[ée]tox", "aztec", "melaxin|dubai peptide"]] }]
 };
 const ROTATION_SLOTS = ROTATION_PLANS.winter;
 // The plan in force on `ds`: the latest "rotation" entry on or before it
@@ -5425,20 +5510,26 @@ const rotatePick = (slot, ds, procedures, pool) => {
 // retinoid and no other acid the night before and the night after, and no
 // azelaic or strong vitamin C on the two mornings after (a peel goes deeper
 // on skin still thin from a retinoid, the way clinics stop retinoids before
-// one; independent review, 2026-12-05). One night each side, not two
-// (Israel, 2026-12-11: "giving up so much tretinoin and BHA is expensive —
-// just fold them in"): on a Saturday peel the night before is Friday's rest
-// anyway, so a peel costs one tretinoin night, the Sunday.
-// Strong = the rinse-off 30% peels. The One Step Peel isn't one: its maker
-// sells it as a buffered leave-on for once or twice a day (SR Cosmetics;
-// glycolic + lactic with niacinamide, arbutin, tranexamic acid) — it gets
-// an acid toner's night, not a peel's.
+// one; independent review, 2026-12-05).
+//   2026-12-18 — every peel, the One Step too, and two quiet nights each side
+// (the 12-18 independent review; Israel: "1 and 2 — yes", over his 12-11
+// "just fold them in", which had cut it to one night): a peel leaves the
+// skin thin and leaky for 2–3 days, and whatever comes next goes in deeper;
+// before it, skin still renewing from tretinoin and acids takes it unevenly.
+// So on a Saturday peel: Wednesday is hydration only, Thursday skips its
+// tretinoin (the last retinoid is Tuesday's, four nights before), Friday is
+// the rest it always is; Sunday and Monday go without a retinoid or acid,
+// and tretinoin is back on Tuesday. Mornings: see peelQuietMorning.
+// Strong = the rinse-off 30% peels (their own nights are a wash-off acid's).
+// The One Step Peel is a buffered leave-on by its maker (SR Cosmetics;
+// glycolic + lactic with niacinamide, arbutin, tranexamic acid): its night
+// is an acid toner's, but its quiet days are a peel's.
 const isStrongPeel = p => !!p && /peeling solution|gel peel/.test([p.genericName, p.brandName].filter(Boolean).join(" ").toLowerCase());
-const PEEL_QUIET_NIGHTS = [-1, 1];
+const PEEL_QUIET_NIGHTS = [-2, -1, 1, 2, 3];
 const peelNightOn = (products, procedures, ds) => rotationSlotsOn(procedures, ds).some(slot => {
   if (!slot.rotate || !Number.isInteger(slot.weekday) || !weekdaySlotRunsOn(slot, ds, procedures)) return false;
   const pool = (products || []).filter(p => p && p.scheduled && rotationRoleFor(p) === slot.role);
-  return isStrongPeel(rotatePick(slot, ds, procedures, pool));
+  return isPeelProduct(rotatePick(slot, ds, procedures, pool));
 });
 const nearPeelNight = (products, procedures, ds, offsets = PEEL_QUIET_NIGHTS) => offsets.some(n => peelNightOn(products, procedures, addDaysStr(ds, n)));
 // A leave-on salicylic (BHA) exfoliant — not an AHA mix, not a peel.
@@ -5798,14 +5889,21 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
     // and vitamin C on the same day is what caused October's redness
     // (independent review, 2026-12-05: the acid Saturdays)
     if (tonightSteps.some(p => isAcidEveningStep(p))) sessionProducts.concat(fixedHere).forEach(p => { if (!placedIds.has(p.id) && isLAscorbic(p)) excludedToday.add(p.id); });
-    // the two mornings after a peel: nothing that stings on freshly peeled
-    // skin — no azelaic, no strong vitamin C, no leave-on acid
-    // (and the morning before it — the night between is a quiet one — goes
-    // without strong vitamin C; the morning right after, without the
-    // niacinamide 10% too, which can flush freshly peeled skin)
-    const peelQuietMorning = session === "am" && [-1, -2, 1].some(n => peelNightOn(products, procedures, addDaysStr(ds, n)));
-    if (session === "am" && peelNightOn(products, procedures, addDaysStr(ds, -1))) sessionProducts.concat(fixedHere).forEach(p => { if (!placedIds.has(p.id) && detectType(p) === "niacinamide") excludedToday.add(p.id); });
-    if (peelQuietMorning) sessionProducts.concat(fixedHere).forEach(p => { if (!placedIds.has(p.id) && (isAzelaic(p) || isLAscorbic(p) || isLeaveOnAcid(p) || isAcidWash(p))) excludedToday.add(p.id); });
+    // The mornings around a peel (independent review, 2026-12-18): from the
+    // Thursday before to the Monday after — the peel's own morning too —
+    // nothing that stings or thins: no azelaic, no vitamin C of any kind,
+    // no leave-on acid, no acid wash (Thursday's is the Anua). The two
+    // mornings after it are the wash, hydration, moisturizer and sunscreen
+    // only: no niacinamide 10% either, which can flush freshly peeled skin.
+    const peelQuietMorning = session === "am" && [-2, -1, 0, 1, 2].some(n => peelNightOn(products, procedures, addDaysStr(ds, n)));
+    if (session === "am" && [-1, -2].some(n => peelNightOn(products, procedures, addDaysStr(ds, n)))) sessionProducts.concat(fixedHere).forEach(p => { if (!placedIds.has(p.id) && detectType(p) === "niacinamide") excludedToday.add(p.id); });
+    if (peelQuietMorning) sessionProducts.concat(fixedHere).forEach(p => { if (!placedIds.has(p.id) && (isAzelaic(p) || detectType(p) === "vitc" || isLeaveOnAcid(p) || isAcidWash(p))) excludedToday.add(p.id); });
+    // ...and through the week after it, to the Friday (fourth review,
+    // 2026-12-18: the barrier is back around day 7 — the same week the peel
+    // asks for strict sunscreen): no azelaic, which would share the day with
+    // the Wednesday's COSRX, and no vitamin C, the October pattern of acids
+    // then vitamin C. Both come back the Monday and Friday after.
+    if (session === "am" && [-1, -2, -3, -4, -5, -6].some(n => peelNightOn(products, procedures, addDaysStr(ds, n)))) sessionProducts.concat(fixedHere).forEach(p => { if (!placedIds.has(p.id) && (isAzelaic(p) || detectType(p) === "vitc")) excludedToday.add(p.id); });
     // The cream mask is kept for the peel night itself, where freshly
     // stripped skin needs it most: not the evening before, or its spacing
     // would leave the peel with only a toner (2026-12-11, one quiet night)
@@ -8354,6 +8452,58 @@ const clayMaskHeadsUp = (pmProds, logs, ds, today) => {
     early: !(pmProds || []).some(p => p && detectType(p) === "retinoid")
   };
 };
+// A peel asks for no shaving that day or the day before, and a patch test
+// two days ahead the first time — but its how-to is read on the peel night,
+// too late for both (second independent review, 2026-12-18). So the two
+// days before a peel and its own day say so from the morning on, until the
+// peel is done or skipped; and the two days after it (third review: the
+// outer layer is thin for 24–48 h, and a blade scrapes it again) say no
+// blade shave — unless the peel was skipped. pmFor(ds) → that evening's
+// products. Returns { product, inDays, date } (inDays < 0: after) or null.
+const peelHeadsUp = (pmFor, ds, today, logs) => {
+  if (!ds || ds < today) return null;
+  const logOf = (d, peel) => (logs || []).find(l => l && l.date === d && l.session === "pm" && l.productId === peel.id);
+  for (const n of [0, 1, 2]) {
+    const d = addDaysStr(ds, n);
+    const peel = (pmFor(d) || []).find(p => isPeelProduct(p));
+    if (!peel) continue;
+    const log = logOf(d, peel);
+    if (log && (log.done || log.skipped)) break;
+    return { product: peel, inDays: n, date: d };
+  }
+  for (const n of [-1, -2]) {
+    const d = addDaysStr(ds, n);
+    const peel = (pmFor(d) || []).find(p => isPeelProduct(p));
+    if (!peel) continue;
+    const log = logOf(d, peel);
+    if (log && log.skipped) return null;
+    return { product: peel, inDays: n, date: d };
+  }
+  return null;
+};
+// He shaves after the morning wash; a powder polish that evening on skin
+// shaved that morning stings and scrapes (fourth review, 2026-12-18). So a
+// Microfoliant evening says so from the morning on, until it's done or
+// skipped.
+const microfoliantHeadsUp = (pmProds, logs, ds, today) => {
+  if (!ds || ds < today) return null;
+  const m = (pmProds || []).find(p => p && /microfoliant/i.test([p.genericName, p.brandName].filter(Boolean).join(" ")));
+  if (!m) return null;
+  const log = (logs || []).find(l => l && l.date === ds && l.session === "pm" && l.productId === m.id);
+  if (log && (log.done || log.skipped)) return null;
+  return { product: m, title: `Powder exfoliant tonight \u2014 ${m.brandName || m.genericName}`, body: "A trimmer this morning, or no blade: the polish on freshly shaved skin stings and scrapes." };
+};
+const peelHeadsUpText = h => {
+  const day = parseDate(h.date).toLocaleDateString("en-US", { weekday: "long" });
+  // the name he knows it by: "One Step Peel", "Glycolic Acid 30% Gel Peel", or the brand line when the generic name is a category
+  const g = h.product.genericName || "";
+  h = { ...h, product: { ...h.product, genericName: /peel/i.test(g) && !/\//.test(g) ? g : h.product.brandName || g } };
+  if (h.inDays === -1) return { title: `The day after the peel \u2014 ${h.product.genericName}`, body: "No blade shave today: the skin is still thin. An electric trimmer if you must, no aftershave, the gel after." };
+  if (h.inDays === -2) return { title: `Two days after the peel \u2014 ${h.product.genericName}`, body: "No blade shave yet: an electric trimmer if you must, no aftershave. From tomorrow, shave only if your skin is calm." };
+  if (h.inDays === 0) return { title: `Peel tonight \u2014 ${h.product.genericName}`, body: "No shaving today. First time with it and no patch test two days ago? Let it wait for the next one." };
+  if (h.inDays === 1) return { title: `Peel tomorrow evening \u2014 ${h.product.genericName}`, body: "No shaving today or tomorrow, so the acid doesn't meet freshly shaved skin." };
+  return { title: `Peel on ${day} \u2014 ${h.product.genericName}`, body: `First time with it? Patch-test a dab behind the ear tonight, as its how-to says. No shaving tomorrow or ${day}.` };
+};
 const DayAgenda = ({
   date,
   profile,
@@ -8370,7 +8520,24 @@ const DayAgenda = ({
   const dives = trip && Array.isArray(trip.noRetinoid) && trip.noRetinoid.length ? trip.noRetinoid.slice().sort() : null;
   const todayDs = todayStr();
   const clay = clayMaskHeadsUp(pmProds, logs, ds, todayDs);
-  return /*#__PURE__*/React.createElement("div", null, clay && /*#__PURE__*/React.createElement("div", {
+  const peelSoon = peelHeadsUp(d => d === ds ? pmProds : queueFor(pmSchedule, profile.products, parseDate(d)), ds, todayDs, profile.logs);
+  const peelText = peelSoon && peelHeadsUpText(peelSoon) || microfoliantHeadsUp(pmProds, logs, ds, todayDs);
+  return /*#__PURE__*/React.createElement("div", null, peelText && /*#__PURE__*/React.createElement("div", {
+    "data-testid": "peel-heads-up",
+    style: {
+      margin: "0 0 12px",
+      padding: "10px 12px",
+      borderRadius: 0,
+      background: T.card,
+      border: `1px solid ${T.border}`,
+      fontSize: 12.5,
+      lineHeight: 1.45,
+      color: T.text,
+      fontFamily: "'Jost','Assistant',-apple-system,sans-serif"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: { fontWeight: 600, marginBottom: 2 }
+  }, peelText.title), peelText.body), clay && /*#__PURE__*/React.createElement("div", {
     "data-testid": "mask-heads-up",
     style: {
       margin: "0 0 12px",
@@ -10252,6 +10419,7 @@ const checkupStatus = (today = todayStr(), last = LAST_CHECKUP) => {
 // and listed here; big ones (adding, removing or replacing a product) come
 // as a card above and wait for him. Newest first.
 const CLAUDE_CHANGES = [
+  { date: "2026-12-18", text: "שקט סביב כל פילינג (גם ה־One Step), לפי רופא העור: ברביעי שלפני רק לחות, בחמישי בלי טרטינואין ובבוקר Anua, בשישי בלי ויטמין C; שני הלילות שאחרי בלי רטינואיד ובלי חומצה, ובשני הבקרים שאחריו רק שטיפה, לחות ו־SPF; עד שישי שאחריו בלי אזלאית ובלי ויטמין C. הטרטינואין חוזר בשלישי. ה־COSRX עובר לרביעי שאחרי הפילינג, סרום ה־Vinopure יוצא מהרוטינה, ה־Paula's 3 פעמים בחודש. הודעות על המסך: לפני פילינג — מבחן רגישות ובלי גילוח; יומיים אחריו — בלי סכין; ביום של ה־Microfoliant — טרימר בבוקר. האזלאית על עור יבש לגמרי, ובבוקר עם גילוח — מעל הג'ל." },
   { date: "2026-12-18", text: "ה־Microfoliant חוזר, פעם בחודש: ברביעי, בשבוע שאחרי שבת של מסכת חימר ולפני שבת ה־Glycolic — לא לפני פילינג חזק. בתורו נכנס במקום ה־Vinopure הסליצילי (שיורד לפעם בחודש); ה־Paula's נשאר 4 פעמים. במקלחת, אחרי שטיפת הפנים, עיסוי קל מאוד של 30 שניות. למחרת בבוקר בלי שטיפת חומצה." },
   { date: "2026-12-17", text: "הבקרים מאוזנים יותר: Cetaphil SA בשלישי ובחמישי אחד מכל שניים; Caudalie Vinopure בשבת ובחמישי האחר. כל אחד בערך 4–5 פעמים בחודש. הם לא עולים בבוקר של ערב AHA או פילינג, לא בבוקר שאחריו, ולא בבוקר אחרי שיזוף — ואז ה־Anua במקומם. ה־Anua בכל הערבים ובבקרים של שני, רביעי ושישי. כשהם ייגמרו, ה־Anua הוא זה שקונים שוב." },
   { date: "2026-12-17", text: "כל מוצר עולה לפחות פעם בחודש: ה־Glycolic 7% מקבל את שבת ה־AHA של הטונר. ה־COSRX וה־Some By Mi מתחלפים בשני שאחרי שבת של חומצה, במקום ה־BHA של Paula's Choice, כדי שאחרי חומצה וטרטינואין יבוא משהו עדין. ה־BHA יורד מ־8 ל־6 ערבים בחודש." },

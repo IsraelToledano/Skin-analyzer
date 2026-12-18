@@ -100,8 +100,12 @@ const review=(label,get,prof,days,{week=null}={})=>{
     // same day: "giving up so much tretinoin and BHA is expensive"): the
     // night before and the night after go without a retinoid or another acid
     // (beyond the planned window too: the engine's own turn decides)
-    const peel=p=>get('isStrongPeel')(p);const peelEve=d=>(pl[`${d}:pm`]||[]).some(peel)||get('peelNightOn')(prof.products,prof.procedures,d);
-    const quiet=d=>[-1,1].some(n=>peelEve(addDay(d,n)));
+    // 2026-12-18 (independent review; Israel: "1 and 2 — yes"): every peel,
+    // the One Step too, with two quiet nights after it and the Wednesday and
+    // Thursday before it (the Friday is the rest it always is)
+    const peel=p=>get('isStrongPeel')(p);const peelAny=p=>get('isPeelProduct')(p);
+    const peelEve=d=>(pl[`${d}:pm`]||[]).some(peelAny)||get('peelNightOn')(prof.products,prof.procedures,d);
+    const quiet=d=>[-2,-1,1,2,3].some(n=>peelEve(addDay(d,n)));
     t('the evenings follow the week: Sun/Tue/Thu tretinoin · Mon/Wed BHA (the Monday after an AHA Saturday a mild toner) · Fri rest · Sat the AHA (even weeks) or a clay mask (odd weeks); around a peel, rest',()=>{
       const want=['tretinoin','bha','tretinoin','bha','tretinoin','rest',null];
       pms.forEach(k=>{const got=NK(pl[k]).key;const w=quiet(k.slice(0,10))&&wd(k)!==6?'rest':want[wd(k)];const sat=wkB(k)%2===0?['acid']:['mask'];
@@ -110,20 +114,27 @@ const review=(label,get,prof,days,{week=null}={})=>{
         const wedToner=wd(k)===1&&w==='bha'&&got==='acid'&&pl[k].some(p=>/some by mi|miracle toner|aha\/bha clarifying/i.test(p.genericName+' '+(p.brandName||'')));
         // (and since 2026-12-18 one Wednesday in four is the Microfoliant's, the BHA's place)
         const wedMicro=wd(k)===3&&w==='bha'&&got==='acid'&&pl[k].some(p=>/microfoliant/i.test(p.genericName+' '+(p.brandName||'')));
-        assert.ok(w?got===w||wd(k)===2&&w==='tretinoin'&&got==='retinol'||wedToner||wedMicro:sat.includes(got),`${k} ${W[wd(k)]}: ${got}: ${pl[k].map(nm).join(' > ')}`);});});
+        // (and since the peel's quiet days, 2026-12-18, the Wednesday after a peel is the COSRX, a mild toner for skin coming back)
+        const wedCosrx=wd(k)===3&&w==='bha'&&got==='acid'&&peelEve(addDay(k.slice(0,10),-4))&&pl[k].some(p=>/aha\/bha clarifying/i.test(p.genericName+' '+(p.brandName||'')));
+        assert.ok(w?got===w||wd(k)===2&&w==='tretinoin'&&got==='retinol'||wedToner||wedMicro||wedCosrx:sat.includes(got),`${k} ${W[wd(k)]}: ${got}: ${pl[k].map(nm).join(' > ')}`);});});
     // 2026-12-17 ("put them in the monthly scale"): every acid toner and both
     // acid washes come up at least once in any 30 days; the BHA keeps at
     // least six evenings in any four weeks (two Wednesdays went to the toners)
-    t('the monthly scale: the Glycolic 7%, the COSRX toner, the Some By Mi, the Cetaphil SA and the Caudalie gel each at least once in any 30 days; the BHA at least 6 evenings in any 28',()=>{
+    t('the monthly scale: the Glycolic 7%, the COSRX toner, the Some By Mi, the Cetaphil SA and the Caudalie gel and the Microfoliant each at least once in any 30 days; the BHA at least 3 leave-on evenings in any 28, 4 with the Microfoliant',()=>{
       if(!prof.products.some(p=>/cetaphil/i.test(p.brandName||'')&&(p.fixedDays||[]).length))return; // a plan built before Dec 17
       const days=[...new Set(keys.map(k=>k.slice(0,10)))].sort().filter(d=>d>='2026-12-17');
       const has=(re,from,n)=>days.filter(d=>d>=from&&d<addDay(from,n)).some(d=>[`${d}:am`,`${d}:pm`].some(k=>(pl[k]||[]).some(p=>re.test(p.genericName+' '+(p.brandName||'')))));
-      const want=[/glycolic acid 7%/i,/aha\/bha clarifying/i,/some by mi|miracle toner/i,/cetaphil/i,/vinopure purifying gel/i,/microfoliant/i,/blemish control salicylic/i].filter(re=>prof.products.some(p=>p.scheduled&&re.test(p.genericName+' '+(p.brandName||''))));
+      const want=[/glycolic acid 7%/i,/aha\/bha clarifying/i,/some by mi|miracle toner/i,/cetaphil/i,/vinopure purifying gel/i,/microfoliant/i].filter(re=>prof.products.some(p=>p.scheduled&&re.test(p.genericName+' '+(p.brandName||''))));
       for(let i=0;i+30<=days.length;i++)want.forEach(re=>assert.ok(has(re,days[i],30),`${re} not between ${days[i]} and ${addDay(days[i],29)}`));
-      // (since 2026-12-18 one of them is the Microfoliant's — salicylic too, in a rinse-off: five leave-on BHA evenings at least)
+      // (since 2026-12-18 one of them is the Microfoliant's — salicylic too, in a rinse-off; and the peel's quiet days
+      // took two acid evenings in four weeks: of the three ways to share the six left, Israel's pick — the serum out,
+      // the COSRX to the Wednesday after the peel, the Paula's three: three leave-on BHA evenings at least, four with the Microfoliant)
       const micro=l=>l.some(p=>/microfoliant/i.test(p.genericName+' '+(p.brandName||'')));
       for(let i=0;i+28<=days.length;i++){const ev=days.slice(i,i+28).map(d=>pl[`${d}:pm`]||[]);const n=ev.filter(l=>NK(l).key==='bha').length,m=ev.filter(micro).length;
-        assert.ok(n+m>=6&&n>=5,`${days[i]}: ${n} BHA evenings and ${m} Microfoliant in 28 days`);}});
+        assert.ok(n+m>=4&&n>=3,`${days[i]}: ${n} BHA evenings and ${m} Microfoliant in 28 days`);}});
+    t('the Vinopure salicylic serum is off the schedule (Israel\'s pick, 2026-12-18) and in no session',()=>{const se=p=>/blemish control salicylic/i.test(hay(p));
+      if(!prof.products.some(p=>se(p)&&p.serumOut))return; // a plan built before Dec 18
+      prof.products.filter(se).forEach(p=>assert.strictEqual(p.scheduled,false,hay(p)));keys.forEach(k=>assert.ok(!pl[k].some(se),k));});
     // 2026-12-18 ("the powder exfoliant should be part of the monthly routine"): its evening, rules from how skin copes
     t('the Microfoliant: once in any 28 days at most, a Wednesday after a clay Saturday — never in a week with an AHA Saturday or a toner Monday; after the wash, nothing acid or retinoid with it, a hydrating layer after it; the next morning no acid wash, azelaic or strong vitamin C; Saturday not a strong peel',()=>{
       const micro=l=>l.some(p=>/microfoliant/i.test(hay(p)));const days=[...new Set(keys.map(k=>k.slice(0,10)))].sort();
@@ -149,6 +160,8 @@ const review=(label,get,prof,days,{week=null}={})=>{
       prof.products.filter(p=>p.scheduled&&acidWash(p)).forEach(p=>assert.ok(/instead of your usual wash/i.test(p.howTo||'')&&!/just tick it/i.test(p.howTo||''),`${nm(p)}: ${p.howTo}`));
       prof.products.filter(p=>p.scheduled&&/vinohydra/i.test(p.brandName||'')).forEach(p=>assert.ok(!/after the toner/i.test(p.howTo||''),p.howTo));
       prof.products.filter(p=>p.scheduled&&/one step peel/i.test(p.genericName+' '+(p.brandName||''))).forEach(p=>assert.ok(/tretinoin/i.test(p.howTo||''),p.howTo));
+      // (since 2026-12-18: two quiet nights after it, so no "tomorrow night's tretinoin")
+      if(prof.products.some(p=>p.serumOut))prof.products.filter(p=>/one step peel/i.test(hay(p))).forEach(p=>assert.ok(/next two nights/.test(p.howTo||'')&&!/tomorrow night's tretinoin/i.test(p.howTo||''),p.howTo));
       prof.products.filter(p=>p.scheduled&&/tan-luxe/i.test(p.brandName||'')).forEach(p=>assert.ok(/with a pea of the gel/i.test(p.howTo||''),p.howTo));});
     // 2026-12-17 (his call: "the morning wash much more balanced — I want to finish them"):
     // the two acid washes take the mornings with no azelaic, vitamin C or leave-on acid
@@ -176,7 +189,7 @@ const review=(label,get,prof,days,{week=null}={})=>{
       const hasLightOn=prof.products.some(p=>p.scheduled!==false&&vitc(p)&&!lasc(p));
       ams.forEach(k=>{const l=pl[k];const acts=l.filter(p=>aze(p)||vitc(p)||nia10(p)||exfAcid(p)&&!['cleanser'].includes(DT(p)));
         if(!hasLightOn&&[2,4].includes(wd(k))&&!acts.length)return;
-        if(!acts.length&&[-1,-2,1].some(n=>peelEve(addDay(k.slice(0,10),n))))return;
+        if(!acts.length&&[-6,-5,-4,-3,-2,-1,0,1,2].some(n=>peelEve(addDay(k.slice(0,10),n))))return;
         assert.strictEqual(acts.length,1,`${k}: ${l.map(nm).join(' > ')}`);assert.ok(want[wd(k)](acts[0]),`${k} ${W[wd(k)]}: ${nm(acts[0])}`);});});
     t('never two acid evenings in a row, and every acid evening has no acid in the morning around it',()=>pms.forEach(k=>{if(!acidEve(pl[k]))return;const d=k.slice(0,10);
       const nx=pl[`${addDay(d,1)}:pm`];if(nx)assert.ok(!acidEve(nx),`${k} and the next evening`);
@@ -186,21 +199,38 @@ const review=(label,get,prof,days,{week=null}={})=>{
       pl[k].forEach(p=>assert.ok(!aze(p)&&!lasc(p),`${k}: ${nm(p)}`));}));
     t('the self-tan once a fortnight at most, only after a clay mask',()=>{const on=pms.filter(k=>pl[k].some(p=>DT(p)==='selftan'));
       on.forEach(k=>assert.ok(pl[k].some(clay),`${k}: ${pl[k].map(nm).join(' > ')}`));for(let i=1;i<on.length;i++)assert.ok((new Date(on[i].slice(0,10))-new Date(on[i-1].slice(0,10)))/864e5>=14,on.join(', '));});
-    t('a strong peel: a quiet night each side (no retinoid, no other acid), and the two mornings after it with no azelaic, strong vitamin C or acid wash — but a gentle wash',()=>pms.filter(k=>pl[k].some(peel)).forEach(k=>{const d=k.slice(0,10);
-      [-1,1].forEach(n=>(pl[`${addDay(d,n)}:pm`]||[]).forEach(p=>assert.ok(DT(p)!=='retinoid'&&!(exfAcid(p)&&!['cleanser'].includes(DT(p)))&&!acidWash(p),`${addDay(d,n)}: ${nm(p)} near the peel on ${d}`)));
-      const fri=pl[`${addDay(d,-1)}:am`]||[];fri.forEach(p=>assert.ok(!lasc(p)&&!aze(p),`${addDay(d,-1)} am: ${nm(p)} before the peel`));
-      (pl[`${addDay(d,1)}:am`]||[]).forEach(p=>assert.ok(!nia10(p),`${addDay(d,1)} am: ${nm(p)} the morning after the peel`));
-      [1,2].forEach(n=>{const m=pl[`${addDay(d,n)}:am`];if(!m)return;m.forEach(p=>assert.ok(!aze(p)&&!lasc(p)&&!acidWash(p)&&!(exfAcid(p)&&!['cleanser'].includes(DT(p))),`${addDay(d,n)} am: ${nm(p)}`));assert.ok(m.some(p=>DT(p)==='cleanser'),`${addDay(d,n)} am: no wash`);});}));
-    t('a strong peel costs one active night, the Sunday: Thursday keeps its tretinoin, Monday its BHA (2026-12-11)',()=>pms.filter(k=>pl[k].some(peel)).forEach(k=>{const d=k.slice(0,10);
-      const thu=pl[`${addDay(d,-2)}:pm`],mon=pl[`${addDay(d,2)}:pm`];
-      if(thu)assert.strictEqual(NK(thu).key,'tretinoin',`${addDay(d,-2)}: ${thu.map(nm).join(' > ')}`);
-      // (since 2026-12-17 that Monday can be a mild toner in the BHA's place)
-      if(mon)assert.ok(NK(mon).key==='bha'||NK(mon).key==='acid'&&mon.some(p=>/some by mi|miracle toner|aha\/bha clarifying/i.test(p.genericName+' '+(p.brandName||''))),`${addDay(d,2)}: ${mon.map(nm).join(' > ')}`);}));
+    t('every peel, the One Step too (independent review, 2026-12-18): the Wednesday and Thursday before it and the two nights after it without a retinoid, acid or clay; tretinoin back on the Tuesday; from the Thursday morning to the Monday morning no azelaic, vitamin C, leave-on acid or acid wash; the two mornings after it a wash and no niacinamide 10%',()=>pms.filter(k=>pl[k].some(peelAny)).forEach(k=>{const d=k.slice(0,10);
+      [-3,-2,-1,1,2].forEach(n=>(pl[`${addDay(d,n)}:pm`]||[]).forEach(p=>assert.ok(DT(p)!=='retinoid'&&!(exfAcid(p)&&!['cleanser'].includes(DT(p)))&&!acidWash(p)&&!clay(p),`${addDay(d,n)}: ${nm(p)} near the peel on ${d}`)));
+      [-2,-1,0,1,2].forEach(n=>(pl[`${addDay(d,n)}:am`]||[]).forEach(p=>assert.ok(!aze(p)&&!vitc(p)&&!acidWash(p)&&!(exfAcid(p)&&!['cleanser'].includes(DT(p))),`${addDay(d,n)} am: ${nm(p)} around the peel on ${d}`)));
+      [1,2].forEach(n=>{const m=pl[`${addDay(d,n)}:am`];if(!m)return;m.forEach(p=>assert.ok(!nia10(p),`${addDay(d,n)} am: ${nm(p)} after the peel`));assert.ok(m.some(p=>DT(p)==='cleanser'),`${addDay(d,n)} am: no wash`);});
+      // (fourth review: and through the week after it, to the Friday, no azelaic and no vitamin C — the barrier is back around day 7)
+      [1,2,3,4,5,6].forEach(n=>(pl[`${addDay(d,n)}:am`]||[]).forEach(p=>assert.ok(!aze(p)&&!vitc(p),`${addDay(d,n)} am: ${nm(p)} in the week after the peel on ${d}`)));
+      const tue=pl[`${addDay(d,3)}:pm`];if(tue&&wd(`${addDay(d,3)}:pm`)===2)assert.ok(['tretinoin','retinol'].includes(NK(tue).key),`${addDay(d,3)}: ${tue.map(nm).join(' > ')}`);}));
+    // second independent review, 2026-12-18: the shaving and patch-test rules
+    // reach him in time — the two days before a peel and its own day say so
+    t('a peel is announced from two days ahead (patch test the first time, no shaving the day before or the day itself), and not earlier',()=>{const days=[...new Set(keys.map(k=>k.slice(0,10)))].sort();const pmFor=d=>pl[`${d}:pm`];
+      pms.filter(k=>pl[k].some(peelAny)).forEach(k=>{const d=k.slice(0,10);
+        [[0,/no shaving today/i],[1,/no shaving today or tomorrow/i],[2,/patch-test.*no shaving tomorrow/i]].forEach(([n,re])=>{const ds=addDay(d,-n);if(ds<days[0])return;
+          const h=get('peelHeadsUp')(pmFor,ds,days[0],[]);assert.ok(h&&h.inDays===n,`${ds}: ${JSON.stringify(h)}`);assert.ok(re.test(Object.values(get('peelHeadsUpText')(h)).join(' ')),ds);});
+        // (third review: and the two days after it, no blade shave — the outer layer is thin for 24–48 h)
+        [[1,/no blade shave today/i],[2,/no blade shave yet/i]].forEach(([n,re])=>{const ds=addDay(d,n);if(ds>days[days.length-1])return;
+          const h=get('peelHeadsUp')(pmFor,ds,days[0],[]);assert.ok(h&&h.inDays===-n,`${ds}: ${JSON.stringify(h)}`);assert.ok(re.test(get('peelHeadsUpText')(h).body),ds);});
+        assert.strictEqual(get('peelHeadsUp')(pmFor,addDay(d,1),days[0],[{date:d,session:'pm',productId:pl[k].find(peelAny).id,skipped:true}]),null,'a skipped peel leaves no after-notice');
+        const early=addDay(d,-3);if(early>=days[0]&&!pms.some(q=>pl[q].some(peelAny)&&[0,1,2].some(n=>addDay(early,n)===q.slice(0,10))))assert.strictEqual(get('peelHeadsUp')(pmFor,early,days[0],[]),null,early);});});
+    t('the how-tos say it when he reads it: every peel the two quiet nights after it; the azelaic on completely dry skin, the gel underneath if it still tickles',()=>{if(!prof.products.some(p=>p.serumOut))return; // a plan built before Dec 18
+      prof.products.filter(p=>p.scheduled&&peelAny(p)).forEach(p=>assert.ok(/no tretinoin or other acid for the next two nights/i.test(p.howTo||''),hay(p)+': '+p.howTo));
+      prof.products.filter(p=>p.scheduled&&aze(p)).forEach(p=>assert.ok(/completely dry/i.test(p.howTo||'')&&/gel/i.test(p.howTo||'')&&/shaved/i.test(p.howTo||''),p.howTo));
+      // (fourth review: he shaves after his morning wash every day — the Microfoliant can't ask him to skip it on a shaved day, and the vitamin C waits after a shave)
+      prof.products.filter(p=>p.scheduled&&/microfoliant/i.test(hay(p))).forEach(p=>assert.ok(!/you shaved today/i.test(p.howTo||'')&&/razor burn/i.test(p.howTo||''),p.howTo));
+      prof.products.filter(p=>p.scheduled&&vitc(p)).forEach(p=>assert.ok(/shaved/i.test(p.howTo||''),hay(p)+': '+p.howTo));});
+    t('a Microfoliant evening is announced from the morning: a trimmer, or no blade',()=>pms.filter(k=>pl[k].some(p=>/microfoliant/i.test(hay(p)))).forEach(k=>{const d=k.slice(0,10);
+      const h=get('microfoliantHeadsUp')(pl[k],[],d,d);assert.ok(h&&/trimmer/i.test(h.body)&&/no blade/i.test(h.body),k);
+      assert.strictEqual(get('microfoliantHeadsUp')(pl[k],[{date:d,session:'pm',productId:pl[k].find(p=>/microfoliant/i.test(hay(p))).id,done:true}],d,d),null,'done: no notice');}));
+    t('the Wednesday after a peel is the COSRX, a mild toner for skin coming back (Israel\'s pick, 2026-12-18)',()=>{if(!prof.products.some(p=>p.scheduled&&/aha\/bha clarifying/i.test(hay(p))))return;
+      pms.filter(k=>pl[k].some(peelAny)).forEach(k=>{const w=pl[`${addDay(k.slice(0,10),4)}:pm`];if(w)assert.ok(w.some(p=>/aha\/bha clarifying/i.test(hay(p))),`${addDay(k.slice(0,10),4)}: ${w.map(nm).join(' > ')}`);});});
     t('a strong peel night gets the cream mask after the rinse (kept off the evening before so its spacing allows it)',()=>{const cm=p=>get('isCreamMask')(p);if(!prof.products.some(p=>p.scheduled&&cm(p)))return;
       pms.filter(k=>pl[k].some(peel)).forEach(k=>assert.ok(pl[k].some(cm),`${k}: ${pl[k].map(nm).join(' > ')}`));});
-    t('the One Step Peel (a daily leave-on, by its maker) gets an acid toner\'s night: no quiet nights around it',()=>pms.filter(k=>pl[k].some(p=>/one step peel/i.test(hay(p)))).forEach(k=>{const d=k.slice(0,10);
-      // (the Monday after it: the BHA, or since 2026-12-17 a mild toner in its place)
-      [[-2,'tretinoin'],[1,'tretinoin'],[2,'bha']].forEach(([n,w])=>{const l=pl[`${addDay(d,n)}:pm`];if(l)assert.ok(NK(l).key===w||w==='bha'&&NK(l).key==='acid'&&l.some(p=>/some by mi|miracle toner|aha\/bha clarifying/i.test(hay(p))),`${addDay(d,n)}: ${l.map(nm).join(' > ')}`);});}));
+    // (the One Step Peel had no quiet days from 2026-12-11 to 12-18; since then it has a peel's — see above)
     t('one rest evening a week, the Friday',()=>pms.filter(k=>wd(k)===5).forEach(k=>assert.ok(!pl[k].some(p=>DT(p)==='retinoid'||exfAcid(p)||clay(p)||vitc(p)),k)));
     t('niacinamide once a day: no niacinamide essence on an evening whose morning had the niacinamide serum',()=>pms.forEach(k=>{const am=pl[k.slice(0,10)+':am']||[];if(!am.some(nia10))return;
       pl[k].forEach(p=>assert.ok(!(opt(p)&&[...get('keyActivesOf')(p)].some(a=>/niacinamide/i.test(a))),`${k}: ${nm(p)}`));}));
@@ -368,7 +398,8 @@ if(rep11){const r11=JSON.parse(fs.readFileSync(rep11,'utf8'));const get=load([20
     assert.deepStrictEqual(get('fixedDaysOf')(by(/ginseng/i)).map(f=>f.weekday),[2]);assert.strictEqual(by(/snail 96/i).fixedDays[0].weekOffset,0);assert.strictEqual(by(/marine/i).fixedDays[0].weekOffset,1);
     // a tip line stays short; a peel gets its full instructions (patch test,
     // shaving, the creases, the stop rule, the sun — independent review)
-    once.products.filter(p=>p.howTo).forEach(p=>assert.ok(p.howTo.length<=(get('isPeelProduct')(p)?570:240),hay(p)));
+    // (620 since 2026-12-18: the 30% peels carry the two quiet nights after them too)
+    once.products.filter(p=>p.howTo).forEach(p=>assert.ok(p.howTo.length<=(get('isPeelProduct')(p)?620:240),hay(p)));
     once.products.filter(p=>p.scheduled&&get('isPeelProduct')(p)).forEach(p=>['patch-test','shaving','nostril','rinse|wash it off','sunscreen'].forEach(w=>assert.ok(new RegExp(w,'i').test(p.howTo),hay(p)+': '+w)));
     // second review: a patch test the same evening proves nothing (reactions
     // take 24–48 h), shaving the morning of counts, every peel keeps off the

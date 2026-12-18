@@ -26,9 +26,14 @@ applies (schedule, plans, frequencies, recipes, order, products, how-tos):
    stripping without rehydration, doubled actives, order, total load, how-to
    texts). Fix what holds up, rerun, repeat until it comes back clean.
    Turn each real finding into a check in night-review.test.js so it can't
-   come back.
+   come back. The pack lists the day notices too (peel, Microfoliant) — they
+   are part of what he follows. Tell the reviewer which items are his
+   informed choices (and being discussed with him) so a round doesn't just
+   re-argue them; a finding that would reverse his choice goes to him.
 4. **Read it as he lives it.** Evenings he showers and washes his face there;
-   he wears sunscreen daily; he's on tretinoin; azelaic is ticklish; October
+   he shaves after the morning wash, every day (12-18: a "skip it if you
+   shaved today" would skip a step every time — the day's notice asks for a
+   trimmer instead); he wears sunscreen daily; he's on tretinoin; azelaic is ticklish; October
    redness came from stacking acids with vitamin C. A plan that's "valid" but
    ignores his day is wrong.
 
