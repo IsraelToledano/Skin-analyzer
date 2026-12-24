@@ -220,7 +220,7 @@ try { if (typeof window !== "undefined" && typeof document !== "undefined" && ty
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2026-12-18.4";
+const APP_VERSION = "2026-12-24.1";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -4725,6 +4725,39 @@ const MIGRATIONS = [{
     });
     return changed ? { ...profile, products } : profile;
   }
+}, {
+  id: "month_plan_v1",
+  // Israel, 2026-12-24: the monthly plan by active ingredient, approved.
+  // Mornings by fixed days (vitamin C Mon/Wed/Fri/Sat — the engine holds it
+  // where an acid or a peel says so; azelaic Tue/Thu; niacinamide Sun and
+  // the Saturdays vitamin C sits out; acid washes Tue and Thu). Evenings:
+  // plan month4 from Sunday 27 December. Only over days we set ourselves.
+  apply: profile => {
+    if (todayStr() < "2026-12-24") return profile;
+    const FROM = "2026-12-27";
+    const hay = p => [p.genericName, p.brandName].filter(Boolean).join(" ").toLowerCase();
+    const am = (...d) => d.map(weekday => ({ weekday, session: "am" }));
+    const same = (p, want) => JSON.stringify(fixedDaysOf(p)) === JSON.stringify(want);
+    const weekly = (weekday, offsets, session = "am") => offsets.map(weekOffset => ({ weekday, session, everyWeeks: 4, weekOffset, from: FROM }));
+    let changed = false;
+    const products = (profile.products || []).map(p => {
+      if (!p) return p;
+      const t = detectType(p);
+      let q = p;
+      if (t === "vitc" && /trader joe/.test(hay(p)) && same(p, am(5))) q = { ...p, frequency: "three-weekly", fixedDays: am(1, 3, 5, 6) };
+      else if (isAzelaic(p) && same(p, am(1, 3))) q = { ...p, fixedDays: [...weekly(2, [0, 1, 2]), ...am(4)] };
+      else if (/tan-luxe/.test(hay(p)) && t === "selftan" && !fixedDaysOf(p).length && p.frequency === "monthly") q = { ...p, fixedDays: weekly(3, [2], "pm") };
+      else if (t === "niacinamide" && same(p, am(6, 0))) q = { ...p, fixedDays: [...am(0), ...weekly(6, [0, 2, 3])] };
+      else if (/cetaphil/.test(hay(p)) && same(p, [{ weekday: 2, session: "am" }, { weekday: 4, session: "am", everyWeeks: 2, weekOffset: 0, from: "2026-12-07" }])) q = { ...p, fixedDays: weekly(2, [0]) };
+      else if (/vinopure purifying/.test(hay(p)) && same(p, [{ weekday: 6, session: "am" }, { weekday: 4, session: "am", everyWeeks: 2, weekOffset: 1, from: "2026-12-07" }])) q = { ...p, fixedDays: weekly(4, [0, 1, 3]) };
+      if (q !== p) changed = true;
+      return q;
+    });
+    const procs = profile.procedures || [];
+    const hasPlan = procs.some(x => x && x.type === "rotation" && x.plan === "month4");
+    if (!changed && hasPlan) return profile;
+    return { ...profile, products, procedures: hasPlan ? procs : [...procs, { date: FROM, type: "rotation", plan: "month4" }] };
+  }
 }];
 const applyMigrations = profile => {
   if (!profile) return profile;
@@ -5447,7 +5480,15 @@ const ROTATION_PLANS = {
   //   Wednesdays: COSRX · Microfoliant · Paula · quiet (weeks counted from
   //   the one after a peel; the Monday's fourth turn and the Wednesday's
   //   third are the Paula's only if there is no peel that Saturday).
-  bhaWeek: [{ role: "tretinoin", weekday: 0 }, { role: "exfoliant", weekday: 1, rotate: [["skin perfecting|paula", "some by mi|miracle toner", "skin perfecting|paula", "skin perfecting|paula"]] }, { role: "retinol", weekday: 2, everyWeeks: 4, weekOffset: 1, fallback: "tretinoin" }, { role: "tretinoin", weekday: 2, everyWeeks: 4, weekOffset: 2 }, { role: "tretinoin", weekday: 2, everyWeeks: 4, weekOffset: 3 }, { role: "tretinoin", weekday: 2, everyWeeks: 4, weekOffset: 0 }, { role: "exfoliant", weekday: 3, prefer: "salicylic", othersEvery: 0, rotate: [["microfoliant", "skin perfecting|paula", "skin perfecting|paula", "aha/bha clarifying"]] }, { role: "tretinoin", weekday: 4 }, { role: "exfoliant", weekday: 6, everyWeeks: 2, weekOffset: 0, rotate: [[["glycolic acid 7%", "some by mi|miracle toner"]], ["one step peel", "peeling solution", "gel peel"]] }, { role: "mask", weekday: 6, everyWeeks: 2, weekOffset: 1, withSelfTan: true, rotate: [["red bean refreshing", "d[ée]tox", "aztec", "melaxin|dubai peptide"]] }]
+  bhaWeek: [{ role: "tretinoin", weekday: 0 }, { role: "exfoliant", weekday: 1, rotate: [["skin perfecting|paula", "some by mi|miracle toner", "skin perfecting|paula", "skin perfecting|paula"]] }, { role: "retinol", weekday: 2, everyWeeks: 4, weekOffset: 1, fallback: "tretinoin" }, { role: "tretinoin", weekday: 2, everyWeeks: 4, weekOffset: 2 }, { role: "tretinoin", weekday: 2, everyWeeks: 4, weekOffset: 3 }, { role: "tretinoin", weekday: 2, everyWeeks: 4, weekOffset: 0 }, { role: "exfoliant", weekday: 3, prefer: "salicylic", othersEvery: 0, rotate: [["microfoliant", "skin perfecting|paula", "skin perfecting|paula", "aha/bha clarifying"]] }, { role: "tretinoin", weekday: 4 }, { role: "exfoliant", weekday: 6, everyWeeks: 2, weekOffset: 0, rotate: [[["glycolic acid 7%", "some by mi|miracle toner"]], ["one step peel", "peeling solution", "gel peel"]] }, { role: "mask", weekday: 6, everyWeeks: 2, weekOffset: 1, withSelfTan: true, rotate: [["red bean refreshing", "d[ée]tox", "aztec", "melaxin|dubai peptide"]] }],
+  // 2026-12-24 (Israel: "back to basics" — an ideal month by active
+  // ingredient, approved; "not every week the same"). Four weeks from a
+  // Sunday: tretinoin Sun/Tue/Thu (the 4th Thursday is the retinol), BHA
+  // Mon (week 2: the gentle rinse-off powder) and the first Wednesday,
+  // Friday rest; the other Wednesdays are hydration only (independent
+  // review: never six actives running). Saturdays: AHA toner · clay mask · peel · AHA
+  // toner. The peel's quiet nights take care of the rest.
+  month4: [{ role: "tretinoin", weekday: 0 }, { role: "exfoliant", weekday: 1, everyWeeks: 4, weekOffset: 0, rotate: [["skin perfecting|paula"]] }, { role: "exfoliant", weekday: 1, everyWeeks: 4, weekOffset: 1, rotate: [["microfoliant", "skin perfecting|paula"]] }, { role: "exfoliant", weekday: 1, everyWeeks: 4, weekOffset: 2, rotate: [["skin perfecting|paula"]] }, { role: "tretinoin", weekday: 2 }, { role: "exfoliant", weekday: 3, everyWeeks: 4, weekOffset: 0, rotate: [["skin perfecting|paula"]] }, { role: "tretinoin", weekday: 4, everyWeeks: 4, weekOffset: 0 }, { role: "tretinoin", weekday: 4, everyWeeks: 4, weekOffset: 1 }, { role: "tretinoin", weekday: 4, everyWeeks: 4, weekOffset: 2 }, { role: "retinol", weekday: 4, everyWeeks: 4, weekOffset: 3, fallback: "tretinoin" }, { role: "exfoliant", weekday: 6, everyWeeks: 4, weekOffset: 0, rotate: [["glycolic acid 7%", "some by mi|miracle toner", "aha/bha clarifying"]] }, { role: "mask", weekday: 6, everyWeeks: 4, weekOffset: 1, withSelfTan: true, rotate: [["red bean refreshing", "d[ée]tox", "aztec", "melaxin|dubai peptide"]] }, { role: "exfoliant", weekday: 6, everyWeeks: 4, weekOffset: 2, rotate: [["one step peel", "peeling solution", "gel peel"]] }, { role: "exfoliant", weekday: 6, everyWeeks: 4, weekOffset: 3, rotate: [["some by mi|miracle toner", "aha/bha clarifying", "glycolic acid 7%"]] }]
 };
 const ROTATION_SLOTS = ROTATION_PLANS.winter;
 // The plan in force on `ds`: the latest "rotation" entry on or before it
@@ -5526,12 +5567,14 @@ const rotatePick = (slot, ds, procedures, pool) => {
 // is an acid toner's, but its quiet days are a peel's.
 const isStrongPeel = p => !!p && /peeling solution|gel peel/.test([p.genericName, p.brandName].filter(Boolean).join(" ").toLowerCase());
 const PEEL_QUIET_NIGHTS = [-2, -1, 1, 2, 3];
+// The monthly plan (2026-12-24, approved): two quiet nights each side.
+const monthPlanOn = (procedures, ds) => rotationSlotsOn(procedures, ds) === ROTATION_PLANS.month4;
 const peelNightOn = (products, procedures, ds) => rotationSlotsOn(procedures, ds).some(slot => {
   if (!slot.rotate || !Number.isInteger(slot.weekday) || !weekdaySlotRunsOn(slot, ds, procedures)) return false;
   const pool = (products || []).filter(p => p && p.scheduled && rotationRoleFor(p) === slot.role);
   return isPeelProduct(rotatePick(slot, ds, procedures, pool));
 });
-const nearPeelNight = (products, procedures, ds, offsets = PEEL_QUIET_NIGHTS) => offsets.some(n => peelNightOn(products, procedures, addDaysStr(ds, n)));
+const nearPeelNight = (products, procedures, ds, offsets = monthPlanOn(procedures, ds) ? [-2, -1, 1, 2] : PEEL_QUIET_NIGHTS) => offsets.some(n => peelNightOn(products, procedures, addDaysStr(ds, n)));
 // A leave-on salicylic (BHA) exfoliant — not an AHA mix, not a peel.
 const isSalicylicLeaveOn = p => {
   if (!p) return false;
@@ -5888,14 +5931,17 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
     // a leave-on acid tonight: no L-ascorbic vitamin C this morning — acid
     // and vitamin C on the same day is what caused October's redness
     // (independent review, 2026-12-05: the acid Saturdays)
-    if (tonightSteps.some(p => isAcidEveningStep(p))) sessionProducts.concat(fixedHere).forEach(p => { if (!placedIds.has(p.id) && isLAscorbic(p)) excludedToday.add(p.id); });
+    if (tonightSteps.some(p => isAcidEveningStep(p) && !(monthPlanOn(procedures, ds) && (isSalicylicLeaveOn(p) || isRinseOffProduct(p))))) sessionProducts.concat(fixedHere).forEach(p => { if (!placedIds.has(p.id) && isLAscorbic(p)) excludedToday.add(p.id); });
     // The mornings around a peel (independent review, 2026-12-18): from the
     // Thursday before to the Monday after — the peel's own morning too —
     // nothing that stings or thins: no azelaic, no vitamin C of any kind,
     // no leave-on acid, no acid wash (Thursday's is the Anua). The two
     // mornings after it are the wash, hydration, moisturizer and sunscreen
     // only: no niacinamide 10% either, which can flush freshly peeled skin.
-    const peelQuietMorning = session === "am" && [-2, -1, 0, 1, 2].some(n => peelNightOn(products, procedures, addDaysStr(ds, n)));
+    const monthly = monthPlanOn(procedures, ds);
+    // Monthly plan: vitamin C and azelaic stop for the peel's own morning and
+    // the two after it only; the face washes stay gentle all that week.
+    const peelQuietMorning = session === "am" && (monthly ? [-2, -1, 0] : [-2, -1, 0, 1, 2]).some(n => peelNightOn(products, procedures, addDaysStr(ds, n)));
     if (session === "am" && [-1, -2].some(n => peelNightOn(products, procedures, addDaysStr(ds, n)))) sessionProducts.concat(fixedHere).forEach(p => { if (!placedIds.has(p.id) && detectType(p) === "niacinamide") excludedToday.add(p.id); });
     if (peelQuietMorning) sessionProducts.concat(fixedHere).forEach(p => { if (!placedIds.has(p.id) && (isAzelaic(p) || detectType(p) === "vitc" || isLeaveOnAcid(p) || isAcidWash(p))) excludedToday.add(p.id); });
     // ...and through the week after it, to the Friday (fourth review,
@@ -5903,7 +5949,7 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
     // asks for strict sunscreen): no azelaic, which would share the day with
     // the Wednesday's COSRX, and no vitamin C, the October pattern of acids
     // then vitamin C. Both come back the Monday and Friday after.
-    if (session === "am" && [-1, -2, -3, -4, -5, -6].some(n => peelNightOn(products, procedures, addDaysStr(ds, n)))) sessionProducts.concat(fixedHere).forEach(p => { if (!placedIds.has(p.id) && (isAzelaic(p) || detectType(p) === "vitc")) excludedToday.add(p.id); });
+    if (session === "am" && !monthly && [-1, -2, -3, -4, -5, -6].some(n => peelNightOn(products, procedures, addDaysStr(ds, n)))) sessionProducts.concat(fixedHere).forEach(p => { if (!placedIds.has(p.id) && (isAzelaic(p) || detectType(p) === "vitc")) excludedToday.add(p.id); });
     // The cream mask is kept for the peel night itself, where freshly
     // stripped skin needs it most: not the evening before, or its spacing
     // would leave the peel with only a toner (2026-12-11, one quiet night)
@@ -5928,9 +5974,9 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
       const ahaTonight = tonightSteps.some(q => isPeelProduct(q) || isAcidEveningStep(q) && !isSalicylicLeaveOn(q)) || peelNightOn(products, procedures, ds);
       // ...nor the morning after a self-tan (a salicylic wash lifts a tan
       // still developing, unevenly)
-      if (fixedAcidWash && (skinBreakOn(procedures, ds) || trip || peelQuietMorning || procedureBlocksActives(ds) || peelLastNight || ahaLastNight || ahaTonight || tanLastNight)) return false;
+      if (fixedAcidWash && (monthly && [-3, -4, -5, -6].some(n => peelNightOn(products, procedures, addDaysStr(ds, n))) || skinBreakOn(procedures, ds) || trip || peelQuietMorning || procedureBlocksActives(ds) || peelLastNight || ahaLastNight || ahaTonight || tanLastNight)) return false;
       if (session === "am" && recoveryMorning && recoveryBlocks(p) && !fixedAcidWash) return false;
-      if (acidLastNight && isAzelaic(p)) return false;
+      if (acidLastNight && isAzelaic(p) && !(monthly && !ahaLastNight)) return false;
       const brk = skinBreakOn(procedures, ds);
       if (brk && (isAzelaic(p) || isWashOffMask(p) || (session === "am" && blockedOnRecoveryMorning(p)) || isActiveIngredient(p))) return false;
       if (trip && tripLeavesOut(p)) return false;
@@ -5939,7 +5985,7 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
     });
     // ...and never under a leave-on acid, an L-ascorbic vitamin C or the
     // azelaic the same morning (the October stacking; azelaic is ticklish)
-    if (session === "am" && fixedToday.some(q => isLeaveOnAcid(q) || isLAscorbic(q) || isAzelaic(q))) for (let i = fixedToday.length - 1; i >= 0; i--) if (isAcidWash(fixedToday[i])) fixedToday.splice(i, 1);
+    if (session === "am" && fixedToday.some(q => isLeaveOnAcid(q) || isLAscorbic(q) || !monthly && isAzelaic(q))) for (let i = fixedToday.length - 1; i >= 0; i--) if (isAcidWash(fixedToday[i])) fixedToday.splice(i, 1);
     // A morning with a leave-on acid (the BHA morning) washes with the
     // gentle cleanser: an acid face wash under a leave-on acid is the same
     // acid twice.
