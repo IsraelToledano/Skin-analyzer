@@ -220,7 +220,7 @@ try { if (typeof window !== "undefined" && typeof document !== "undefined" && ty
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2026-12-24.1";
+const APP_VERSION = "2026-12-27.1";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -890,6 +890,7 @@ const PRODUCT_IMAGES = [
 ];
 const productImageOf = p => {
   if (!p) return null;
+  if (typeof p.photo === "string" && /^data:image\//.test(p.photo)) return p.photo; // the one he took
   if (typeof p.imageUrl === "string" && /^https:\/\//.test(p.imageUrl)) return p.imageUrl;
   const hay = [p.brandName, p.genericName].filter(Boolean).join(" ").toLowerCase();
   const hit = PRODUCT_IMAGES.find(([re]) => new RegExp(re, "i").test(hay));
@@ -6846,6 +6847,7 @@ const unscheduledReason = p => {
 // "bad"-tagged product is never scheduled automatically, and a "good" one
 // whose own review calls out overlap/redundancy needs a manual decision.
 const isBulkSchedulable = p => {
+  if (p.genericName === "New product (from photo)") return false; // not identified yet
   const r = getProductRank(p);
   if (!r) return true;
   if (r.tag === "bad") return false;
@@ -9712,6 +9714,30 @@ const ProductDetailModal = ({ product, onClose }) => {
   }, header, badges, stepSection, generalSection, ingredientSection, prosSection, consSection, altSection));
 };
 
+// A camera shot is several MB and localStorage holds about 5 in all, so a
+// product photo is kept small: longest side 800px, JPEG.
+const PRODUCT_PHOTO_MAX = 800;
+const shrinkProductPhoto = file => new Promise((resolve, reject) => {
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  const fail = () => { URL.revokeObjectURL(url); reject(new Error("That picture couldn't be read. Try taking it again.")); };
+  img.onload = () => {
+    try {
+      const k = Math.min(1, PRODUCT_PHOTO_MAX / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(img.width * k));
+      c.height = Math.max(1, Math.round(img.height * k));
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      const data = c.toDataURL("image/jpeg", 0.8);
+      URL.revokeObjectURL(url);
+      resolve(data);
+    } catch (e) { fail(); }
+  };
+  img.onerror = fail;
+  img.src = url;
+});
+const UNNAMED_PRODUCT = "New product (from photo)";
+
 // ─── PRODUCTS TAB (no AI — manual scheduling instead of "Build Routine") ──────
 const ProductsTab = ({
   profile,
@@ -9721,6 +9747,15 @@ const ProductsTab = ({
   const [name, setName] = useState("");
   const [brand, setBrand] = useState("");
   const [notes, setNotes] = useState("");
+  const [photo, setPhoto] = useState(""); // the picture taken for the product being added
+  const [photoError, setPhotoError] = useState("");
+  const onPhoto = e => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = ""; // so the same shot can be picked again
+    if (!file) return;
+    setPhotoError("");
+    shrinkProductPhoto(file).then(setPhoto, err => setPhotoError(err.message));
+  };
   const [sugs, setSugs] = useState([]);
   const [showSugs, setShowSugs] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -9740,10 +9775,11 @@ const ProductsTab = ({
     }
   };
   const addProduct = () => {
-    if (!name.trim()) return;
+    if (!name.trim() && !photo) return;
     const prod = {
       id: Date.now(),
-      genericName: name.trim(),
+      genericName: name.trim() || UNNAMED_PRODUCT,
+      ...(photo ? { photo } : {}),
       brandName: brand.trim(),
       notes: notes.trim(),
       session: "",
@@ -9759,6 +9795,8 @@ const ProductsTab = ({
     setName("");
     setBrand("");
     setNotes("");
+    setPhoto("");
+    setPhotoError("");
     setShowAdd(false);
     setShowSugs(false);
     setSaved(true);
@@ -9925,7 +9963,22 @@ const ProductsTab = ({
       flexDirection: "column",
       gap: 10
     }
-  }, /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement("div", { "data-testid": "add-photo" },
+    photo && /*#__PURE__*/React.createElement("img", {
+      src: photo, alt: "The photo you took",
+      style: { display: "block", width: "100%", height: 220, objectFit: "contain", background: PHOTO_GROUND, border: `1px solid ${T.border}`, marginBottom: 8 }
+    }),
+    // the input lies over the button, so the tap opens the camera itself
+    /*#__PURE__*/React.createElement("div", { style: { position: "relative" } },
+      /*#__PURE__*/React.createElement(Btn, { variant: photo ? "ghost" : "primary", style: { width: "100%" } }, photo ? "Retake photo" : "Take a photo"),
+      /*#__PURE__*/React.createElement("input", {
+        type: "file", accept: "image/*", capture: "environment", onChange: onPhoto,
+        "aria-label": photo ? "Retake photo" : "Take a photo of the product",
+        style: { position: "absolute", top: 0, left: 0, width: "100%", height: "100%", opacity: 0, cursor: "pointer" }
+      })),
+    photoError && /*#__PURE__*/React.createElement("div", { style: { marginTop: 6, fontSize: 12, color: T.red } }, photoError),
+    /*#__PURE__*/React.createElement("div", { style: { marginTop: 8, fontSize: 12, color: T.muted } }, photo ? "Add it as is, or fill in the details below." : "Or type the details below.")
+  ), /*#__PURE__*/React.createElement("div", {
     style: {
       position: "relative"
     }
@@ -9975,7 +10028,7 @@ const ProductsTab = ({
     }
   }, /*#__PURE__*/React.createElement(Btn, {
     onClick: addProduct,
-    disabled: !name.trim(),
+    disabled: !name.trim() && !photo,
     style: {
       flex: 1,
       justifyContent: "center"
@@ -9986,6 +10039,8 @@ const ProductsTab = ({
       setName("");
       setBrand("");
       setNotes("");
+      setPhoto("");
+      setPhotoError("");
       setShowSugs(false);
     },
     variant: "ghost"
