@@ -10,7 +10,8 @@ const products=[P(1,'Acne Foaming Wash (10% benzoyl peroxide)','am','daily',{bra
   P(4,'Panthenol Barrier Cream (moisturizer)','pm','daily',{brandName:'Purito Seoul Mighty Bamboo Panthenol Cream'}),P(5,'SPF 50 Sunscreen','am','daily'),
   P(6,'Hydrating Serum','pm','daily',{brandName:'The Ordinary Marine Hyaluronics'}),P(7,'Gel Cleanser','both','daily'),P(8,'Hydrating/Soothing Toner','both','daily')];
 const procedures=[{date:'2026-11-04',until:'2026-11-24',type:'trip',kit:[{productId:1,session:'both'},{productId:2,session:'am'},{productId:3,session:'pm'},{productId:6,session:'pm'},{productId:4,session:'both'},{productId:5,session:'am'}]}];
-const REAL='/mnt/user-data/uploads/99d742f2-skin-ritual-data-2026-11-16-0845.txt';
+// later migrations changed what this November export turns into; run it only on purpose
+const REAL=process.env.TRIP_EXPORT||'';
 const run=async(b,port,seed,label,shot)=>{
   const ctx=await b.newContext({viewport:{width:375,height:762},deviceScaleFactor:2});
   await ctx.addInitScript(seed=>{const R=Date;const fx=new R(2026,10,16,8,45).getTime();

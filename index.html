@@ -220,7 +220,7 @@ try { if (typeof window !== "undefined" && typeof document !== "undefined" && ty
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2026-12-27.1";
+const APP_VERSION = "2026-12-29.1";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -852,8 +852,10 @@ const CATEGORY_COLORS = {
 // against brand + name, first hit wins; a product's own `imageUrl` (if one
 // is ever set) comes first. A product he adds later has none until he asks
 // Claude to find one — it shows a quiet monogram tile instead. Products with
-// none found yet: the SR Cosmetics One Step Peel, the Thai azelaic pack.
+// none found yet: the azelaic pack (its brand isn't in the data). An entry may
+// list several URLs: when one won't load, the next is tried (2026-12-29).
 const PRODUCT_IMAGES = [
+  ["one step peel", ["https://livelovespa.com/cdn/shop/files/One_Step_Peel_Box_1113x1113_afc2ce91-797c-4c09-b8c3-5ed38ba95f26.png?v=1774468512", "https://www.dealcosmetics.co.il/cdn/shop/files/64fdf06ffd66bf4f599c24f3.450.1x1.webp?v=1788952535"]],
   ["jason.*vitamin e|vitamin e.*32,?000", "https://incidecoder-content.storage.googleapis.com/44c508e4-fbe5-4b01-8d89-1749da7ef249/products/jason-vitamin-e-32-000-iu/jason-vitamin-e-32-000-iu_front_photo_original.jpeg"],
   ["retinol b3", "https://incidecoder-content.storage.googleapis.com/4d3ee47f-1db7-4d5a-b321-48ef050034b0/products/la-roche-posay-retinol-b3-serum/la-roche-posay-retinol-b3-serum_front_photo_original.jpeg"],
   ["a313", "https://cdn.pharma-gdd.com/cache/product_show/2abe76398a82cf6a709755907d3e7c89e8961d5779dfff6477833ab7df1da694ebb6d5ed.jpg"],
@@ -888,39 +890,51 @@ const PRODUCT_IMAGES = [
   ["tan-luxe", "https://incidecoder-content.storage.googleapis.com/050d01b9-4b6d-4715-baeb-7908b7f29170/products/tan-luxe-the-face-illuminating-self-tan-drops/tan-luxe-the-face-illuminating-self-tan-drops_front_photo_original.jpeg"],
   ["trader joe.*vitamin c|vitamin c serum.*15%", "https://incidecoder-content.storage.googleapis.com/93bd78ba-70b2-4899-86c1-50fa38ba945b/products/trader-joes-vitamin-c-serum/trader-joes-vitamin-c-serum_front_photo_original.jpeg"]
 ];
-const productImageOf = p => {
-  if (!p) return null;
-  if (typeof p.photo === "string" && /^data:image\//.test(p.photo)) return p.photo; // the one he took
-  if (typeof p.imageUrl === "string" && /^https:\/\//.test(p.imageUrl)) return p.imageUrl;
+const productImagesOf = p => {
+  if (!p) return [];
+  if (typeof p.photo === "string" && /^data:image\//.test(p.photo)) return [p.photo]; // the one he took
+  if (typeof p.imageUrl === "string" && /^https:\/\//.test(p.imageUrl)) return [p.imageUrl];
   const hay = [p.brandName, p.genericName].filter(Boolean).join(" ").toLowerCase();
   const hit = PRODUCT_IMAGES.find(([re]) => new RegExp(re, "i").test(hay));
-  return hit ? hit[1] : null;
+  return hit ? [].concat(hit[1]) : [];
 };
+const productImageOf = p => productImagesOf(p)[0] || null;
+// Photos that wouldn't load on this phone. A report carries them, with the
+// products that have none, so Claude knows which photos still need finding
+// (Israel, 2026-12-29: "continue to search for photos when missing").
+const FAILED_PHOTOS = new Set();
+const missingPhotos = products => (products || []).filter(p => p && productImagesOf(p).every(u => FAILED_PHOTOS.has(u))).map(p => ({
+  id: p.id,
+  name: [p.brandName, p.genericName].filter(Boolean).join(" "),
+  why: productImagesOf(p).length ? "would not load" : "none found yet"
+}));
 // The photo tile: the pack centred on white inside a hairline, the way a
 // boutique shows its products (no blend mode: on iPhone it made the layers
 // around it render soft, 2026-12-17). No photo, or one that won't load: the brand's initial in the
 // display serif, and — on the big tile — a line saying Claude can find one.
 const PHOTO_GROUND = "#FFFFFF"; // packshots are shot on white
 const ProductImage = ({ p, height = 200, width = "100%", caption = false, style }) => {
-  const url = productImageOf(p);
-  const [failed, setFailed] = useState(false);
-  const show = url && !failed;
+  const [, setFailures] = useState(0);
+  const urls = productImagesOf(p);
+  const url = urls.find(u => !FAILED_PHOTOS.has(u));
+  const show = !!url;
   const initial = ((p && (p.brandName || p.genericName)) || "·").trim().charAt(0).toUpperCase();
   return /*#__PURE__*/React.createElement("div", {
     "data-testid": "product-photo",
     "data-has-photo": show ? "1" : "0",
-    style: { width, height, flexShrink: 0, background: show ? PHOTO_GROUND : T.faint, boxShadow: `inset 0 0 0 1px ${T.border}`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", overflow: "hidden", position: "relative", ...style }
+    style: { width, height, flexShrink: 0, background: show ? PHOTO_GROUND : T.faint, border: `1px solid ${T.border}`, boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", overflow: "hidden", position: "relative", ...style }
   }, show ? /*#__PURE__*/React.createElement("img", {
+    key: url,
     src: url,
     alt: [p.brandName, p.genericName].filter(Boolean).join(" "),
     loading: "lazy",
     referrerPolicy: "no-referrer",
-    onError: () => setFailed(true),
-    style: { maxWidth: "86%", maxHeight: "86%", objectFit: "contain", display: "block" }
+    onError: () => { FAILED_PHOTOS.add(url); setFailures(n => n + 1); },
+    style: { maxWidth: "94%", maxHeight: "94%", objectFit: "contain", display: "block" }
   }) : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("span", {
     "aria-hidden": "true",
     style: { fontFamily: "'Libre Bodoni','Frank Ruhl Libre',serif", fontSize: Math.max(16, Math.round((typeof height === "number" ? height : 120) * 0.32)), color: T.muted, opacity: 0.55, lineHeight: 1 }
-  }, initial), caption && !url && /*#__PURE__*/React.createElement("span", {
+  }, initial), caption && !urls.length && /*#__PURE__*/React.createElement("span", {
     style: { marginTop: 10, fontSize: 10, letterSpacing: "0.18em", textTransform: "uppercase", color: T.muted, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
   }, "No photo yet \u00b7 ask Claude to find one")));
 };
@@ -6702,7 +6716,8 @@ const productUsage = (profile, productId, todayDs) => {
   };
   const past = slots.filter(sl => sl.date < todayDs);
   const lastSlot = past.length ? past[past.length - 1] : null;
-  const nextScheduled = slots.find(sl => sl.date > todayDs || sl.date === todayDs && !(logAt(sl.date, sl.session) || {}).done) || null;
+  // today counts only while it's still open: done or skipped, it's the next one
+  const nextScheduled = slots.find(sl => sl.date > todayDs || sl.date === todayDs && !(l => l && (l.done || l.skipped))(logAt(sl.date, sl.session))) || null;
   const winStart = addDaysStr(todayDs, -30);
   const recent = past.filter(sl => sl.date >= winStart);
   return {
@@ -6712,6 +6727,64 @@ const productUsage = (profile, productId, todayDs) => {
     nextScheduled,
     last30: { scheduled: recent.length, applied: recent.filter(sl => outcomeOf(sl) === "applied").length }
   };
+};
+// The next date of every product at once, for the Products tab (2026-12-29,
+// Israel: "schedule should include the next scheduled date"). Read off the
+// same schedule the Day view draws. `ahead` reaches past the 12-weekly masks
+// and peels. Returns { [productId]: { date, session } } for one session.
+const NEXT_DATES_AHEAD = 150;
+const nextDatesIn = (profile, session, todayDs, ahead = NEXT_DATES_AHEAD) => {
+  const prods = profile.products || [];
+  const logs = (profile.logs || []).filter(Boolean);
+  const sched = buildSessionSchedule(prods, logs, session, computeEpoch(prods, session), addDaysStr(todayDs, ahead), SESSION_CAP, profile.pins || [], profile.procedures || []);
+  const handled = new Set(logs.filter(l => l.date === todayDs && l.session === session && (l.done || l.skipped)).map(l => String(l.productId)));
+  const out = {};
+  Object.keys(sched).filter(d => d >= todayDs).sort().forEach(d => (sched[d] || []).forEach(e => {
+    const id = String(e.productId);
+    if (out[id] || d === todayDs && handled.has(id)) return;
+    out[id] = { date: d, session };
+  }));
+  return out;
+};
+const earlierSlot = (a, b) => !a ? b : !b ? a : a.date < b.date || a.date === b.date && a.session === "am" ? a : b;
+// "Today, evening" · "Tomorrow, morning" · "Sat, Jan 16"
+const nextDateLabel = (slot, todayDs) => {
+  const n = daysBetween(todayDs, slot.date);
+  if (n === 0 || n === 1) return `${n ? "Tomorrow" : "Today"}, ${SESSION_WORD[slot.session]}`;
+  return parseDate(slot.date).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+};
+// Months of both routines take a moment on a phone: worked out after the tab
+// has drawn, one session at a time, and kept until the data changes.
+let nextDatesCache = null;
+const useNextDates = given => {
+  const todayDs = todayStr();
+  const profile = given || {}; // a screen without the profile shows no date
+  const key = [profile.products, profile.logs, profile.pins, profile.procedures, todayDs];
+  const cached = nextDatesCache && nextDatesCache.key.every((k, i) => k === key[i]) ? nextDatesCache.map : null;
+  const [, setReady] = useState(0);
+  useEffect(() => {
+    if (cached || !given) return;
+    let live = true, timer = null;
+    const parts = {};
+    const step = sessions => {
+      if (!live) return;
+      try { parts[sessions[0]] = nextDatesIn(profile, sessions[0], todayDs); } catch (e) { parts[sessions[0]] = {}; }
+      if (sessions.length > 1) { timer = setTimeout(() => step(sessions.slice(1)), 30); return; }
+      const map = {};
+      new Set([...Object.keys(parts.am), ...Object.keys(parts.pm)]).forEach(id => { map[id] = earlierSlot(parts.am[id], parts.pm[id]); });
+      nextDatesCache = { key, map };
+      setReady(n => n + 1);
+    };
+    timer = setTimeout(() => step(["pm", "am"]), 60);
+    return () => { live = false; clearTimeout(timer); };
+  }, key);
+  return cached;
+};
+// null while it's being worked out
+const nextDateText = (p, nextDates) => {
+  if (!nextDates) return "Next: \u2026";
+  const slot = nextDates[String(p.id)];
+  return slot ? `Next: ${nextDateLabel(slot, todayStr())}` : "No date in the next 5 months";
 };
 const fmtUsageDate = d => {
   const dt = parseDate(d);
@@ -6743,7 +6816,7 @@ const ProductUsagePanel = ({ profile, p }) => {
     style: { flexBasis: "100%", width: "100%", boxSizing: "border-box", margin: "8px 0 2px", padding: "12px 14px", borderRadius: 2, background: T.card, border: `1px solid ${T.border}`, boxShadow: "inset 0 1px 2px rgba(44,36,32,0.03)" }
   },
     // The product's photo heads its details (2026-12-17)
-    h(ProductImage, { p, height: 190, caption: true, style: { margin: "-12px -14px 12px", width: "calc(100% + 28px)" } }),
+    h(ProductImage, { p, height: 270, caption: true, style: { margin: "-12px -14px 12px", width: "calc(100% + 28px)" } }),
     // How-to note for this step (e.g. how long to wait before it), shown
     // first so it's the thing you see when you open the step mid-routine.
     typeof p.waitInstruction === "string" && p.waitInstruction.trim() && h("div", {
@@ -7029,7 +7102,18 @@ const hasFixedDays = p => fixedDaysOf(p).length > 0;
 const fixedWeekOk = (f, ds) => !(Number.isInteger(f.everyWeeks) && f.everyWeeks > 1) || !!isDs(f.from) && ((Math.floor(daysBetween(f.from, ds) / 7) - (f.weekOffset || 0)) % f.everyWeeks + f.everyWeeks) % f.everyWeeks === 0;
 const fixedOn = (p, ds, session) => fixedDaysOf(p).some(f => f.session === session && f.weekday === weekdayOf(ds) && fixedWeekOk(f, ds));
 const FIXED_DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const fixedDaysLabel = p => fixedDaysOf(p).slice().sort((a, b) => a.weekday - b.weekday || (a.session === "am" ? -1 : 1)).map(f => `${FIXED_DAY_NAMES[f.weekday]} ${f.session.toUpperCase()}${Number.isInteger(f.everyWeeks) && f.everyWeeks > 1 ? ` (every ${f.everyWeeks === 2 ? "other" : f.everyWeeks + "th"} wk)` : ""}`).join(" · ");
+// One entry per weekday and session: weeks 0, 1 and 2 of every 4 read "Thu AM
+// (3 of 4 wks)", not the same line three times (2026-12-29).
+const fixedDaysLabel = p => {
+  const groups = new Map();
+  fixedDaysOf(p).slice().sort((a, b) => a.weekday - b.weekday || (a.session === "am" ? -1 : 1)).forEach(f => {
+    const n = Number.isInteger(f.everyWeeks) && f.everyWeeks > 1 ? f.everyWeeks : 1;
+    const k = `${f.weekday}|${f.session}|${n}`;
+    if (!groups.has(k)) groups.set(k, { f, n, weeks: new Set() });
+    groups.get(k).weeks.add(n === 1 ? 0 : (f.weekOffset || 0) % n);
+  });
+  return Array.from(groups.values()).map(({ f, n, weeks }) => `${FIXED_DAY_NAMES[f.weekday]} ${f.session.toUpperCase()}${weeks.size >= n ? "" : weeks.size > 1 ? ` (${weeks.size} of ${n} wks)` : ` (every ${n === 2 ? "other" : n + "th"} wk)`}`).join(" \u00b7 ");
+};
 // Night recipes: an acid night is cleanser → acid → moisturizer → lip.
 // The engine used to fill every evening with whatever daily layer was due,
 // up to the cap; with the toner kept off retinoid nights, the toner and the
@@ -8446,6 +8530,7 @@ const RoutineBlock = ({
     onCancel: () => { setRiskPrompt(null); setPicker(null); }
   }), detailProduct && /*#__PURE__*/React.createElement(ProductDetailModal, {
     product: detailProduct,
+    profile: profile,
     onClose: () => setDetailProduct(null)
   }));
 };
@@ -9175,18 +9260,14 @@ const CalendarTab = ({
 };
 
 const RANK_GROUP_ORDER = ["best", "good", "bad"];
-const RANK_GROUP_LABEL = { best: "Best", good: "Good", bad: "Bad" };
 
-// Single product row, reused by both the Ranked list and the Categories
-// list. `tagMode` controls which small pill shows next to the name —
-// "category" in the Ranked list (since rank is already the section header
-// there), "rank" in the Categories list (since category is already the
-// section header there) — so each list cross-references the other
-// dimension without repeating its own.
+// Single product row. Each product appears once, under its type, with its
+// rank on the row (2026-12-29, Israel: "no need to show the same product more
+// than once" — the second, Ranked list is gone).
 const ProductRow = ({
   p,
   isLast,
-  tagMode,
+  nextDates,
   rowKey,
   editId,
   setEditId,
@@ -9199,8 +9280,6 @@ const ProductRow = ({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [showWhy, setShowWhy] = useState(false);
   const rank = getProductRank(p);
-  const cat = productCategoryGroup(p);
-  const catColor = CATEGORY_COLORS[cat] || T.muted;
   // Live pre-save check: as soon as session+frequency are picked (even
   // before hitting Save Schedule), compare against every other product
   // already scheduled in the same session — the same category-conflict
@@ -9227,8 +9306,9 @@ const ProductRow = ({
     return issues;
   })() : null;
   return /*#__PURE__*/React.createElement("div", {
+    "data-testid": "product-row",
     style: {
-      padding: "11px 0",
+      padding: "16px 0",
       borderBottom: isLast ? "none" : `1px solid ${T.border}`
     }
   }, /*#__PURE__*/React.createElement("div", {
@@ -9241,11 +9321,14 @@ const ProductRow = ({
     onClick: onSelect ? () => onSelect(p.id) : undefined,
     style: { cursor: onSelect ? "pointer" : undefined, flexShrink: 0 }
   }, /*#__PURE__*/React.createElement(ProductImage, {
-    // 2026-12-18 (Israel: "the photos should be bigger"): 52×64 → 88×110.
+    // 2026-12-18 (Israel: "the photos should be bigger"): 52×64 → 88×110;
+    // 2026-12-29 (again): 144×184, with Edit and × moved under the text.
     p: p,
-    height: 110,
-    width: 88
+    height: 184,
+    width: "min(144px, 38vw)"
   })), /*#__PURE__*/React.createElement("div", {
+    style: { flex: 1, minWidth: 0, minHeight: 184, overflowWrap: "anywhere", display: "flex", flexDirection: "column" }
+  }, /*#__PURE__*/React.createElement("div", {
     // Row content (name/badges/schedule chip) is the click target for
     // opening the product detail view — kept separate from the Edit and
     // × buttons (siblings below), so tapping this area never triggers
@@ -9268,7 +9351,7 @@ const ProductRow = ({
       fontWeight: 400,
       fontSize: 12
     }
-  }, " · ", p.brandName)), tagMode === "rank" && rank && /*#__PURE__*/React.createElement("span", {
+  }, " · ", p.brandName)), rank && /*#__PURE__*/React.createElement("span", {
     title: (rank.cons && rank.cons[0]) || (rank.pros && rank.pros[0]) || "",
     style: {
       display: "inline-flex",
@@ -9282,20 +9365,7 @@ const ProductRow = ({
       fontWeight: 600,
       marginTop: 3
     }
-  }, RANK_STYLE[rank.tag].label), tagMode === "category" && /*#__PURE__*/React.createElement("span", {
-    style: {
-      display: "inline-flex",
-      alignItems: "center",
-      background: `${catColor}18`,
-      color: catColor,
-      border: `1px solid ${catColor}44`,
-      borderRadius: 2,
-      padding: "1px 8px",
-      fontSize: 10,
-      fontWeight: 600,
-      marginTop: 3
-    }
-  }, cat), p.scheduled ? /*#__PURE__*/React.createElement("div", {
+  }, RANK_STYLE[rank.tag].label), p.scheduled ? /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
       gap: 6,
@@ -9311,7 +9381,10 @@ const ProductRow = ({
       fontSize: 11,
       fontWeight: 500
     }
-  }, hasFixedDays(p) ? fixedDaysLabel(p) : `${p.session === "both" ? "AM+PM" : p.session?.toUpperCase()} · ${FREQS[p.frequency] || p.frequency}`), isDs(p.activeFrom) && p.activeFrom > todayStr() && /*#__PURE__*/React.createElement("span", {
+  }, hasFixedDays(p) ? fixedDaysLabel(p) : `${p.session === "both" ? "AM+PM" : p.session?.toUpperCase()} · ${FREQS[p.frequency] || p.frequency}`), /*#__PURE__*/React.createElement("span", {
+    "data-testid": "next-date",
+    style: { color: T.text, padding: "1px 0", fontSize: 12, fontWeight: 500, flexBasis: "100%" }
+  }, nextDateText(p, nextDates)), isDs(p.activeFrom) && p.activeFrom > todayStr() && /*#__PURE__*/React.createElement("span", {
     "data-testid": "active-from",
     style: {
       background: T.blueSoft || T.faint,
@@ -9334,7 +9407,9 @@ const ProductRow = ({
       color: T.muted,
       marginTop: 2
     }
-  }, p.notes.slice(0, 50))), /*#__PURE__*/React.createElement("button", {
+  }, p.notes.length > 50 ? `${p.notes.slice(0, 50).replace(/\s+\S*$/, "").replace(/[\s.,;:(\u2014-]+$/, "")}\u2026` : p.notes)), /*#__PURE__*/React.createElement("div", {
+    style: { display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: "auto", paddingTop: 10 }
+  }, /*#__PURE__*/React.createElement("button", {
     onClick: () => setEditId(isEditing ? null : rowKey),
     style: {
       background: T.faint,
@@ -9357,10 +9432,10 @@ const ProductRow = ({
       color: T.muted,
       fontSize: 20,
       lineHeight: 1,
-      padding: "0 2px",
+      padding: "4px 8px",
       flexShrink: 0
     }
-  }, "×")), confirmDelete && /*#__PURE__*/React.createElement("div", {
+  }, "×")))), confirmDelete && /*#__PURE__*/React.createElement("div", {
     "data-testid": "delete-confirm",
     className: "sr-expand",
     style: {
@@ -9545,10 +9620,10 @@ const ProductRow = ({
 };
 
 // Renders a flat array of [header, row, row, ..., header, row, ...] for a
-// list of {label, items} groups — shared by the Ranked list and the
-// Categories list so the grouping/heading logic isn't duplicated.
-const renderProductGroups = (groups, tagMode, editId, setEditId, updateSchedule, removeProduct, onSelect, allProducts) => groups.flatMap((g, gi) => [/*#__PURE__*/React.createElement("div", {
-  key: `grp-${tagMode}-${gi}`,
+// list of {label, items} groups.
+const renderProductGroups = (groups, nextDates, editId, setEditId, updateSchedule, removeProduct, onSelect, allProducts) => groups.flatMap((g, gi) => [/*#__PURE__*/React.createElement("div", {
+  key: `grp-${gi}`,
+  "data-testid": "product-group",
   style: {
     fontSize: 10,
     fontWeight: 600,
@@ -9559,11 +9634,11 @@ const renderProductGroups = (groups, tagMode, editId, setEditId, updateSchedule,
     marginBottom: 2
   }
 }, g.label, " (", g.items.length, ")"), ...g.items.map((p, i) => /*#__PURE__*/React.createElement(ProductRow, {
-  key: `${tagMode}-${p.id}`,
+  key: p.id,
   p: p,
   isLast: i === g.items.length - 1,
-  tagMode: tagMode,
-  rowKey: `${tagMode}-${p.id}`,
+  nextDates: nextDates,
+  rowKey: p.id,
   editId: editId,
   setEditId: setEditId,
   updateSchedule: updateSchedule,
@@ -9579,7 +9654,8 @@ const renderProductGroups = (groups, tagMode, editId, setEditId, updateSchedule,
 // suggested alternatives — "as-good" for a lateral swap (typically shown
 // for "best"-tagged products, since nothing outranks them) or "better"
 // for a genuine upgrade (typically shown for "good"/"bad"-tagged ones).
-const ProductDetailModal = ({ product, onClose }) => {
+const ProductDetailModal = ({ product, profile, onClose }) => {
+  const nextDates = useNextDates(profile);
   if (!product) return null;
   const rank = getProductRank(product);
   const cat = productCategoryGroup(product);
@@ -9600,7 +9676,7 @@ const ProductDetailModal = ({ product, onClose }) => {
     style: { margin: "-20px -20px 18px", position: "relative" }
   }, /*#__PURE__*/React.createElement(ProductImage, {
     p: product,
-    height: 260,
+    height: 340,
     caption: true
   }), /*#__PURE__*/React.createElement("button", {
     onClick: onClose,
@@ -9628,7 +9704,10 @@ const ProductDetailModal = ({ product, onClose }) => {
     }
   }, cat), product.scheduled && /*#__PURE__*/React.createElement("span", {
     style: { fontSize: 11, fontWeight: 500, background: T.faint, color: T.muted, borderRadius: 2, padding: "2px 9px" }
-  }, hasFixedDays(product) ? fixedDaysLabel(product) : `${product.session === "both" ? "AM+PM" : product.session?.toUpperCase()} · ${FREQS[product.frequency] || product.frequency}`));
+  }, hasFixedDays(product) ? fixedDaysLabel(product) : `${product.session === "both" ? "AM+PM" : product.session?.toUpperCase()} · ${FREQS[product.frequency] || product.frequency}`), product.scheduled && profile && /*#__PURE__*/React.createElement("span", {
+    "data-testid": "detail-next-date",
+    style: { fontSize: 12, fontWeight: 500, color: T.text, padding: "2px 0", flexBasis: "100%", textAlign: "center" }
+  }, nextDateText(product, nextDates)));
 
   const stepSection = stepInfo && /*#__PURE__*/React.createElement("div", {
     style: { marginBottom: 14 }
@@ -9760,7 +9839,8 @@ const ProductsTab = ({
   const [showSugs, setShowSugs] = useState(false);
   const [saved, setSaved] = useState(false);
   const [editId, setEditId] = useState(null); // product currently being scheduled
-  const [search, setSearch] = useState(""); // filters both the Ranked and Categories lists below
+  const [search, setSearch] = useState(""); // filters the list below
+  const nextDates = useNextDates(profile);
   const [detailId, setDetailId] = useState(null); // product shown in the detail modal, if any
 
   const onNameChange = v => {
@@ -9873,27 +9953,17 @@ const ProductsTab = ({
     setTimeout(() => setAutoScheduledFlash(0), 3000);
   };
   const conflicts = findConflicts(profile.products.filter(p => p.scheduled));
-  // Search filters BOTH lists below by generic name, brand, and notes —
-  // applied once here rather than duplicated in each group computation,
-  // so the Ranked and Categories sections always show the same filtered
-  // set of products (never diverging on which products match).
+  // Search filters the list by generic name, brand, and notes.
   const searchQ = search.trim().toLowerCase();
   const searchedProducts = searchQ
     ? profile.products.filter(p => [p.genericName, p.brandName, p.notes].filter(Boolean).join(" ").toLowerCase().includes(searchQ))
     : profile.products;
-  // Group products by category (Cleansers, Toners, Serums, etc.) while
-  // preserving each product's relative order within its category — used to
-  // render category header rows above the product list.
-  // Ranked list groups: Best → Good → Bad → Unranked, each preserving the
-  // products' original relative order.
-  const rankGroups = RANK_GROUP_ORDER.map(tag => ({
-    label: RANK_GROUP_LABEL[tag],
-    items: searchedProducts.filter(p => getProductRank(p).tag === tag)
-  })).filter(g => g.items.length);
-  // Categories list groups: Cleansers → Toners → ... → Other.
+  // One list: Cleansers → Toners → ... → Other, each product once, the best
+  // ranked first within its type.
+  const rankPlace = p => { const i = RANK_GROUP_ORDER.indexOf(getProductRank(p).tag); return i < 0 ? RANK_GROUP_ORDER.length : i; };
   const categoryGroups = CATEGORY_DISPLAY_ORDER.map(cat => ({
     label: cat,
-    items: searchedProducts.filter(p => productCategoryGroup(p) === cat)
+    items: searchedProducts.filter(p => productCategoryGroup(p) === cat).sort((a, b) => rankPlace(a) - rankPlace(b))
   })).filter(g => g.items.length);
   const detailProduct = detailId ? profile.products.find(p => p.id === detailId) : null;
   return /*#__PURE__*/React.createElement("div", {
@@ -10066,13 +10136,7 @@ const ProductsTab = ({
       fontSize: 12,
       color: T.muted
     }
-  }, profile.products.length, " product", profile.products.length !== 1 ? "s" : "", " · ", profile.products.filter(p => p.scheduled).length, " scheduled")), ...renderProductGroups(categoryGroups, "rank", editId, setEditId, updateSchedule, removeProduct, setDetailId, profile.products)), /*#__PURE__*/React.createElement(Card, {
-    key: "rank-card"
-  }, /*#__PURE__*/React.createElement(Lbl, {
-    style: {
-      marginBottom: 14
-    }
-  }, "Ranked"), ...renderProductGroups(rankGroups, "category", editId, setEditId, updateSchedule, removeProduct, setDetailId, profile.products))], profile.products.length === 0 && !showAdd && /*#__PURE__*/React.createElement("div", {
+  }, profile.products.length, " product", profile.products.length !== 1 ? "s" : "", " · ", profile.products.filter(p => p.scheduled).length, " scheduled")), ...renderProductGroups(categoryGroups, nextDates, editId, setEditId, updateSchedule, removeProduct, setDetailId, profile.products))], profile.products.length === 0 && !showAdd && /*#__PURE__*/React.createElement("div", {
     style: {
       textAlign: "center",
       padding: 48
@@ -10147,6 +10211,7 @@ const ProductsTab = ({
   // the products first, the how-often table after them.
   /*#__PURE__*/React.createElement(ActivesCard, { profile }), detailProduct && /*#__PURE__*/React.createElement(ProductDetailModal, {
     product: detailProduct,
+    profile: profile,
     onClose: () => setDetailId(null)
   })));
 };
@@ -10187,6 +10252,7 @@ const buildReportData = (profile, meta = {}) => {
     capturedAt: new Date().toISOString(),
     today: todayStr(),
     meta: meta || {},
+    missingPhotos: missingPhotos(rest.products),
     skinImgCount: Array.isArray(skinImgs) ? skinImgs.length : 0,
     profile: rest
   });
@@ -10520,6 +10586,7 @@ const checkupStatus = (today = todayStr(), last = LAST_CHECKUP) => {
 // and listed here; big ones (adding, removing or replacing a product) come
 // as a card above and wait for him. Newest first.
 const CLAUDE_CHANGES = [
+  { date: "2026-12-29", text: "לשונית Products: כל מוצר מופיע פעם אחת, לפי הסוג שלו, עם הדירוג בשורה, תמונה גדולה יותר והתאריך הבא שלו בשגרה. ל־One Step Peel נוספה תמונה." },
   { date: "2026-12-18", text: "שקט סביב כל פילינג (גם ה־One Step), לפי רופא העור: ברביעי שלפני רק לחות, בחמישי בלי טרטינואין ובבוקר Anua, בשישי בלי ויטמין C; שני הלילות שאחרי בלי רטינואיד ובלי חומצה, ובשני הבקרים שאחריו רק שטיפה, לחות ו־SPF; עד שישי שאחריו בלי אזלאית ובלי ויטמין C. הטרטינואין חוזר בשלישי. ה־COSRX עובר לרביעי שאחרי הפילינג, סרום ה־Vinopure יוצא מהרוטינה, ה־Paula's 3 פעמים בחודש. הודעות על המסך: לפני פילינג — מבחן רגישות ובלי גילוח; יומיים אחריו — בלי סכין; ביום של ה־Microfoliant — טרימר בבוקר. האזלאית על עור יבש לגמרי, ובבוקר עם גילוח — מעל הג'ל." },
   { date: "2026-12-18", text: "ה־Microfoliant חוזר, פעם בחודש: ברביעי, בשבוע שאחרי שבת של מסכת חימר ולפני שבת ה־Glycolic — לא לפני פילינג חזק. בתורו נכנס במקום ה־Vinopure הסליצילי (שיורד לפעם בחודש); ה־Paula's נשאר 4 פעמים. במקלחת, אחרי שטיפת הפנים, עיסוי קל מאוד של 30 שניות. למחרת בבוקר בלי שטיפת חומצה." },
   { date: "2026-12-17", text: "הבקרים מאוזנים יותר: Cetaphil SA בשלישי ובחמישי אחד מכל שניים; Caudalie Vinopure בשבת ובחמישי האחר. כל אחד בערך 4–5 פעמים בחודש. הם לא עולים בבוקר של ערב AHA או פילינג, לא בבוקר שאחריו, ולא בבוקר אחרי שיזוף — ואז ה־Anua במקומם. ה־Anua בכל הערבים ובבקרים של שני, רביעי ושישי. כשהם ייגמרו, ה־Anua הוא זה שקונים שוב." },

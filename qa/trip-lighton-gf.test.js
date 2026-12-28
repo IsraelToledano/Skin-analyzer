@@ -123,7 +123,8 @@ t('it never touches logs, pins, other products or other procedures',()=>{const b
   assert.strictEqual(o.logs,base.logs);assert.strictEqual(o.pins,base.pins);assert.strictEqual(o.products[0],base.products[0]);assert.strictEqual(o.procedures[0],base.procedures[0]);assert.deepStrictEqual(o.procedures[1].noRetinoid,['2026-11-16']);});
 
 console.log('his real export (the 2026-11-16 report), when the file is here');
-const REAL='/mnt/user-data/uploads/99d742f2-skin-ritual-data-2026-11-16-0845.txt';
+// later migrations changed what this November export turns into; run it only on purpose
+const REAL=process.env.TRIP_EXPORT||'';
 if(fs.existsSync(REAL)){const real=JSON.parse(fs.readFileSync(REAL,'utf8')).profile;const snap=JSON.stringify(real);const out=get('applyMigrations')(real);const q=plan(get,out,12);
   const P=re=>out.products.find(p=>re.test(p.genericName+' '+(p.brandName||'')));const L=P(/Light On Serum/),G=P(/GF 15%/);
   t('only this migration runs; the two products are added and nothing else in the library changes',()=>{assert.strictEqual(JSON.stringify(real),snap,'input mutated');

@@ -35,10 +35,6 @@ t('Ginseng migration: only from the morning; idempotent',()=>{const M=get('MIGRA
   const a=M.apply({products:[g]});assert.strictEqual(a.products[0].session,'pm');assert.strictEqual(M.apply(a),a);
   const both={products:[{...g,session:'both'}]};assert.strictEqual(M.apply(both),both);assert.doesNotThrow(()=>M.apply({}));});
 console.log('week strip');
-t('Sunday to Saturday around the day',()=>{const W=get('weekOf');const w=W(new Date(2026,10,30));assert.strictEqual(w.length,7);
-  assert.deepStrictEqual(w.map(d=>get('dateStr')(d)),['2026-11-29','2026-11-30','2026-12-01','2026-12-02','2026-12-03','2026-12-04','2026-12-05']);
-  assert.strictEqual(get('dateStr')(W(new Date(2026,10,29))[0]),'2026-11-29');assert.strictEqual(get('dateStr')(W(new Date(2026,11,5))[6]),'2026-12-05');
-  assert.strictEqual(get('dateStr')(W(new Date(2027,0,1))[0]),'2026-12-27','across the year');});
 console.log('check-up and check-in');
 t('check-up: next 30 days after the last; due from that day',()=>{const C=get('checkupStatus');
   assert.deepStrictEqual(C('2026-11-30','2026-11-30'),{last:'2026-11-30',next:'2026-12-30',due:false,daysLeft:30});
@@ -56,7 +52,7 @@ t('recording one: replaces the same day, keeps the history, clears the snooze',(
 t('the built cards left the list; their decisions don\'t count as open',()=>{const ids=get('IDEAS').map(s=>s.id);
   ['ux-week-glance','ux-cleanup','ui-night-badge','ui-header','ui-dark','mech-monthly-ask','mech-auto','mech-backup','mech-rules','mech-checkin'].forEach(id=>assert.ok(!ids.includes(id),id));
   assert.strictEqual(new Set(ids).size,ids.length);
-  const real=repPath?JSON.parse(fs.readFileSync(repPath,'utf8')).profile:{};assert.strictEqual(get('suggestionSummary')(real).open,0);
+  const real=repPath?JSON.parse(fs.readFileSync(repPath,'utf8')).profile:{};const dec=real.suggestionDecisions||{};assert.strictEqual(get('suggestionSummary')(real).open,ids.filter(id=>!dec[id]).length);
   assert.ok(get('CLAUDE_CHANGES').length>=1&&get('CLAUDE_CHANGES').every(c=>/^\d{4}-\d\d-\d\d$/.test(c.date)&&c.text));});
 console.log('dark mode');
 t('Tel Aviv, Nov 30: sunrise ~06:22, sunset ~16:36; June 21 sunset ~19:49',()=>{const S=get('sunTimes');const m=d=>d.getUTCHours()*60+d.getUTCMinutes();

@@ -44,6 +44,11 @@ with `bumps`), steps he added, steps never ticked. A repeated override is a
 signal the plan doesn't fit him — raise it and adapt, don't wait for him to
 say so. The weekly skin check-in (`profile.skinCheckins`) counts too.
 
+Then read `missingPhotos` in the report (2026-12-29, "continue to search for
+photos when missing"): the products with no photo, and those whose photo
+wouldn't load on his phone. Search for each one every time, without being
+asked; ask him for the name on the pack only when the data can't identify it.
+
 ## Design (2026-12-18 — keep new screens in this look)
 
 After Chanel / Dior / Sephora, then softened on his word (12-18: "the white
@@ -64,8 +69,10 @@ on ivory or ivory on ink. Assistant / Frank Ruhl Libre carry Hebrew.
 Layout (12-18, his word): no week strip under the date — the day view moves
 with ‹ › and Today; the routine comes first, and the weekly "How's your
 skin" check-in sits at the foot of the day, as "How often each active
-runs" does at the foot of the Products tab. Product rows show the photo
-at 88×110.
+runs" does at the foot of the Products tab.
+Products tab (12-29, his word): one list by type, each product once, its rank
+on the row, best first; photo 144×184; the next scheduled date under the
+frequency (`nextDatesIn`, read off the real schedule).
 Keep it crisp on the iPhone (2026-12-17, "the borders are blurry, and some
 text"): no text under 10px; lines in `T.border` (#D8CFBF), never fainter;
 faded text by colour, not `opacity`; no `mix-blend-mode`, and no `transform`
@@ -81,7 +88,7 @@ its photo — the pack centred on white (packshots are shot on white) inside a l
 the product's INCIdecoder page (`incidecoder-content.storage.googleapis.com`,
 public and stable — fetch the page through `inkeedecoder.com` with WebFetch
 and take the product image src), or the retailer's own photo when it has
-none. A product without one shows its brand initial and "No photo yet · ask
+none; an entry may list fallbacks. A product without one shows its brand initial and "No photo yet · ask
 Claude to find one"; when he asks, add an entry. The sandbox can't load
 these hosts, so screenshots here show the initial — `qa/shots.js` (with
 `qa/fontroute.js` serving the real fonts from /tmp/fonts) is for checking
