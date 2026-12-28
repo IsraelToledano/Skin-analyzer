@@ -5,7 +5,7 @@ let fails=0;const ok=(c,m)=>{console.log(c?'  ok   ':'  FAIL ',m);if(!c)fails++}
 (async()=>{const server=await serve(8142);
 const b=await chromium.launch({executablePath:require('./chrome'),args:['--no-sandbox']});
 const ctx=await b.newContext({viewport:{width:390,height:900},deviceScaleFactor:2});
-const products=[P(1,'Gel Cleanser','pm','daily'),
+const products=[P(1,'Gel Cleanser','pm','daily'),P(32,'Masque Instant Détox','pm','weekly',{brandName:'Caudalie',scheduled:false}),
   P(23,'Clay Face Mask / Bentonite Clay Mask','pm','daily',{brandName:'Aztec Secret Indian Healing Clay',rotationRole:'none'}),
   P(5,'water gel moisturizer','pm','daily',{brandName:'Beauty of Joseon Red Bean Water Gel'}),
   P(21,'Sunscreen Serum SPF 50+ PA++++','pm','daily',{brandName:'SKIN1004 Madagascar Centella Hyalu-Cica Water-Fit Sun Serum'})];
@@ -23,7 +23,7 @@ console.log('   panel:',txt.slice(0,260)+'…');
 ok(/This one/.test(txt)&&/Caudalie Masque Instant Détox/.test(txt),'shows "This one" vs the alternative');
 ok(/Why it's better:/.test(txt),'shows the reason');
 ok(!/already/i.test(txt),'no "already in your routine" reasoning');
-ok(/You own it/.test(txt),'an owned alternative says it costs nothing extra');
+ok(/you own it/i.test(txt)&&/On your shelf, not in the routine/.test(txt),'an owned alternative says so, and where it stands');
 const panel=(await page.locator('[data-testid=usage-panel]').first().innerText());
 ok(!/if reactivated|unscheduled list/i.test(panel),'no stale "unscheduled / reactivated" wording');
 await cmp.scrollIntoViewIfNeeded();await page.screenshot({path:'review-panel.png'});

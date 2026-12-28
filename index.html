@@ -220,7 +220,7 @@ try { if (typeof window !== "undefined" && typeof document !== "undefined" && ty
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2026-12-29.1";
+const APP_VERSION = "2026-12-29.2";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -6844,7 +6844,38 @@ const ProductUsagePanel = ({ profile, p }) => {
 // be a name plus one sentence, and that sentence was often just "it's
 // already in your routine" — which says nothing about which is the better
 // product. qa/reviews.test.js now rejects that kind of reasoning.
+// Is a suggested alternative something he already has? (2026-12-29, Israel:
+// "if I already have it, say so".) Asked of his products as they are now,
+// not of the price text in the review: "You own it" used to be typed by hand
+// into some reviews, so others missed it and none noticed a product leaving
+// the shelf. Same reviewed product, or — when neither has a review — every
+// word of the alternative's name in the product's name.
+const nameWords = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/[^a-z0-9]+/).filter(Boolean);
+const ownedAlternative = (alt, products) => {
+  if (!alt || !alt.name) return null;
+  const review = getProductRank({ brandName: alt.name });
+  const words = nameWords(alt.name);
+  return (products || []).filter(p => {
+    if (!p) return false;
+    const r = getProductRank(p);
+    if (review.id != null || r.id != null) return r.id === review.id;
+    const has = new Set(nameWords([p.brandName, p.genericName].filter(Boolean).join(" ")));
+    return words.length > 1 && words.every(w => has.has(w));
+  }).sort((a, b) => (b.scheduled ? 1 : 0) - (a.scheduled ? 1 : 0))[0] || null;
+};
+const ALT_OWNED_TEXT = /own it/i;
+// What stands under an alternative's name: that it's his, or price and shop.
+const altAvailability = (alt, products) => {
+  const mine = ownedAlternative(alt, products);
+  if (mine) return { owned: true, text: mine.scheduled ? "In your routine" : "On your shelf, not in the routine" };
+  if (ALT_OWNED_TEXT.test(alt.price || "")) return { owned: false, text: "" }; // was his when the review was written
+  return { owned: false, text: [alt.price, alt.where].filter(Boolean).join(" \u00b7 ") };
+};
+// His products, set by App on every render: alternatives are drawn deep
+// inside screens that don't carry the profile.
+let myProducts = [];
 const AltComparison = ({ alt, compact }) => {
+  const av = altAvailability(alt, myProducts);
   const h = React.createElement;
   const font = "'Jost','Assistant',-apple-system,sans-serif";
   const fs = compact ? 12.5 : 13;
@@ -6855,7 +6886,9 @@ const AltComparison = ({ alt, compact }) => {
       h("span", { style: { color, fontWeight: 600, flexShrink: 0 } }, "+"), h("span", { style: { flex: 1, minWidth: 0 } }, t)))) : null;
   return h("div", { "data-testid": "alt-comparison" },
     h("div", { style: { fontSize: fs + 0.5, fontWeight: 600, color: T.text, fontFamily: font } }, alt.name),
-    (alt.price || alt.where) && h("div", { "data-testid": "alt-price", style: { marginTop: 2, fontSize: 11.5, color: T.muted, fontFamily: font } }, [alt.price, alt.where].filter(Boolean).join(" \u00b7 ")),
+    av.owned && h("div", { "data-testid": "alt-owned", style: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: 7, marginTop: 4, fontSize: 11.5, color: T.muted, fontFamily: font } },
+      h("span", { style: { fontSize: 10, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: T.green, border: `1px solid ${T.green}`, borderRadius: 2, padding: "1px 7px" } }, "You own it"), av.text),
+    !av.owned && av.text && h("div", { "data-testid": "alt-price", style: { marginTop: 2, fontSize: 11.5, color: T.muted, fontFamily: font } }, av.text),
     side("This one", c.this, T.muted, "this"),
     side(alt.name.length > 34 ? "The alternative" : alt.name, c.other, T.blue, "other"),
     alt.note && h("div", { style: { marginTop: 7, fontSize: fs, lineHeight: 1.5, color: T.text, fontFamily: font } },
@@ -10586,6 +10619,7 @@ const checkupStatus = (today = todayStr(), last = LAST_CHECKUP) => {
 // and listed here; big ones (adding, removing or replacing a product) come
 // as a card above and wait for him. Newest first.
 const CLAUDE_CHANGES = [
+  { date: "2026-12-29", text: "אלטרנטיבה שכבר יש לך מסומנת You own it, עם ציון אם היא בשגרה או רק על המדף. הסימון נבדק מול המוצרים שלך, ומתעדכן כשמוסיפים או מוחקים מוצר." },
   { date: "2026-12-29", text: "לשונית Products: כל מוצר מופיע פעם אחת, לפי הסוג שלו, עם הדירוג בשורה, תמונה גדולה יותר והתאריך הבא שלו בשגרה. ל־One Step Peel נוספה תמונה." },
   { date: "2026-12-18", text: "שקט סביב כל פילינג (גם ה־One Step), לפי רופא העור: ברביעי שלפני רק לחות, בחמישי בלי טרטינואין ובבוקר Anua, בשישי בלי ויטמין C; שני הלילות שאחרי בלי רטינואיד ובלי חומצה, ובשני הבקרים שאחריו רק שטיפה, לחות ו־SPF; עד שישי שאחריו בלי אזלאית ובלי ויטמין C. הטרטינואין חוזר בשלישי. ה־COSRX עובר לרביעי שאחרי הפילינג, סרום ה־Vinopure יוצא מהרוטינה, ה־Paula's 3 פעמים בחודש. הודעות על המסך: לפני פילינג — מבחן רגישות ובלי גילוח; יומיים אחריו — בלי סכין; ביום של ה־Microfoliant — טרימר בבוקר. האזלאית על עור יבש לגמרי, ובבוקר עם גילוח — מעל הג'ל." },
   { date: "2026-12-18", text: "ה־Microfoliant חוזר, פעם בחודש: ברביעי, בשבוע שאחרי שבת של מסכת חימר ולפני שבת ה־Glycolic — לא לפני פילינג חזק. בתורו נכנס במקום ה־Vinopure הסליצילי (שיורד לפעם בחודש); ה־Paula's נשאר 4 פעמים. במקלחת, אחרי שטיפת הפנים, עיסוי קל מאוד של 30 שניות. למחרת בבוקר בלי שטיפת חומצה." },
@@ -10710,6 +10744,7 @@ function App() {
       ...EMPTY_PROFILE
     };
   });
+  myProducts = profile.products || [];
   const [savedFlash, setSavedFlash] = useState(false);
   // Dark mode: re-checked every minute (sunset), when the app comes back to
   // the front, and when the phone's own setting flips.

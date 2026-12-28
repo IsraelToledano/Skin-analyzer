@@ -82,6 +82,9 @@ opacity. No emoji in headers, tabs or
 buttons — use words or a quiet glyph (☼ ☾). Step tips stay up for their
 reading time (`tipReadSeconds`: ≥ 60 s, 1.5 s a word, ≤ 5 min).
 
+An alternative he already has is marked "You own it" (12-29, his word), worked
+out live from his products (`ownedAlternative`) — never typed into a review.
+
 **Product photos** (`PRODUCT_IMAGES`, `ProductImage`): every product's detail
 view (the step's ▾ panel, the product modal) and its Products-tab row show
 its photo — the pack centred on white (packshots are shot on white) inside a line. The table maps a name pattern to a URL: the front photo from
