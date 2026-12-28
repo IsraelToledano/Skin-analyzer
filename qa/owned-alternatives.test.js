@@ -7,7 +7,7 @@ const alts=new Map();L.forEach(p=>(rank(p).alternatives||[]).forEach(a=>alts.set
 const HIS=/Ret-Avit|Paula's Choice Skin|COSRX Snail 96|Instant D|Some By Mi|AHA 30%|Cetaphil Gentle|Niacinamide 10%|St\. Tropez|Trader Joe/;
 t('exactly the ones he has are marked',()=>alts.forEach((a,n)=>assert.strictEqual(!!own(a,L),HIS.test(n),n)));
 t('the match is the right product, never the one being reviewed',()=>L.forEach(p=>(rank(p).alternatives||[]).forEach(a=>{const o=own(a,L);if(o)assert.notStrictEqual(o.id,p.id,a.name);})));
-t('the Anua cleanser: its Cetaphil alternative is his',()=>{const a=rank(L.find(p=>/Gentle Gel Cleanser/.test(p.genericName))).alternatives[0];assert.ok(/Cetaphil/.test(a.name));assert.deepStrictEqual(av(a,L),{owned:true,text:'In your routine'});});
+t('the Anua cleanser: its Cetaphil alternative is his',()=>{const a=rank(L.find(p=>/Gentle Gel Cleanser/.test(p.genericName))).alternatives[0];assert.ok(/Cetaphil/.test(a.name));assert.deepStrictEqual(av(a,L),{owned:true,rank:'best',text:'In your routine'});});
 t('off the routine → on the shelf; gone → no claim, even where the review says "You own it"',()=>{const a=alts.get('Ret-Avit Tretinoin 0.05%');const me=own(a,L);
   assert.strictEqual(av(a,L.map(p=>p===me?{...p,scheduled:false}:p)).text,'On your shelf, not in the routine');assert.deepStrictEqual(av(a,L.filter(p=>p!==me)),{owned:false,text:''});});
 t('one he buys and adds is recognised; a near namesake is not',()=>{const a={name:'CeraVe Foaming Facial Cleanser',price:'~$15',where:'iHerb'};

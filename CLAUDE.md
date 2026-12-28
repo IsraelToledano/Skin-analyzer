@@ -82,6 +82,15 @@ opacity. No emoji in headers, tabs or
 buttons — use words or a quiet glyph (☼ ☾). Step tips stay up for their
 reading time (`tipReadSeconds`: ≥ 60 s, 1.5 s a word, ≤ 5 min).
 
+**Schedule button** (12-29, his word: "should run your analysis"): the app has
+no line to Claude, so `analyseSchedule` is Claude's method in code — is the
+product needed, which sessions suit it, then the real plan with it. Nothing is
+saved before "Add to routine"; an unreviewed product goes to Claude. When a
+rule of the routine changes, change `slotProblem` with it.
+**Rank vs. recommendation** (12-29): the rank judges the formula; "worth buying
+again?" is separate (`REBUY`). "As good" only between equal ranks. A new review
+needs a rebuy verdict when something he owns does the job better.
+
 An alternative he already has is marked "You own it" (12-29, his word), worked
 out live from his products (`ownedAlternative`) — never typed into a review.
 

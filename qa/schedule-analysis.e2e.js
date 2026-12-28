@@ -1,0 +1,25 @@
+// 2026-12-29: Schedule → analysis → Add to routine, on a phone-sized screen.
+const {chromium}=require('playwright-core');const serve=require('./server');const fs=require('fs');const {load,seedProfile}=require('./sim');
+let fails=0;const ok=(c,m)=>{console.log(c?'  ok   ':'  FAIL ',m);if(!c)fails++};const get=load([2026,11,29]);
+const seed=process.argv[2]?JSON.parse(fs.readFileSync(process.argv[2],'utf8')).profile:seedProfile(get);
+if(!seed.products.some(p=>/GF 15%/.test(p.brandName||'')))seed.products.push({id:'gf',genericName:'Growth Factor Peptide Serum',brandName:'GF 15% Solution (The Ordinary)',scheduled:false,session:'',frequency:''});
+seed.products.push({id:'huh',genericName:'Solution',brandName:'Mystery',scheduled:false,session:'',frequency:''});
+(async()=>{const server=await serve(8172);const b=await chromium.launch({executablePath:require('./chrome'),args:['--no-sandbox']});
+const ctx=await b.newContext({viewport:{width:375,height:762},deviceScaleFactor:2});
+await ctx.addInitScript(seed=>{const R=Date;const fx=new R(2026,11,29,8,0).getTime();class D extends R{constructor(...a){if(a.length===0)super(fx);else super(...a)}static now(){return fx}}window.Date=D;if(!localStorage.getItem('skinritual_v4'))localStorage.setItem('skinritual_v4',JSON.stringify({v:4,profile:seed}));},seed);
+const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));await require('./fontroute')(page);await page.route(/^https:\/\/(?!fonts)/,r=>r.abort());
+const stored=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('skinritual_v4')).profile.products);
+await page.goto('http://localhost:8172/');await page.locator('[data-testid=tab-bar] button',{hasText:/products/i}).click();
+const row=t=>page.locator('[data-testid=product-row]',{hasText:t}).first();const an=page.locator('[data-testid=schedule-analysis]');
+const run=async(t,v)=>{await row(t).locator('[data-testid=row-schedule]').click();await page.waitForSelector(`[data-testid=schedule-analysis][data-verdict=${v}]`,{timeout:60000});};
+await run('Mystery','unknown');ok(/Ask Claude/.test(await an.innerText()),'an unidentified product: Ask Claude, no guess');await page.locator('[aria-label="Close analysis"]').click();
+const before=await stored();await run('GF 15%','fits');await an.scrollIntoViewIfNeeded();await page.waitForTimeout(200);await page.screenshot({path:'/tmp/analysis.png'});
+ok(JSON.stringify(await stored())===JSON.stringify(before),'nothing is saved by the analysis itself');
+ok(await page.evaluate(()=>document.documentElement.scrollWidth)<=375,'no sideways scroll');
+await an.locator('button',{hasText:'Add to routine'}).click();await page.waitForTimeout(400);const g=(await stored()).find(p=>/GF 15%/.test(p.brandName||''));
+ok(g.scheduled&&g.fixedDays.length>0&&!!g.nextDate,'Add to routine saves the days it proposed');ok(await an.count()===0,'the analysis closes');
+await page.waitForFunction(()=>[...document.querySelectorAll('[data-testid=product-row]')].some(r=>/GF 15%/.test(r.innerText)&&/Next: [A-Z]/.test(r.innerText)),null,{timeout:60000});ok(true,'the row shows its next date');
+await row('GF 15%').locator('[data-testid=row-edit]').click();await page.locator('button',{hasText:'Remove from Routine'}).click();await page.waitForTimeout(200);const g2=(await stored()).find(p=>/GF 15%/.test(p.brandName||''));ok(!g2.scheduled&&g2.fixedDays.length===0,'removing it clears the days');
+await run('GF 15%','fits');await an.locator('button',{hasText:'Set it myself'}).click();ok(await page.locator('button',{hasText:/Pick session|Save Schedule/}).count()===1,'"Set it myself" opens the form');
+ok(/Don't rebuy/.test(await row('Ginseng').innerText()),"the Ginseng row says Don't rebuy");await row('Ginseng').scrollIntoViewIfNeeded();await page.screenshot({path:'/tmp/rebuy.png'});await row('Ginseng').locator('[data-testid=product-photo]').click();ok(await page.locator('[data-testid=rebuy-note]').count()===1,'and its details say why');
+ok(errors.length===0,'no page errors '+(errors[0]||''));await b.close();server.close();console.log(fails?`\n${fails} failed`:'\nall passed');process.exit(fails?1:0);})();

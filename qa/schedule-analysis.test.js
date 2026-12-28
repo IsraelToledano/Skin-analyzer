@@ -1,0 +1,28 @@
+// 2026-12-29: the Schedule button's analysis, checked against the real plan it leads to.
+const assert=require('assert');const fs=require('fs');const {load,seedProfile,plan}=require('./sim');const get=load([2026,11,29]);
+const prof=process.argv[2]?get('applyMigrations')(JSON.parse(fs.readFileSync(process.argv[2],'utf8')).profile):seedProfile(get);const L=prof.products;
+const A=(p,pr=prof)=>get('analyseSchedule')(pr,p);const type=get('detectType');
+let pass=0,fail=0;const t=(n,fn)=>{try{fn();pass++;console.log('  ok  ',n)}catch(e){fail++;console.log('  FAIL',n,'\n       ',e.message.split('\n')[0])}};
+const by=re=>L.find(p=>re.test(`${p.brandName||''} ${p.genericName}`));const base=plan(get,prof,29);
+// the profile after "Add to routine", and what the Day view then shows
+const added=(p,pr=prof)=>{const r=A(p,pr);assert.strictEqual(r.verdict,'fits',r.title);const q={...p,...r.patch,scheduled:true,nextDate:r.dates[0].date};const products=pr.products.some(x=>x.id===p.id)?pr.products.map(x=>x.id===p.id?q:x):[...pr.products,q];return {r,q,pl:plan(get,{...pr,products},29)};};
+const off=re=>{const p={...by(re),scheduled:false,fixedDays:[],session:'',frequency:''};return [p,{...prof,products:L.map(x=>x.id===p.id?p:x)}];};
+const strong=['retinoid','acid-exfoliant','vitamin-c'];
+t('what he has unscheduled: only what adds something gets a place',()=>{const want=[[/A313/,'no'],[/Blemish Control/,'covered'],[/Dewy/,'covered'],[/PanOxyl/,'no'],[/Purito/,'covered']];want.forEach(([re,v])=>{const p=by(re);if(p&&!p.scheduled)assert.strictEqual(A(p).verdict,v,p.brandName);});});
+t('the GF 15%: never in a session with an acid, vitamin C or azelaic, nor the morning after an acid',()=>{const p=by(/GF 15%/)||{id:'gf',genericName:'Growth Factor Peptide Serum',brandName:'GF 15% Solution (The Ordinary)'};const {r,pl}=added(p,L.includes(p)?prof:{...prof,products:[...L,p]});
+  let n=0;Object.keys(pl).forEach(k=>{if(!pl[k].some(x=>x.id===p.id))return;n++;const g=pl[k].filter(x=>x.id!==p.id).flatMap(x=>[...get('keyActivesOf')(x)]);assert.ok(!g.some(x=>['acid-exfoliant','vitamin-c','azelaic'].includes(x)),k);
+    const d=k.split(':')[0];if(k.endsWith('am')){const pm=pl[get('addDaysStr')(d,-1)+':pm'];if(pm)assert.ok(!pm.some(get('isAcidEveningStep')),k);}});
+  assert.ok(n>=2);assert.strictEqual(n,r.dates.length,'the promised dates are the real ones');});
+t('taken out and put back: niacinamide, vitamin C and azelaic land in the mornings, no strong step is lost',()=>[/Niacinamide 10%/,/Trader Joe's Vitamin C/,/Azelaic/].forEach(re=>{const [p,pr]=off(re);const {r,pl}=added(p,pr);const b=plan(get,pr,29);
+  assert.ok(r.dates.every(d=>d.session==='am'),p.genericName);assert.strictEqual(r.patch.fixedDays.reduce((n,f)=>n+(f.everyWeeks?1:4),0),r.dates.length,'the label promises only real days: '+r.title);Object.keys(b).forEach(k=>b[k].filter(x=>get('strongGroupsOf')(x).some(g=>strong.includes(g))||type(x)==='spf'||type(x)==='moisturizer').forEach(x=>assert.ok(pl[k].some(y=>y.id===x.id),`${p.genericName} pushed out ${x.genericName} on ${k}`)));}));
+t('oil cleanse and cream mask go to rest nights',()=>[/Light Cleansing Oil/,/VinoHydra/].forEach(re=>{const [p,pr]=off(re);const {pl}=added(p,pr);Object.keys(pl).filter(k=>pl[k].some(x=>x.id===p.id)).forEach(k=>assert.strictEqual(get('nightKind')(pl[k]).key,'rest',k));}));
+t('sunscreen → every morning; lip mask → every evening',()=>{let [p,pr]=off(/Water-Fit/);assert.strictEqual(A(p,pr).patch.session,'am');[p,pr]=off(/Lip Mask/);assert.strictEqual(A(p,pr).patch.session,'pm');});
+t('a stronger retinoid or acid is never slipped in: swap or no',()=>{const N=(g,b)=>({id:'n',genericName:g,brandName:b,scheduled:false});['Retinal Serum 0.1%','Glycolic Acid 10% Serum','Salicylic Acid Leave-on 2%'].forEach(g=>{const p=N(g,'Brand');assert.notStrictEqual(A(p,{...prof,products:[...L,p]}).verdict,'fits',g);});const [p,pr]=off(/Ret-Avit/);assert.strictEqual(A(p,pr).verdict,'none');});
+t('a name that says nothing → asks, never guesses; an unreviewed one says so',()=>{['Solution','New product (from photo)'].forEach(g=>{const p={id:'n',genericName:g,brandName:'The ordinary'};assert.strictEqual(A(p,{...prof,products:[...L,p]}).verdict,'unknown',g);});
+  ['Hydrating Serum','Eye Cream'].forEach(g=>{const p={id:'n',genericName:g,brandName:'Torriden'};const r=A(p,{...prof,products:[...L,p]});assert.strictEqual(r.verdict,'unknown');assert.ok(/ingredients/.test(r.title));});});
+t('one treatment active a morning; the GF and azelaic keep apart both ways (independent review, 12-29)',()=>{const gf=by(/GF 15%/)||{id:'gf',genericName:'Growth Factor Peptide Serum',brandName:'GF 15% Solution (The Ordinary)'};
+  const withGf=added(gf,L.includes(gf)?prof:{...prof,products:[...L,gf]}).q;const pr0={...prof,products:[...L.filter(x=>x.id!==gf.id),withGf]};
+  [/Niacinamide 10%/,/Azelaic/,/Trader Joe's Vitamin C/].forEach(re=>{const p={...by(re),scheduled:false,fixedDays:[]};const pr={...pr0,products:pr0.products.map(x=>x.id===p.id?p:x)};const {pl}=added(p,pr);
+    Object.keys(pl).filter(k=>k.endsWith('am')&&pl[k].some(x=>x.id===p.id)).forEach(k=>{assert.strictEqual(pl[k].filter(get('isMorningActive')).length,1,k);if(!/Niacinamide/.test(p.genericName))assert.ok(!pl[k].some(x=>x.id===gf.id),`${p.genericName} with the GF ${k}`);});});});
+t('the analysis changes nothing by itself; an empty library is survived',()=>{const s=JSON.stringify(prof);A(by(/Dewy/)||L[0]);assert.strictEqual(JSON.stringify(prof),s);const p={id:1,genericName:'Gentle Exfoliating SA Cleanser',brandName:'Cetaphil'};assert.strictEqual(A(p,{products:[p]}).verdict,'fits');});
+console.log(`\n${pass} passed, ${fail} failed`);process.exit(fail?1:0);

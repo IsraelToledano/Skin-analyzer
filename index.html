@@ -220,7 +220,7 @@ try { if (typeof window !== "undefined" && typeof document !== "undefined" && ty
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2026-12-29.2";
+const APP_VERSION = "2026-12-29.3";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -1140,7 +1140,7 @@ const RANK_DATA = [
     pros: ["Fragrance- and essential-oil-free with mild amino-acid surfactants (cocoyl alaninate, cocoyl glycinate, coco-betaine) — no sulfates", "Squalane, ceramide NP and ectoin add barrier support during the wash, which suits combination skin that also carries retinoid and acid load", "The better evening wash on retinoid and acid nights: it puts no fragrance allergens or exfoliating acids on skin that is about to get a treatment, which the Caudalie gel's six essential oils do"],
     cons: ["A gentle hydrating wash does nothing for blackheads or enlarged pores, which are your main concerns", "The eight hyaluronic acids are dosed at parts-per-billion and rinsed off within a minute — a label claim, not a functional hydration boost"],
     general: "A low-foam, fragrance-free gel cleanser built on mild amino-acid surfactants, with squalane, ceramide NP, ectoin and eight forms of hyaluronic acid. It cleans without stripping and is meant for daily use; it is a comfort cleanser, not a treatment one.",
-    alternatives: [{"name": "Cetaphil Gentle Exfoliating SA Cleanser", "relation": "as-good", "compare": {"this": ["No acids — the gentle choice for an evening wash", "Hydrating, low-irritation surfactants"], "other": ["Salicylic and mandelic acid plus PHA — actually works on pores and blackheads", "Fragrance-free"]}, "note": "Different jobs. The Cetaphil treats pores; this one just cleans gently, which is what you want on nights you're also applying acids or a retinoid."}] },
+    alternatives: [{"name": "Cetaphil Gentle Exfoliating SA Cleanser", "relation": "different-job", "compare": {"this": ["No acids — the gentle choice for an evening wash", "Hydrating, low-irritation surfactants"], "other": ["Salicylic and mandelic acid plus PHA — actually works on pores and blackheads", "Fragrance-free"]}, "note": "Different jobs. The Cetaphil treats pores; this one just cleans gently, which is what you want on nights you're also applying acids or a retinoid."}] },
   // Must stay ahead of the generic ["anua"] entry (id 25, the heartleaf
   // toner): getProductRank takes the first entry whose keywords all match.
   { id: 25, match: ["anua"], tag: "best",
@@ -1163,7 +1163,7 @@ const RANK_DATA = [
     pros: ["2% niacinamide and 0.04% adenosine — actives with real evidence behind them", "Glycerin, panthenol, allantoin and glycyrrhizate — hydrating and soothing", "Fragrance-free, no essential oils, no alcohol"],
     cons: ["Ginseng itself has thin evidence on skin — the measurable work is done by the niacinamide, adenosine and humectants", "Its 2% niacinamide stacks with a 10% niacinamide serum without adding much"],
     general: "A watery essence-toner: 80% ginseng root water with 2% niacinamide, 0.04% adenosine, glycerin, panthenol and allantoin. Hydrating and soothing, with a modest niacinamide dose.",
-    alternatives: [{"name": "COSRX Snail 96 Mucin Power Essence", "relation": "as-good", "price": "You own it", "where": "Your shelf", "compare": {"this": ["2% niacinamide and adenosine on top of the hydration", "Watery and very light"], "other": ["96% snail filtrate — hydration plus some repair evidence", "No niacinamide — doesn't stack with a niacinamide serum"]}, "note": "Two fragrance-free hydrating essences with different extras: this one adds niacinamide and adenosine, the snail one adds repair-oriented filtrate. Neither is clearly better for your skin."}] },
+    alternatives: [{"name": "COSRX Snail 96 Mucin Power Essence", "relation": "better", "price": "You own it", "where": "Your shelf", "compare": {"this": ["2% niacinamide and adenosine on top of the hydration", "Watery and very light"], "other": ["96% snail filtrate — hydration plus some repair evidence", "No niacinamide — doesn't stack with a niacinamide serum"]}, "note": "The snail essence is the better hydrator and helps skin recover after acids and tretinoin. What this one adds is 2% niacinamide, and a separate 10% niacinamide serum does that job at full strength."}] },
   { id: 28, match: ["thermal spring water"], tag: "good",
     pros: ["Soothing, nice for calming or a midday refresh"],
     cons: ["Essentially no active ingredients beyond mineral content — not essential"],
@@ -1184,7 +1184,7 @@ const RANK_DATA = [
     pros: ["Effective glycolic exfoliant for blackheads, pores, and texture", "Folded into your existing exfoliant rotation rather than adding extra weekly exposure"],
     cons: ["Glycolic is the smallest, fastest-penetrating AHA — the highest irritation potential of the acid family on combination or sensitive-leaning skin"],
     general: "Glycolic acid is the smallest AHA molecule, so it penetrates fastest and exfoliates most aggressively of the common AHAs — effective for texture and blackheads, but the highest irritation potential of the acid family on combination or sensitive-leaning skin.",
-    alternatives: [{"name": "Some By Mi AHA.BHA.PHA 30 Days Miracle Toner", "relation": "as-good", "compare": {"this": ["Glycolic is the fastest, most effective AHA for texture", "Disclosed 7% strength"], "other": ["Gentler — includes PHA, the slowest, mildest acid", "Adds salicylic acid for pores"]}, "note": "Glycolic works faster on texture; the Some By Mi is gentler and covers pores too. If this one ever stings or reddens, the Some By Mi is the softer step down."}] },
+    alternatives: [{"name": "Some By Mi AHA.BHA.PHA 30 Days Miracle Toner", "relation": "different-job", "compare": {"this": ["Glycolic is the fastest, most effective AHA for texture", "Disclosed 7% strength"], "other": ["Gentler — includes PHA, the slowest, mildest acid", "Adds salicylic acid for pores"]}, "note": "The glycolic is the one that exfoliates. The Some By Mi's acids are too few, at too high a pH, to match it; it's only a softer step down if this one stings."}] },
   { id: 31, match: ["caudalie", "instant d"], tag: "best",
     inci: {"status": "full", "source": "full list checked (Sep 2026)"},
     actives: ["Clays — absorb oil from pores", "Caffeine — mild tightening", "Grape polyphenols — antioxidant"],
@@ -6867,9 +6867,55 @@ const ALT_OWNED_TEXT = /own it/i;
 // What stands under an alternative's name: that it's his, or price and shop.
 const altAvailability = (alt, products) => {
   const mine = ownedAlternative(alt, products);
-  if (mine) return { owned: true, text: mine.scheduled ? "In your routine" : "On your shelf, not in the routine" };
+  if (mine) return { owned: true, rank: getProductRank(mine).tag, text: mine.scheduled ? "In your routine" : "On your shelf, not in the routine" };
   if (ALT_OWNED_TEXT.test(alt.price || "")) return { owned: false, text: "" }; // was his when the review was written
   return { owned: false, text: [alt.price, alt.where].filter(Boolean).join(" \u00b7 ") };
+};
+// ─── WORTH BUYING AGAIN? (2026-12-29) ────────────────────────────────────────
+// Israel: "if a product is redundant and there's no point buying it again, say
+// so". Kept apart from the rank, which judges the formula only: a good formula
+// can still be one he doesn't need twice. By review id. `by`: what does the
+// job instead — the verdict only stands while he owns it. `one`: two that do
+// the same job, either is enough.
+const REBUY = {
+  2: { by: "Ret-Avit Tretinoin 0.05%", why: "Your tretinoin is the stronger form of the same active. Finish the bottle, once a month." },
+  3: { by: "Ret-Avit Tretinoin 0.05%", why: "A third retinoid next to a stronger one adds irritation, not results." },
+  9: { by: "Paula's Choice Skin Perfecting 2% BHA Liquid", why: "Its acids are too weak to add anything to a full 2% salicylic acid." },
+  11: { one: "Tan-Luxe THE FACE Illuminating Self-Tan Drops", why: "Same job as the Tan-Luxe drops. When both run out, buy one." },
+  14: { by: "Paula's Choice Skin Perfecting 2% BHA Liquid", why: "Same salicylic acid, with alcohol and essential oils on top." },
+  18: { by: "COSRX Snail 96 Mucin Power Essence", why: "The snail essence hydrates as well and soothes too." },
+  23: { by: "Caudalie Masque Instant D\u00e9tox", why: "One clay mask is enough, and this is the most drying of yours." },
+  24: { one: "Caudalie Masque Instant D\u00e9tox", why: "It and the Instant D\u00e9tox do the same job equally well. When both run out, buy one." },
+  26: { by: "Paula's Choice Skin Perfecting 2% BHA Liquid", why: "Low-dose acids; the 2% salicylic acid does more per use." },
+  27: { by: "COSRX Snail 96 Mucin Power Essence", why: "The snail essence covers the hydration, and the 10% niacinamide serum covers its niacinamide." },
+  29: { by: "Paula's Choice Skin Perfecting 2% BHA Liquid", why: "Salicylic acid does more left on than rinsed off, and this wash carries six essential oils." },
+  31: { one: "Beauty of Joseon Red Bean Refreshing Pore Mask", why: "It and the Red Bean pore mask do the same job equally well. When both run out, buy one." },
+  32: { by: "Caudalie Masque Instant D\u00e9tox", why: "One clay mask is enough, and this one adds fragrance and only a trace of peptides." },
+  33: { by: "The Ordinary AHA 30% + BHA 2% Peeling Solution", why: "One strong peel is enough, once a month at most: keep The Ordinary AHA 30% + BHA 2%. This one also hides a retinoid that stacks on your tretinoin." },
+  35: { by: "Paula's Choice Skin Perfecting 2% BHA Liquid", why: "A good wash, but you already get salicylic acid from a product that stays on the skin. A gentle wash like the Anua is the one to replace." },
+  38: { by: "The Ordinary Niacinamide 10% + Zinc 1%", why: "Same active at an unstated dose, plus shimmer." },
+  39: { by: "The Ordinary AHA 30% + BHA 2% Peeling Solution", why: "One strong peel is enough, once a month at most: keep The Ordinary AHA 30% + BHA 2%. This is the expensive one. The vitamin C and azelaic acid already work on marks." },
+  41: { one: "St. Tropez Purity Vitamins Bronzing Water Serum", why: "Same job as the St. Tropez serum. When both run out, buy one." },
+  43: { why: "Early evidence, and it can't share a session with acids or vitamin C, which rules out most of your mornings." },
+  44: { by: "Beauty of Joseon Red Bean Water Gel", why: "A good cream, but the Red Bean gel is the moisturizer you prefer, and one is enough." },
+  45: { by: "Paula's Choice Skin Perfecting 2% BHA Liquid", why: "Benzoyl peroxide is for inflamed spots. For blackheads and pores the salicylic acid does more, with less dryness." }
+};
+// { label, why } or null when it's worth replacing (or there's no verdict)
+const rebuyVerdict = (p, products) => {
+  const v = REBUY[getProductRank(p || {}).id];
+  if (!v) return null;
+  const other = v.by || v.one;
+  if (other && !ownedAlternative({ name: other }, products)) return null;
+  return { label: v.one ? "One of two is enough" : "Don't rebuy", why: v.why };
+};
+const RebuyNote = ({ p, products, short }) => {
+  const h = React.createElement;
+  const v = rebuyVerdict(p, products);
+  if (!v) return null;
+  const chip = h("span", { "data-testid": "rebuy-chip", style: { display: "inline-block", fontSize: 10, fontWeight: 600, color: T.text, border: `1px solid ${T.text}`, borderRadius: 2, padding: "1px 7px" } }, v.label);
+  if (short) return h("div", { style: { marginTop: 4 } }, chip);
+  return h("div", { "data-testid": "rebuy-note", style: { margin: "12px 0", padding: "10px 12px", border: `1px solid ${T.border}`, borderRadius: 2 } }, chip,
+    h("div", { style: { marginTop: 6, fontSize: 13, lineHeight: 1.5, color: T.text, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" } }, v.why));
 };
 // His products, set by App on every render: alternatives are drawn deep
 // inside screens that don't carry the profile.
@@ -6887,7 +6933,8 @@ const AltComparison = ({ alt, compact }) => {
   return h("div", { "data-testid": "alt-comparison" },
     h("div", { style: { fontSize: fs + 0.5, fontWeight: 600, color: T.text, fontFamily: font } }, alt.name),
     av.owned && h("div", { "data-testid": "alt-owned", style: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: 7, marginTop: 4, fontSize: 11.5, color: T.muted, fontFamily: font } },
-      h("span", { style: { fontSize: 10, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: T.green, border: `1px solid ${T.green}`, borderRadius: 2, padding: "1px 7px" } }, "You own it"), av.text),
+      h("span", { style: { fontSize: 10, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: T.green, border: `1px solid ${T.green}`, borderRadius: 2, padding: "1px 7px" } }, "You own it"),
+      av.rank && h("span", { style: { fontSize: 10, fontWeight: 600, color: RANK_STYLE[av.rank].color, background: RANK_STYLE[av.rank].bg, border: `1px solid ${RANK_STYLE[av.rank].color}44`, borderRadius: 2, padding: "1px 7px" } }, RANK_STYLE[av.rank].label), av.text),
     !av.owned && av.text && h("div", { "data-testid": "alt-price", style: { marginTop: 2, fontSize: 11.5, color: T.muted, fontFamily: font } }, av.text),
     side("This one", c.this, T.muted, "this"),
     side(alt.name.length > 34 ? "The alternative" : alt.name, c.other, T.blue, "other"),
@@ -6909,6 +6956,7 @@ const ProductInsight = ({ p }) => {
   const block = (key, node) => h("div", { key, style: { marginTop: 10 } }, node);
   const blocks = [];
   const about = rank.general || rank.reason;
+  if (rebuyVerdict(p, myProducts)) blocks.push(h(RebuyNote, { key: "rebuy", p, products: myProducts }));
   if (about) blocks.push(block("about", [label("What it is", null), h("div", { style: body }, about)]));
   blocks.push(block("ingredients", h(IngredientFacts, { rank })));
   if (stepInfo) blocks.push(block("step", [label(`Why it sits here \u2014 ${stepInfo.name}`, null), h("div", { style: body }, stepInfo.desc)]));
@@ -9294,6 +9342,197 @@ const CalendarTab = ({
 
 const RANK_GROUP_ORDER = ["best", "good", "bad"];
 
+// ─── SCHEDULE ANALYSIS (2026-12-29) ──────────────────────────────────────────
+// Israel: "the Schedule button should run your analysis to find the best
+// timing". The app has no line to Claude, so this is Claude's method written
+// down: does he need the product at all; if so, go through every morning and
+// evening of the next four weeks, drop those where it clashes, doubles a step
+// or breaks the session's recipe, spread the rest out, then build the real
+// schedule with it and check nothing important was pushed out. Nothing is
+// saved until he taps Add. What it can't judge goes to Claude.
+const SCHEDULE_LOOKAHEAD = 28;
+// Beyond the general conflict table: what a maker rules out (by review id).
+const AVOID_WITH = { 43: ["acid-exfoliant", "vitamin-c", "azelaic"] };
+const FOUNDATION_USE = { cleanser: "both", moisturizer: "both", toner: "both", spf: "am", lip: "pm" };
+const PER_WEEK = { mask: 1, cleanser_oil: 1, selftan: 1, faceoil: 2 };
+const planAhead = (profile, products, from, days) => {
+  const to = addDaysStr(from, days - 1), out = {};
+  ["am", "pm"].forEach(session => {
+    const sched = buildSessionSchedule(products, profile.logs || [], session, computeEpoch(products, session), to, SESSION_CAP, profile.pins || [], profile.procedures || []);
+    for (let d = from; d <= to; d = addDaysStr(d, 1)) out[`${d}:${session}`] = queueFor(sched, products, parseDate(d));
+  });
+  return out;
+};
+// Treatment actives go in the morning: his evenings are tretinoin, acids and
+// rest, and a rest night rests. Masks, oils and tan go on rest nights only.
+const isMorningActive = p => isAzelaic(p) || ["vitc", "niacinamide"].includes(detectType(p));
+const REST_NIGHT_TYPES = ["mask", "selftan", "cleanser_oil", "faceoil"];
+const shortName = p => p.brandName && p.brandName.trim().split(/\s+/).length > 3 ? p.brandName : [p.brandName, p.genericName].filter(Boolean).join(" ");
+// Why this product can't go in that session; "" when it can.
+const slotProblem = (p, plan, ds, session) => {
+  const here = (plan[`${ds}:${session}`] || []).filter(q => q.id !== p.id);
+  const strong = strongGroupsOf(p), mine = keyActivesOf(p), type = detectType(p);
+  const avoid = AVOID_WITH[getProductRank(p).id] || [];
+  const groups = q => new Set([...classifyActiveGroups(q), ...keyActivesOf(q)]);
+  const rulesOut = q => AVOID_WITH[getProductRank(q).id] || [];
+  const clash = here.find(q => productsConflict(p, q) || avoid.some(g => groups(q).has(g)) || rulesOut(q).some(g => groups(p).has(g)));
+  if (clash) return `it clashes with ${shortName(clash)}`;
+  const twin = here.find(q => [...keyActivesOf(q)].some(g => mine.has(g)));
+  if (twin) return `it doubles the active in ${shortName(twin)}`;
+  // one treatment active a morning (his choice, 2026-12-07; October's redness)
+  const other = session === "am" && isMorningActive(p) && here.find(isMorningActive);
+  if (other) return `one active a morning, and ${shortName(other)} has it`;
+  const r = sessionRecipe(here, session);
+  if (!fitsRecipe(r, p) || r.noAcidWash && isAcidWash(p) || r.noOil && type === "cleanser_oil" || r.noCreamMask && type === "mask") return "acid and retinoid nights are kept simple";
+  if (isOptionalLayer(p) && type !== "eye") {
+    const layer = here.find(q => isOptionalLayer(q) && !["toner", "eye"].includes(detectType(q)));
+    if (layer) return `${shortName(layer)} already fills that step`;
+  }
+  if (session === "pm" && REST_NIGHT_TYPES.includes(type) && nightKind(here).key !== "rest") return "it belongs on a rest night";
+  const prevPm = plan[`${addDaysStr(ds, -1)}:pm`] || [], nextAm = plan[`${addDaysStr(ds, 1)}:am`] || [];
+  if (session === "am") {
+    if (prevPm.some(isAcidEveningStep) && (blockedOnRecoveryMorning(p) || isAzelaic(p) || avoid.includes("acid-exfoliant"))) return "it's the morning after an acid";
+    // skin after a peel (his has two quiet nights): nothing new-ish on it
+    if (avoid.includes("acid-exfoliant") && [2, 3].some(n => (plan[`${addDaysStr(ds, -n)}:pm`] || []).some(isPeelProduct))) return "skin is still settling after a peel";
+  } else if (strong.length) {
+    if (nextAm.some(blockedOnRecoveryMorning)) return "it would hit the next morning's active";
+    const nextPm = plan[`${addDaysStr(ds, 1)}:pm`] || [];
+    if ([...prevPm, ...nextPm].some(isStrongEveningStep)) return "there's a strong active the evening before or after";
+  }
+  return "";
+};
+const sameWork = (p, products) => {
+  const type = detectType(p), g = classifyActiveGroups(p), clay = isWashOffMask(p);
+  return (products || []).filter(q => q && q.id !== p.id && q.scheduled && (type === "selftan") === (detectType(q) === "selftan") && (
+    type === "selftan" || type in FOUNDATION_USE ? detectType(q) === type
+    : clay ? isWashOffMask(q)
+    : g.some(x => !isRinseOffProduct(q) && classifyActiveGroups(q).includes(x))));
+};
+const RANK_WORTH = { best: 2, good: 1, bad: 0 };
+// → { verdict: "fits" | "covered" | "no" | "none" | "unknown", title, reasons[], patch?, dates? }
+const analyseSchedule = (profile, p, today = todayStr()) => {
+  const products = profile.products || [];
+  const rank = getProductRank(p), type = detectType(p), reviewed = rank.id != null;
+  const rebuy = rebuyVerdict(p, products);
+  if (p.genericName === UNNAMED_PRODUCT || !reviewed && productCategoryGroup(p) === "Other") return {
+    verdict: "unknown", title: "I can't tell what this is",
+    reasons: ["The name doesn't say what's in it, so any timing would be a guess.", "Add the full name from the pack, or send Claude a photo of the ingredient list."] };
+  if (rank.tag === "bad") return { verdict: "no", title: "Better left out", reasons: [rebuy ? rebuy.why : (rank.cons || [])[0]].filter(Boolean) };
+  if (type === "cleanser" && classifyActiveGroups(p).includes("benzoyl") && products.some(q => q && q.scheduled && classifyActiveGroups(q).includes("retinoid"))) return {
+    verdict: "no", title: "Better left out for now", reasons: ["It's a treatment wash, not a replacement for your gentle one, and too drying next to your retinoid.", rebuy && rebuy.why].filter(Boolean) };
+  const twins = sameWork(p, products).sort((a, b) => RANK_WORTH[getProductRank(b).tag] - RANK_WORTH[getProductRank(a).tag]).sort((a, b) => type in FOUNDATION_USE ? FREQ_DAYS[a.frequency] - FREQ_DAYS[b.frequency] : 0);
+  if (twins.length) {
+    // name the one its review points to, when he has it
+    const by = (REBUY[rank.id] || {}).by, mine = by && ownedAlternative({ name: by }, twins);
+    const t = mine || twins[0], better = RANK_WORTH[rank.tag] > RANK_WORTH[getProductRank(t).tag];
+    if (better && strongGroupsOf(p).length) return { verdict: "none", title: "Worth a place, but as a swap", reasons: [
+      `It's the better formula next to ${shortName(t)}, and the two shouldn't run side by side.`, "Changing a strong active moves other evenings too, so let Claude plan it."] };
+    return { verdict: "covered", title: "No need to add it now", reasons: [
+      `${shortName(t)} already does this job.`,
+      better ? `This one is the better formula: switch to it when ${shortName(t)} runs out.` : strongGroupsOf(p).length && !isRinseOffProduct(p) ? "A second one adds irritation, not results." : "Keep it as a spare, or use it in place of that one, not on top.",
+      rebuy && rebuy.why].filter(Boolean) };
+  }
+  // his rule (2026-11-26): judged on the ingredient list, not on the name
+  if (!reviewed && !["spf", "lip"].includes(type)) return {
+    verdict: "unknown", title: "I need its ingredients first",
+    reasons: ["It hasn't been reviewed, and the name alone can hide an acid or a retinoid.", "Send Claude a photo of the ingredient list on the back of the pack."] };
+  const from = addDaysStr(today, 1);
+  const base = planAhead(profile, products, today, SCHEDULE_LOOKAHEAD + 2);
+  const unreviewed = reviewed ? null : "It hasn't been reviewed, so this goes by the name only.";
+  const tryPatch = patch => {
+    const q = { ...p, ...patch, scheduled: true, nextDate: from };
+    const plan = planAhead(profile, products.map(x => x.id === p.id ? q : x), from, SCHEDULE_LOOKAHEAD);
+    const dates = [], lost = [];
+    Object.keys(plan).sort().forEach(k => {
+      const [date, session] = k.split(":"), ids = new Set(plan[k].map(x => x.id));
+      if (ids.has(p.id)) dates.push({ date, session });
+      (base[k] || []).forEach(x => { if (!ids.has(x.id)) lost.push({ date, session, p: x }); });
+    });
+    return { q, plan, dates, lost };
+  };
+  if (type in FOUNDATION_USE) {
+    const patch = { session: FOUNDATION_USE[type], frequency: "daily", fixedDays: [] };
+    const r = tryPatch(patch);
+    if (r.dates.length && !r.lost.some(l => !isOptionalLayer(l.p))) return { verdict: "fits", title: `Every day, ${patch.session === "both" ? "morning and evening" : patch.session === "am" ? "in the morning" : "in the evening"}`, reasons: ["Nothing in your routine does this job yet.", unreviewed].filter(Boolean), patch, dates: r.dates };
+    return { verdict: "none", title: "No clean place for it", reasons: ["Adding it every day would push out something more important."] };
+  }
+  // every slot, by weekday and session: which of the four weeks work
+  const slots = {}, why = {};
+  for (let i = 0; i < SCHEDULE_LOOKAHEAD; i++) {
+    const ds = addDaysStr(from, i);
+    ["am", "pm"].forEach(session => {
+      if (session === "am" && (strongGroupsOf(p).some(g => g !== "vitamin-c") || REST_NIGHT_TYPES.includes(type))) return;
+      if (session === "pm" && isMorningActive(p)) return;
+      const bad = slotProblem(p, base, ds, session);
+      if (bad) { why[bad] = (why[bad] || 0) + 1; return; }
+      const k = `${weekdayOf(ds)}:${session}`;
+      (slots[k] = slots[k] || []).push({ week: Math.floor(i / 7), load: base[`${ds}:${session}`].length });
+    });
+  }
+  const topWhy = Object.keys(why).sort((a, b) => why[b] - why[a]).slice(0, 2).map(x => `Ruled out on some days: ${x}.`);
+  const none = { verdict: "none", title: "No good place in the next four weeks", reasons: topWhy };
+  const want = Math.min(PER_WEEK[type] || 3, 3), chosen = [];
+  let cands = Object.keys(slots).map(k => ({ weekday: +k.split(":")[0], session: k.split(":")[1], weeks: slots[k].map(x => x.week), load: slots[k].reduce((n, x) => n + x.load, 0) / slots[k].length }));
+  // one week in four isn't a habit: only when there's nothing steadier
+  if (cands.some(c => c.weeks.length > 1)) cands = cands.filter(c => c.weeks.length > 1);
+  const apart = (a, b) => { const d = Math.abs(a.weekday - b.weekday); return Math.min(d, 7 - d); };
+  while (chosen.length < want) {
+    const next = cands.filter(c => chosen.every(x => apart(c, x) >= 2)).sort((a, b) => b.weeks.length - a.weeks.length || a.load - b.load || a.weekday - b.weekday)[0];
+    if (!next) break;
+    chosen.push(next);
+  }
+  const build = list => list.flatMap(c => c.weeks.length === 4 ? [{ weekday: c.weekday, session: c.session }] : c.weeks.map(w => ({ weekday: c.weekday, session: c.session, everyWeeks: 4, weekOffset: w, from })));
+  let list = chosen;
+  for (let round = 0; round < 5 && list.length; round++) {
+    const fixedDays = build(list), perMonth = list.reduce((n, c) => n + c.weeks.length, 0);
+    const frequency = perMonth >= 10 ? "three-weekly" : perMonth >= 6 ? "twice-weekly" : perMonth >= 3 ? "weekly" : perMonth === 2 ? "bi-weekly" : "monthly";
+    const sessions = new Set(list.map(c => c.session));
+    const patch = { session: sessions.size > 1 ? "both" : [...sessions][0], frequency, fixedDays };
+    const r = tryPatch(patch);
+    // a day that costs a real step, or that breaks a rule in the real schedule, goes
+    const bad = new Set([...r.lost.filter(l => !isOptionalLayer(l.p)), ...r.dates.filter(d => slotProblem(r.q, r.plan, d.date, d.session))].map(x => `${weekdayOf(x.date)}:${x.session}`));
+    if (!bad.size) {
+      if (!r.dates.length) return none;
+      // promise only the weeks the real schedule keeps (independent review)
+      const kept = list.map(c => ({ ...c, weeks: r.dates.filter(d => weekdayOf(d.date) === c.weekday && d.session === c.session).map(d => Math.floor(daysBetween(from, d.date) / 7)) })).filter(c => c.weeks.length);
+      if (kept.reduce((n, c) => n + c.weeks.length, 0) < perMonth) { list = kept; continue; }
+      const moved = [...new Set(r.lost.map(l => shortName(l.p)))];
+      return { verdict: "fits", title: fixedDaysLabel({ fixedDays }), patch, dates: r.dates, reasons: [
+        `${r.dates.length === 1 ? "Once" : `${r.dates.length} times`} in the next four weeks, in sessions with nothing it clashes with.`,
+        ...topWhy, moved.length ? `On those days it takes the place of ${moved.join(", ")}.` : "Nothing in your routine is pushed out.", rebuy && `${rebuy.label}: ${rebuy.why}`, unreviewed].filter(Boolean) };
+    }
+    const keep = list.filter(c => !bad.has(`${c.weekday}:${c.session}`));
+    if (keep.length === list.length) return none; // the change shows up elsewhere: don't risk it
+    list = keep;
+  }
+  return none;
+};
+const ScheduleAnalysis = ({ p, profile, onAdd, onManual, onClose }) => {
+  const h = React.createElement, font = "'Jost','Assistant',-apple-system,sans-serif";
+  const [res, setRes] = useState(null);
+  useEffect(() => {
+    let live = true;
+    setRes(null);
+    const t = setTimeout(() => {
+      let r;
+      try { r = analyseSchedule(profile, p); } catch (e) { r = { verdict: "none", title: "The analysis didn't work", reasons: ["Send it to Claude, or set it yourself."] }; }
+      if (live) setRes(r);
+    }, 80);
+    return () => { live = false; clearTimeout(t); };
+  }, [profile.products, profile.logs, profile.pins, profile.procedures, p.id]);
+  const line = (t, i) => h("div", { key: i, style: { fontSize: 13, lineHeight: 1.5, color: T.text, fontFamily: font, marginTop: 4 } }, t);
+  return h("div", { "data-testid": "schedule-analysis", "data-verdict": res ? res.verdict : "working", className: "sr-expand", style: { marginTop: 12, padding: 14, background: T.faint, border: `1px solid ${T.border}`, borderRadius: 2 } },
+    h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 } },
+      h("div", { style: { fontSize: 16, fontWeight: 500, color: T.text, fontFamily: "'Libre Bodoni','Frank Ruhl Libre',serif" } }, res ? res.title : "Checking your next four weeks\u2026"),
+      h("button", { onClick: onClose, "aria-label": "Close analysis", style: { background: "none", border: "none", color: T.muted, fontSize: 20, lineHeight: 1, padding: "0 4px", cursor: "pointer" } }, "\u00d7")),
+    res && res.reasons.map(line),
+    res && res.dates && h("div", { "data-testid": "analysis-dates", style: { marginTop: 8, fontSize: 12, color: T.muted, fontFamily: font } }, "First dates: ", res.dates.slice(0, 3).map(d => nextDateLabel(d, todayStr())).join(" \u00b7 ")),
+    res && h("div", { style: { display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 } },
+      res.verdict === "fits" && h(Btn, { onClick: () => onAdd(res.patch, res.dates) }, "Add to routine"),
+      (res.verdict === "unknown" || res.verdict === "none") && h(ReportButton, { profile, tabName: "Products", purpose: `schedule: ${[p.brandName, p.genericName].filter(Boolean).join(" ")}`, label: "\u2726 Ask Claude" }),
+      h(Btn, { variant: "ghost", onClick: onManual }, "Set it myself")));
+};
+
 // Single product row. Each product appears once, under its type, with its
 // rank on the row (2026-12-29, Israel: "no need to show the same product more
 // than once" — the second, Ranked list is gone).
@@ -9307,8 +9546,10 @@ const ProductRow = ({
   updateSchedule,
   removeProduct,
   onSelect,
-  allProducts
+  allProducts,
+  profile
 }) => {
+  const [analysing, setAnalysing] = useState(false);
   const isEditing = editId === rowKey;
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [showWhy, setShowWhy] = useState(false);
@@ -9384,7 +9625,10 @@ const ProductRow = ({
       fontWeight: 400,
       fontSize: 12
     }
-  }, " · ", p.brandName)), rank && /*#__PURE__*/React.createElement("span", {
+  }, " · ", p.brandName)), rank && rank.id == null && /*#__PURE__*/React.createElement("div", {
+    "data-testid": "not-reviewed",
+    style: { fontSize: 11, color: T.muted, marginTop: 3 }
+  }, "Not reviewed yet"), rank && rank.id != null && /*#__PURE__*/React.createElement("span", {
     title: (rank.cons && rank.cons[0]) || (rank.pros && rank.pros[0]) || "",
     style: {
       display: "inline-flex",
@@ -9398,7 +9642,7 @@ const ProductRow = ({
       fontWeight: 600,
       marginTop: 3
     }
-  }, RANK_STYLE[rank.tag].label), p.scheduled ? /*#__PURE__*/React.createElement("div", {
+  }, RANK_STYLE[rank.tag].label), /*#__PURE__*/React.createElement(RebuyNote, { p, products: allProducts, short: true }), p.scheduled ? /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
       gap: 6,
@@ -9443,7 +9687,12 @@ const ProductRow = ({
   }, p.notes.length > 50 ? `${p.notes.slice(0, 50).replace(/\s+\S*$/, "").replace(/[\s.,;:(\u2014-]+$/, "")}\u2026` : p.notes)), /*#__PURE__*/React.createElement("div", {
     style: { display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: "auto", paddingTop: 10 }
   }, /*#__PURE__*/React.createElement("button", {
-    onClick: () => setEditId(isEditing ? null : rowKey),
+    // Schedule runs the analysis; Edit (already in the routine) opens the form
+    "data-testid": p.scheduled ? "row-edit" : "row-schedule",
+    onClick: () => {
+      if (p.scheduled || isEditing) { setEditId(isEditing ? null : rowKey); return; }
+      setAnalysing(v => !v);
+    },
     style: {
       background: T.faint,
       border: `1px solid ${T.border}`,
@@ -9468,7 +9717,12 @@ const ProductRow = ({
       padding: "4px 8px",
       flexShrink: 0
     }
-  }, "×")))), confirmDelete && /*#__PURE__*/React.createElement("div", {
+  }, "×")))), analysing && !p.scheduled && !isEditing && /*#__PURE__*/React.createElement(ScheduleAnalysis, {
+    p, profile,
+    onAdd: (patch, dates) => { setAnalysing(false); updateSchedule(p.id, { ...patch, scheduled: true, nextDate: dates[0].date, stepOrder: recommendStepOrder(p) }); },
+    onManual: () => { setAnalysing(false); setEditId(rowKey); },
+    onClose: () => setAnalysing(false)
+  }), confirmDelete && /*#__PURE__*/React.createElement("div", {
     "data-testid": "delete-confirm",
     className: "sr-expand",
     style: {
@@ -9493,7 +9747,7 @@ const ProductRow = ({
   }, "Delete"), /*#__PURE__*/React.createElement("button", {
     onClick: () => setConfirmDelete(false),
     style: { border: `1px solid ${T.border}`, background: T.card, color: T.text, borderRadius: 2, padding: "6px 14px", fontSize: 12, fontWeight: 500, cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
-  }, "Cancel"))), !p.scheduled && !isEditing && /*#__PURE__*/React.createElement("div", {
+  }, "Cancel"))), !p.scheduled && !isEditing && !analysing && /*#__PURE__*/React.createElement("div", {
     style: { marginLeft: 22, marginTop: 6 }
   }, /*#__PURE__*/React.createElement("button", {
     onClick: () => setShowWhy(v => !v),
@@ -9636,6 +9890,7 @@ const ProductRow = ({
     onClick: () => {
       updateSchedule(p.id, {
         scheduled: false,
+        fixedDays: [],
         session: "",
         frequency: "",
         nextDate: "",
@@ -9654,7 +9909,7 @@ const ProductRow = ({
 
 // Renders a flat array of [header, row, row, ..., header, row, ...] for a
 // list of {label, items} groups.
-const renderProductGroups = (groups, nextDates, editId, setEditId, updateSchedule, removeProduct, onSelect, allProducts) => groups.flatMap((g, gi) => [/*#__PURE__*/React.createElement("div", {
+const renderProductGroups = (groups, nextDates, editId, setEditId, updateSchedule, removeProduct, onSelect, allProducts, profile) => groups.flatMap((g, gi) => [/*#__PURE__*/React.createElement("div", {
   key: `grp-${gi}`,
   "data-testid": "product-group",
   style: {
@@ -9677,7 +9932,8 @@ const renderProductGroups = (groups, nextDates, editId, setEditId, updateSchedul
   updateSchedule: updateSchedule,
   removeProduct: removeProduct,
   onSelect: onSelect,
-  allProducts: allProducts
+  allProducts: allProducts,
+  profile: profile
 }))]);
 
 // ─── PRODUCT DETAIL MODAL ───────────────────────────────────────────────
@@ -9700,6 +9956,7 @@ const ProductDetailModal = ({ product, profile, onClose }) => {
   const REL_STYLE = {
     "better": { color: T.green, label: "Better" },
     "as-good": { color: T.blue, label: "As good" },
+    "different-job": { color: T.muted, label: "Different job" },
     "no-better-option": { color: T.muted, label: "No better option" }
   };
 
@@ -9823,7 +10080,7 @@ const ProductDetailModal = ({ product, profile, onClose }) => {
       overflowY: "auto",
       boxShadow: T.shadowMd
     }
-  }, header, badges, stepSection, generalSection, ingredientSection, prosSection, consSection, altSection));
+  }, header, badges, /*#__PURE__*/React.createElement(RebuyNote, { p: product, products: myProducts }), stepSection, generalSection, ingredientSection, prosSection, consSection, altSection));
 };
 
 // A camera shot is several MB and localStorage holds about 5 in all, so a
@@ -10169,7 +10426,7 @@ const ProductsTab = ({
       fontSize: 12,
       color: T.muted
     }
-  }, profile.products.length, " product", profile.products.length !== 1 ? "s" : "", " · ", profile.products.filter(p => p.scheduled).length, " scheduled")), ...renderProductGroups(categoryGroups, nextDates, editId, setEditId, updateSchedule, removeProduct, setDetailId, profile.products))], profile.products.length === 0 && !showAdd && /*#__PURE__*/React.createElement("div", {
+  }, profile.products.length, " product", profile.products.length !== 1 ? "s" : "", " · ", profile.products.filter(p => p.scheduled).length, " scheduled")), ...renderProductGroups(categoryGroups, nextDates, editId, setEditId, updateSchedule, removeProduct, setDetailId, profile.products, profile))], profile.products.length === 0 && !showAdd && /*#__PURE__*/React.createElement("div", {
     style: {
       textAlign: "center",
       padding: 48
@@ -10619,6 +10876,8 @@ const checkupStatus = (today = todayStr(), last = LAST_CHECKUP) => {
 // and listed here; big ones (adding, removing or replacing a product) come
 // as a card above and wait for him. Newest first.
 const CLAUDE_CHANGES = [
+  { date: "2026-12-29", text: "הכפתור Schedule מנתח את ארבעת השבועות הקרובים ומציע תזמון, או אומר שאין צורך במוצר. שום דבר לא נכנס לשגרה בלי Add to routine." },
+  { date: "2026-12-29", text: "מוצר שלא כדאי לקנות שוב מסומן Don't rebuy, עם הסיבה. תוקנו המלצות שסתרו את הדירוג, כמו Ginseng מול Snail 96." },
   { date: "2026-12-29", text: "אלטרנטיבה שכבר יש לך מסומנת You own it, עם ציון אם היא בשגרה או רק על המדף. הסימון נבדק מול המוצרים שלך, ומתעדכן כשמוסיפים או מוחקים מוצר." },
   { date: "2026-12-29", text: "לשונית Products: כל מוצר מופיע פעם אחת, לפי הסוג שלו, עם הדירוג בשורה, תמונה גדולה יותר והתאריך הבא שלו בשגרה. ל־One Step Peel נוספה תמונה." },
   { date: "2026-12-18", text: "שקט סביב כל פילינג (גם ה־One Step), לפי רופא העור: ברביעי שלפני רק לחות, בחמישי בלי טרטינואין ובבוקר Anua, בשישי בלי ויטמין C; שני הלילות שאחרי בלי רטינואיד ובלי חומצה, ובשני הבקרים שאחריו רק שטיפה, לחות ו־SPF; עד שישי שאחריו בלי אזלאית ובלי ויטמין C. הטרטינואין חוזר בשלישי. ה־COSRX עובר לרביעי שאחרי הפילינג, סרום ה־Vinopure יוצא מהרוטינה, ה־Paula's 3 פעמים בחודש. הודעות על המסך: לפני פילינג — מבחן רגישות ובלי גילוח; יומיים אחריו — בלי סכין; ביום של ה־Microfoliant — טרימר בבוקר. האזלאית על עור יבש לגמרי, ובבוקר עם גילוח — מעל הג'ל." },
