@@ -19,7 +19,7 @@
   html,body{background:#F7F2E9;color:#14110E;font-weight:450;letter-spacing:0.008em;font-family:'Jost','Assistant',-apple-system,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;font-feature-settings:'kern' 1;}
   ::selection{background:#11111122;}
   html[data-theme=dark] ::selection{background:#A5835A55;}
-  input,select,textarea{outline:none;}
+  input,select,textarea{outline:none;border-radius:12px;}
   /* One place for the interaction polish, so every button in the app gets
      the same feel without each component repeating transition rules: a
      quick ease on hover/press state, and a real press response on touch
@@ -37,7 +37,7 @@
   @media (prefers-reduced-motion:reduce){.sr-expand{animation:none;}button{transition:none;}}
   ::placeholder{color:#6E685F;opacity:1;}
   ::-webkit-scrollbar{width:4px;}
-  ::-webkit-scrollbar-thumb{background:#E4E2DF;border-radius:0;}
+  ::-webkit-scrollbar-thumb{background:#E4E2DF;border-radius:4px;}
   #root{min-height:100vh;}
   #boot-status{position:fixed;inset:0;background:#F7F2E9;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;font-family:-apple-system,sans-serif;padding:24px;text-align:center;z-index:9999;}
   #boot-status.hide{display:none;}
@@ -101,7 +101,8 @@ const T = {
   // ink, every status colour dusted down; no shadows.
   bg: "#F7F2E9",
   card: "#FFFDF8",
-  border: "#D8CFBF",
+  border: "#E5DDCE",
+  line: "#CBBFAB",
   accent: "#14110E",
   accentSoft: "#14110E0D",
   peach: "#A8977F",
@@ -134,7 +135,8 @@ const THEME_DARK = {
   // Black and champagne: the same restraint, inverted
   bg: "#0B0B0B",
   card: "#0B0B0B",
-  border: "#3A3734",
+  border: "#302D2A",
+  line: "#55504A",
   accent: "#B9A88E",
   accentSoft: "#B9A88E22",
   peach: "#B9A88E",
@@ -220,7 +222,7 @@ try { if (typeof window !== "undefined" && typeof document !== "undefined" && ty
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2026-12-29.4";
+const APP_VERSION = "2026-12-29.5";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -923,7 +925,7 @@ const ProductImage = ({ p, height = 200, width = "100%", caption = false, style 
   return /*#__PURE__*/React.createElement("div", {
     "data-testid": "product-photo",
     "data-has-photo": show ? "1" : "0",
-    style: { width, height, flexShrink: 0, background: show ? PHOTO_GROUND : T.faint, border: `1px solid ${T.border}`, boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", overflow: "hidden", position: "relative", ...style }
+    style: { width, height, flexShrink: 0, background: show ? PHOTO_GROUND : T.faint, border: `1px solid ${T.border}`, borderRadius: 14, boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", overflow: "hidden", position: "relative", ...style }
   }, show ? /*#__PURE__*/React.createElement("img", {
     key: url,
     src: url,
@@ -1346,7 +1348,7 @@ const IngredientFacts = ({ rank, fontSize }) => {
           h("span", { style: { color: T.green, fontWeight: 600 } }, "✓ "),
           status === "full" ? "Full ingredient list checked" : "Active ingredient confirmed",
           typeof inci.source === "string" && inci.source.trim() ? ` · ${inci.source.trim()}` : "")
-      : h("div", { "data-testid": "inci-missing", style: { display: "flex", gap: 8, alignItems: "flex-start", padding: "8px 10px", borderRadius: 2, background: T.orangeSoft, border: `1px solid ${T.orange}55`, fontFamily: font } },
+      : h("div", { "data-testid": "inci-missing", style: { display: "flex", gap: 8, alignItems: "flex-start", padding: "8px 10px", borderRadius: 12, background: T.orangeSoft, border: `1px solid ${T.orange}55`, fontFamily: font } },
           h("span", { "aria-hidden": "true", style: { flexShrink: 0, fontSize: 14, lineHeight: "18px" } }, "📷"),
           h("div", { style: { flex: 1, minWidth: 0 } },
             h("div", { style: { fontSize: 12, fontWeight: 600, color: T.text, marginBottom: 2 } }, "Ingredient list not checked"),
@@ -4910,7 +4912,7 @@ const Card = ({
   style: {
     background: T.card,
     border: `1px solid ${T.border}`,
-    borderRadius: 0,
+    borderRadius: 18,
     padding: 22,
     boxShadow: "none",
     ...style
@@ -4941,7 +4943,7 @@ const Btn = ({
   // corners, ink on white or white on ink (2026-12-17)
   const base = {
     padding: "11px 20px",
-    borderRadius: 0,
+    borderRadius: 999,
     border: "1px solid transparent",
     fontWeight: 500,
     fontSize: 11.5,
@@ -4965,7 +4967,7 @@ const Btn = ({
     ghost: {
       background: "transparent",
       color: T.text,
-      border: `1px solid ${T.text}`
+      border: `1px solid ${T.line}`
     },
     soft: {
       background: "transparent",
@@ -4996,7 +4998,7 @@ const TxtIn = ({
     width: "100%",
     background: T.faint,
     border: `1.5px solid ${T.border}`,
-    borderRadius: 2,
+    borderRadius: 12,
     padding: "10px 14px",
     color: T.text,
     fontSize: 13,
@@ -5009,7 +5011,7 @@ const selSty = {
   width: "100%",
   background: T.faint,
   border: `1.5px solid ${T.border}`,
-  borderRadius: 2,
+  borderRadius: 12,
   padding: "10px 14px",
   color: T.text,
   fontSize: 13,
@@ -5028,7 +5030,7 @@ const ConcernsSelector = ({
     style: {
       background: T.faint,
       border: `1.5px solid ${T.border}`,
-      borderRadius: 2,
+      borderRadius: 16,
       padding: "10px 14px",
       cursor: "pointer",
       minHeight: 46,
@@ -5047,7 +5049,7 @@ const ConcernsSelector = ({
     style: {
       background: T.accent,
       color: "#fff",
-      borderRadius: 2,
+      borderRadius: 999,
       padding: "3px 12px",
       fontSize: 12,
       fontWeight: 500
@@ -5073,7 +5075,7 @@ const ConcernsSelector = ({
     onClick: e => e.stopPropagation(),
     style: {
       background: T.card,
-      borderRadius: 0,
+      borderRadius: "22px 22px 0 0",
       width: "100%",
       maxWidth: 560,
       maxHeight: "75vh",
@@ -5092,7 +5094,7 @@ const ConcernsSelector = ({
       width: 40,
       height: 4,
       background: T.border,
-      borderRadius: 2,
+      borderRadius: 12,
       margin: "0 auto 14px"
     }
   }), /*#__PURE__*/React.createElement("div", {
@@ -5128,7 +5130,7 @@ const ConcernsSelector = ({
       onClick: () => toggle(c),
       style: {
         padding: "10px 18px",
-        borderRadius: 2,
+        borderRadius: 999,
         background: on ? T.accent : T.faint,
         border: `1.5px solid ${on ? T.accent : T.border}`,
         color: on ? "#fff" : T.text,
@@ -5210,7 +5212,7 @@ const BreakoutLogCard = ({
   }, "Log where and when, and I can check what was actually applied in the days before."), showForm && /*#__PURE__*/React.createElement("div", {
     style: {
       background: T.faint,
-      borderRadius: 2,
+      borderRadius: 12,
       padding: 14,
       marginBottom: 14,
       display: "flex",
@@ -6882,19 +6884,19 @@ const ProductUsagePanel = ({ profile, p }) => {
     "data-testid": "usage-panel",
     className: "sr-expand",
     onClick: e => e.stopPropagation(),
-    style: { flexBasis: "100%", width: "100%", boxSizing: "border-box", margin: "8px 0 2px", padding: "12px 14px", borderRadius: 2, background: T.card, border: `1px solid ${T.border}`, boxShadow: "inset 0 1px 2px rgba(44,36,32,0.03)" }
+    style: { flexBasis: "100%", width: "100%", boxSizing: "border-box", margin: "8px 0 2px", padding: "12px 0 0", borderTop: `1px solid ${T.border}` }
   },
     // The product's photo heads its details (2026-12-17)
-    h(ProductImage, { p, height: 270, caption: true, style: { margin: "-12px -14px 12px", width: "calc(100% + 28px)" } }),
+    h(ProductImage, { p, height: 270, caption: true, style: { margin: "0 0 12px", width: "100%" } }),
     // How-to note for this step (e.g. how long to wait before it), shown
     // first so it's the thing you see when you open the step mid-routine.
     typeof p.waitInstruction === "string" && p.waitInstruction.trim() && h("div", {
       "data-testid": "wait-note",
-      style: { display: "flex", gap: 8, alignItems: "flex-start", margin: "0 0 8px", padding: "8px 10px", borderRadius: 2, background: T.accentSoft, color: T.text, fontSize: 13, lineHeight: 1.45, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
+      style: { display: "flex", gap: 8, alignItems: "flex-start", margin: "0 0 8px", padding: "8px 10px", borderRadius: 12, background: T.accentSoft, color: T.text, fontSize: 13, lineHeight: 1.45, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
     }, h("span", { "aria-hidden": "true", style: { flexShrink: 0 } }, "\u23f1"), h("span", { style: { flex: 1, minWidth: 0 } }, p.waitInstruction.trim())),
     typeof p.howTo === "string" && p.howTo.trim() && h("div", {
       "data-testid": "how-to",
-      style: { display: "flex", gap: 8, alignItems: "flex-start", margin: "0 0 8px", padding: "8px 10px", borderRadius: 2, background: T.faint, color: T.text, fontSize: 13, lineHeight: 1.45, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
+      style: { display: "flex", gap: 8, alignItems: "flex-start", margin: "0 0 8px", padding: "8px 10px", borderRadius: 12, background: T.faint, color: T.text, fontSize: 13, lineHeight: 1.45, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
     }, h("span", { style: { flexShrink: 0, fontWeight: 600, fontSize: 11, color: T.muted, paddingTop: 1 } }, "HOW TO"), h("span", { style: { flex: 1, minWidth: 0 } }, p.howTo.trim())),
     row("Last used", u.lastApplied ? usagePhrase(u.lastApplied, todayDs) : "Never", u.lastApplied ? null : T.red),
     missed && row(missed.outcome === "skipped" ? "Skipped" : "Missed", usagePhrase(missed, todayDs), T.muted),
@@ -6982,9 +6984,9 @@ const RebuyNote = ({ p, products, short }) => {
   const h = React.createElement;
   const v = rebuyVerdict(p, products);
   if (!v) return null;
-  const chip = h("span", { "data-testid": "rebuy-chip", style: { display: "inline-block", fontSize: 10, fontWeight: 600, color: T.text, border: `1px solid ${T.text}`, borderRadius: 2, padding: "1px 7px" } }, v.label);
+  const chip = h("span", { "data-testid": "rebuy-chip", style: { display: "inline-block", fontSize: 10, fontWeight: 600, color: T.text, border: `1px solid ${T.text}`, borderRadius: 999, padding: "1px 7px" } }, v.label);
   if (short) return h("div", { style: { marginTop: 4 } }, chip);
-  return h("div", { "data-testid": "rebuy-note", style: { margin: "12px 0", padding: "10px 12px", border: `1px solid ${T.border}`, borderRadius: 2 } }, chip,
+  return h("div", { "data-testid": "rebuy-note", style: { margin: "12px 0", padding: "10px 12px", border: `1px solid ${T.border}`, borderRadius: 12 } }, chip,
     h("div", { style: { marginTop: 6, fontSize: 13, lineHeight: 1.5, color: T.text, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" } }, v.why));
 };
 // His products, set by App on every render: alternatives are drawn deep
@@ -7003,8 +7005,8 @@ const AltComparison = ({ alt, compact }) => {
   return h("div", { "data-testid": "alt-comparison" },
     h("div", { style: { fontSize: fs + 0.5, fontWeight: 600, color: T.text, fontFamily: font } }, alt.name),
     av.owned && h("div", { "data-testid": "alt-owned", style: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: 7, marginTop: 4, fontSize: 11.5, color: T.muted, fontFamily: font } },
-      h("span", { style: { fontSize: 10, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: T.green, border: `1px solid ${T.green}`, borderRadius: 2, padding: "1px 7px" } }, "You own it"),
-      av.rank && h("span", { style: { fontSize: 10, fontWeight: 600, color: RANK_STYLE[av.rank].color, background: RANK_STYLE[av.rank].bg, border: `1px solid ${RANK_STYLE[av.rank].color}44`, borderRadius: 2, padding: "1px 7px" } }, RANK_STYLE[av.rank].label), av.text),
+      h("span", { style: { fontSize: 10, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: T.green, border: `1px solid ${T.green}`, borderRadius: 999, padding: "1px 7px" } }, "You own it"),
+      av.rank && h("span", { style: { fontSize: 10, fontWeight: 600, color: RANK_STYLE[av.rank].color, background: RANK_STYLE[av.rank].bg, border: `1px solid ${RANK_STYLE[av.rank].color}44`, borderRadius: 999, padding: "1px 7px" } }, RANK_STYLE[av.rank].label), av.text),
     !av.owned && av.text && h("div", { "data-testid": "alt-price", style: { marginTop: 2, fontSize: 11.5, color: T.muted, fontFamily: font } }, av.text),
     side("This one", c.this, T.muted, "this"),
     side(alt.name.length > 34 ? "The alternative" : alt.name, c.other, T.blue, "other"),
@@ -7038,7 +7040,7 @@ const ProductInsight = ({ p }) => {
   return h("div", { "data-testid": "product-insight", style: { marginTop: 12, paddingTop: 10, borderTop: `1px solid ${T.border}` } },
     h("div", { style: { display: "flex", alignItems: "center", gap: 6 } },
       label("About this product", null),
-      rs && h("span", { style: { fontSize: 10, fontWeight: 600, background: rs.bg, color: rs.color, border: `1px solid ${rs.color}44`, borderRadius: 2, padding: "1px 7px", marginBottom: 3, fontFamily: font } }, rs.label)),
+      rs && h("span", { style: { fontSize: 10, fontWeight: 600, background: rs.bg, color: rs.color, border: `1px solid ${rs.color}44`, borderRadius: 999, padding: "1px 7px", marginBottom: 3, fontFamily: font } }, rs.label)),
     blocks);
 };
 // Why a product in the library isn't in the routine. Mirrors the real
@@ -7522,7 +7524,7 @@ const StepTipToast = ({ tip, onClose }) => {
     "data-read": String(readSec),
     role: "status",
     onClick: () => { if (!counting && !ended) setKept(true); },
-    style: { position: "fixed", left: 12, right: 12, bottom: "calc(64px + env(safe-area-inset-bottom))", zIndex: 1050, maxWidth: 420, margin: "0 auto", background: T.toastBg, color: "#fff", borderRadius: 2, boxShadow: "0 8px 28px rgba(44,36,32,0.28)", overflow: "hidden", fontFamily: font, cursor: counting || ended ? "default" : "pointer", animation: "sr-expand .18s ease" }
+    style: { position: "fixed", left: 12, right: 12, bottom: "calc(64px + env(safe-area-inset-bottom))", zIndex: 1050, maxWidth: 420, margin: "0 auto", background: T.toastBg, color: "#fff", borderRadius: 16, boxShadow: "0 8px 28px rgba(44,36,32,0.28)", overflow: "hidden", fontFamily: font, cursor: counting || ended ? "default" : "pointer", animation: "sr-expand .18s ease" }
   },
     h("div", { style: { display: "flex", alignItems: "flex-start", gap: 10, padding: "12px 10px 12px 14px" } },
       h("span", { "aria-hidden": "true", style: { fontSize: 16, lineHeight: "20px" } }, "⏱"),
@@ -7542,7 +7544,7 @@ const StepTipToast = ({ tip, onClose }) => {
         "data-testid": "step-tip-close",
         "aria-label": "Close",
         onClick: e => { e.stopPropagation(); onClose(); },
-        style: { flexShrink: 0, width: 28, height: 28, borderRadius: 2, border: "none", background: "rgba(255,255,255,0.14)", color: "#fff", fontSize: 13, cursor: "pointer", padding: 0 }
+        style: { flexShrink: 0, width: 28, height: 28, borderRadius: 999, border: "none", background: "rgba(255,255,255,0.14)", color: "#fff", fontSize: 13, cursor: "pointer", padding: 0 }
       }, "✕")),
     counting
       ? h("div", { "data-testid": "step-tip-bar", style: { height: 3, background: T.accent, transformOrigin: "left", transform: `scaleX(${Math.max(0, Math.min(1, left / waitSec))})`, transition: "transform 1s linear" } })
@@ -7561,25 +7563,25 @@ const IrritationWarning = ({ product, risks, sessionLabel, onAddAnyway, onCancel
     style: { position: "fixed", inset: 0, background: "rgba(44,36,32,0.55)", zIndex: 1100, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }
   }, h("div", {
     onClick: e => e.stopPropagation(),
-    style: { background: T.card, borderRadius: 2, maxWidth: 400, width: "100%", maxHeight: "85vh", overflowY: "auto", padding: "18px 18px 14px", boxShadow: "0 10px 40px rgba(44,36,32,0.25)", fontFamily: font }
+    style: { background: T.card, borderRadius: 18, maxWidth: 400, width: "100%", maxHeight: "85vh", overflowY: "auto", padding: "18px 18px 14px", boxShadow: "0 10px 40px rgba(44,36,32,0.25)", fontFamily: font }
   },
     h("div", { style: { fontSize: 16, fontWeight: 600, color: T.text } }, "⚠️ This may irritate your skin"),
     h("div", { style: { fontSize: 13, color: T.muted, marginTop: 4 } }, "Adding ", h("b", { style: { color: T.text } }, product.genericName), " ", sessionLabel, ":"),
     h("div", { style: { marginTop: 10 } }, risks.map((r, i) => h("div", {
       key: i,
       "data-testid": "risk-reason",
-      style: { display: "flex", gap: 8, fontSize: 13, lineHeight: 1.5, color: T.text, padding: "8px 10px", borderRadius: 2, background: T.redSoft || "#fdecea", marginTop: i ? 6 : 0 }
+      style: { display: "flex", gap: 8, fontSize: 13, lineHeight: 1.5, color: T.text, padding: "8px 10px", borderRadius: 12, background: T.redSoft || "#fdecea", marginTop: i ? 6 : 0 }
     }, h("span", { "aria-hidden": "true", style: { flexShrink: 0 } }, "•"), h("span", { style: { flex: 1, minWidth: 0 } }, r.text)))),
     h("div", { style: { display: "flex", gap: 8, marginTop: 14 } },
       h("button", {
         "data-testid": "risk-cancel",
         onClick: onCancel,
-        style: { flex: 1, padding: "11px 10px", borderRadius: 2, border: "none", background: T.accent, color: "#fff", fontWeight: 600, fontSize: 13, cursor: "pointer", fontFamily: font }
+        style: { flex: 1, padding: "11px 10px", borderRadius: 999, border: "none", background: T.accent, color: "#fff", fontWeight: 600, fontSize: 13, cursor: "pointer", fontFamily: font }
       }, "You're right, don't add"),
       h("button", {
         "data-testid": "risk-add-anyway",
         onClick: onAddAnyway,
-        style: { flex: 1, padding: "11px 10px", borderRadius: 2, border: `1.5px solid ${T.border}`, background: T.card, color: T.text, fontWeight: 500, fontSize: 13, cursor: "pointer", fontFamily: font }
+        style: { flex: 1, padding: "11px 10px", borderRadius: 999, border: `1.5px solid ${T.border}`, background: T.card, color: T.text, fontWeight: 500, fontSize: 13, cursor: "pointer", fontFamily: font }
       }, "Add anyway"))));
 };
 const SwapPickerModal = ({
@@ -7623,7 +7625,7 @@ const SwapPickerModal = ({
   // outside the Toners block that its own name would lead you to expect.
   const otherOpen = showOther || filter.trim() !== "" || sameCount <= 1 && otherItems.length > 0;
   const alreadyIn = buildAlreadyInRoutine(activeProducts, excludeProduct, filter);
-  const chip = (txt, color) => h("span", { style: { fontSize: 10, fontWeight: 600, background: `${color}18`, color, border: `1px solid ${color}44`, borderRadius: 2, padding: "1px 7px" } }, txt);
+  const chip = (txt, color) => h("span", { style: { fontSize: 10, fontWeight: 600, background: `${color}18`, color, border: `1px solid ${color}44`, borderRadius: 999, padding: "1px 7px" } }, txt);
   const renderRow = ({ p, note }, showCat, last) => {
     const col = pcolor(p);
     const rank = getProductRank(p);
@@ -7640,12 +7642,12 @@ const SwapPickerModal = ({
         note && h("div", { "data-testid": "picker-note", style: { fontSize: 11, color: T.muted, marginTop: 2, lineHeight: 1.4 } }, note)),
       // Rank verdict stays: you can see you're swapping to a lower-ranked
       // product rather than that only surfacing later in the detail view.
-      h("span", { style: { fontSize: 10, fontWeight: 600, background: RANK_STYLE[rank.tag].bg, color: RANK_STYLE[rank.tag].color, border: `1px solid ${RANK_STYLE[rank.tag].color}44`, borderRadius: 2, padding: "1px 7px", flexShrink: 0 } }, RANK_STYLE[rank.tag].label));
+      h("span", { style: { fontSize: 10, fontWeight: 600, background: RANK_STYLE[rank.tag].bg, color: RANK_STYLE[rank.tag].color, border: `1px solid ${RANK_STYLE[rank.tag].color}44`, borderRadius: 999, padding: "1px 7px", flexShrink: 0 } }, RANK_STYLE[rank.tag].label));
   };
   const block = (key, title, color, sub, items, showCat) => h("div", {
     key,
     "data-testid": "picker-block",
-    style: { margin: "12px 0", border: `1px solid ${T.border}`, borderRadius: 2, overflow: "hidden" }
+    style: { margin: "12px 0", border: `1px solid ${T.border}`, borderRadius: 12, overflow: "hidden" }
   },
     h("div", { style: { padding: "8px 12px", background: T.faint, borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "baseline", gap: 8 } },
       h("span", { style: { width: 8, height: 8, borderRadius: "50%", background: color, flexShrink: 0, alignSelf: "center" } }),
@@ -7659,10 +7661,10 @@ const SwapPickerModal = ({
   },
     h("div", {
       onClick: e => e.stopPropagation(),
-      style: { background: T.card, borderRadius: 0, width: "100%", maxWidth: 580, maxHeight: `min(80vh, ${vvHeight}px)`, display: "flex", flexDirection: "column", boxShadow: T.shadowMd }
+      style: { background: T.card, borderRadius: "22px 22px 0 0", width: "100%", maxWidth: 580, maxHeight: `min(80vh, ${vvHeight}px)`, display: "flex", flexDirection: "column", boxShadow: T.shadowMd }
     },
       h("div", { style: { padding: "14px 20px 10px", borderBottom: `1px solid ${T.border}`, flexShrink: 0 } },
-        h("div", { style: { width: 40, height: 4, background: T.border, borderRadius: 2, margin: "0 auto 10px" } }),
+        h("div", { style: { width: 40, height: 4, background: T.border, borderRadius: 999, margin: "0 auto 10px" } }),
         h("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between" } },
           h("div", null,
             h("div", { style: { fontWeight: 500, color: T.text, fontSize: 18, fontFamily: "'Libre Bodoni','Frank Ruhl Libre',serif" } }, mode === "swap" ? `Swap "${excludeProduct?.genericName || ""}"` : "Add a step"),
@@ -7672,7 +7674,7 @@ const SwapPickerModal = ({
           value: filter,
           onChange: e => setFilter(e.target.value),
           placeholder: "Search products…",
-          style: { width: "100%", marginTop: 10, padding: "8px 12px", borderRadius: 2, border: `1px solid ${T.border}`, fontSize: 13, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
+          style: { width: "100%", marginTop: 10, padding: "8px 12px", borderRadius: 12, border: `1px solid ${T.border}`, fontSize: 13, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
         })),
       h("div", { style: { overflowY: "auto", padding: "0 20px 24px", flex: 1 } },
         candidates.length === 0 && h("div", { style: { color: T.muted, fontSize: 13, fontStyle: "italic", padding: "16px 0", textAlign: "center" } }, "No matching products."),
@@ -7681,13 +7683,13 @@ const SwapPickerModal = ({
         otherItems.length > 0 && !otherOpen && h("button", {
           onClick: () => setShowOther(true),
           "data-testid": "show-other-categories",
-          style: { width: "100%", marginTop: 12, padding: "10px 0", borderRadius: 2, border: `1px dashed ${T.border}`, background: "transparent", color: T.muted, fontSize: 12, fontWeight: 500, cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
+          style: { width: "100%", marginTop: 12, padding: "10px 0", borderRadius: 999, border: `1px dashed ${T.border}`, background: "transparent", color: T.muted, fontSize: 12, fontWeight: 500, cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
         }, `Show ${otherItems.length} from other categories`),
         otherItems.length > 0 && otherOpen && block("other", "Other categories", T.muted, `Outside ${category}`, otherItems, true),
         riskyCandidates.length > 0 && h("div", {
           key: "risky",
           "data-testid": "risky-block",
-          style: { margin: "12px 0", border: `1px solid ${T.border}`, borderRadius: 2, overflow: "hidden" }
+          style: { margin: "12px 0", border: `1px solid ${T.border}`, borderRadius: 12, overflow: "hidden" }
         },
           h("div", { style: { padding: "8px 12px", background: T.faint, borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "baseline", gap: 8 } },
             h("span", { style: { fontSize: 12, fontWeight: 600, color: T.text, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" } }, "\u26a0\ufe0f Not right now \u2014 may irritate"),
@@ -7702,7 +7704,7 @@ const SwapPickerModal = ({
             h("div", { style: { fontSize: 11.5, color: T.red, marginTop: 2, lineHeight: 1.4 } }, risksById.get(p.id)[0].text)))),
         alreadyIn.length > 0 && h("div", {
           "data-testid": "already-in-block",
-          style: { margin: "12px 0", border: `1px solid ${T.border}`, borderRadius: 2, overflow: "hidden", opacity: 0.75 }
+          style: { margin: "12px 0", border: `1px solid ${T.border}`, borderRadius: 12, overflow: "hidden", opacity: 0.75 }
         },
           h("div", { style: { padding: "8px 12px", background: T.faint, borderBottom: `1px solid ${T.border}`, display: "flex", alignItems: "baseline", gap: 8 } },
             h("span", { style: { fontSize: 12, fontWeight: 600, color: T.text, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" } }, session === "pm" ? "Already in tonight's routine" : "Already in this morning's routine"),
@@ -7755,7 +7757,7 @@ const TreatmentStrip = ({ ds, profile, onUpdate }) => {
         gap: 8,
         padding: "8px 10px",
         marginBottom: 6,
-        borderRadius: 2,
+        borderRadius: 12,
         background: T.greenSoft,
         fontFamily: "'Jost','Assistant',-apple-system,sans-serif"
       }
@@ -7779,7 +7781,7 @@ const TreatmentStrip = ({ ds, profile, onUpdate }) => {
   open ? /*#__PURE__*/React.createElement("div", {
     style: {
       padding: 10,
-      borderRadius: 2,
+      borderRadius: 12,
       border: `1px solid ${T.border}`,
       fontFamily: "'Jost','Assistant',-apple-system,sans-serif"
     }
@@ -7795,7 +7797,7 @@ const TreatmentStrip = ({ ds, profile, onUpdate }) => {
         textAlign: "left",
         marginBottom: 6,
         padding: "8px 10px",
-        borderRadius: 2,
+        borderRadius: 12,
         border: `1px solid ${T.border}`,
         background: already ? T.faint : "transparent",
         opacity: already ? 0.5 : 1,
@@ -7825,7 +7827,7 @@ const TreatmentStrip = ({ ds, profile, onUpdate }) => {
     style: {
       width: "100%",
       padding: "8px 0",
-      borderRadius: 2,
+      borderRadius: 999,
       border: `1px dashed ${T.border}`,
       background: "transparent",
       color: T.muted,
@@ -8157,10 +8159,7 @@ const RoutineBlock = ({
   const doneCount = prods.filter(p => isHandled(p.id)).length;
   return /*#__PURE__*/React.createElement("div", {
     style: {
-      background: T.bg,
-      borderRadius: 0,
-      border: `1px solid ${T.border}`,
-      overflow: "hidden",
+      background: "transparent",
       marginBottom: 18,
       boxShadow: "none"
     }
@@ -8169,7 +8168,8 @@ const RoutineBlock = ({
     style: {
       background: T.card,
       padding: "16px 16px",
-      borderBottom: collapsed ? "none" : `1px solid ${T.border}`,
+      border: `1px solid ${T.border}`,
+      borderRadius: 20,
       display: "flex",
       alignItems: "center",
       justifyContent: "space-between",
@@ -8217,9 +8217,9 @@ const RoutineBlock = ({
         letterSpacing: "0.16em",
         textTransform: "uppercase",
         color: c,
-        background: "transparent",
-        border: `1px solid ${c}AA`,
-        borderRadius: 0,
+        background: `${c}17`,
+        border: "1px solid transparent",
+        borderRadius: 999,
         padding: "3px 8px",
         whiteSpace: "nowrap",
         fontFamily: "'Jost','Assistant',-apple-system,sans-serif"
@@ -8232,8 +8232,8 @@ const RoutineBlock = ({
     },
     style: {
       padding: "8px 12px",
-      borderRadius: 0,
-      border: `1px solid ${allDone ? T.green : T.text}`,
+      borderRadius: 999,
+      border: `1px solid ${allDone ? T.green : T.line}`,
       background: allDone ? "transparent" : "transparent",
       color: allDone ? T.green : T.text,
       fontSize: 10,
@@ -8247,7 +8247,7 @@ const RoutineBlock = ({
     }
   }, allDone ? "✓ All Done" : "Mark All Done")), !collapsed && /*#__PURE__*/React.createElement("div", {
     style: {
-      padding: "8px 16px"
+      padding: "8px 0 0"
     }
   }, prods.length === 0 && /*#__PURE__*/React.createElement("div", {
     style: {
@@ -8278,10 +8278,10 @@ const RoutineBlock = ({
         // five-step evening no longer fit on one phone screen. Vertical
         // space now comes off padding, the chip row and the name wrap —
         // not off tap targets, which stay at their full size.
-        padding: "16px 9px",
+        padding: "16px 12px",
         minHeight: 84,
         margin: "0 0 8px",
-        borderRadius: 0,
+        borderRadius: 18,
         // One background declaration, not two: an earlier edit left a second
         // `background` key after this one, which silently won and made every
         // step row transparent regardless of state.
@@ -8387,10 +8387,10 @@ const RoutineBlock = ({
         fontWeight: 500,
         letterSpacing: "0.1em",
         textTransform: "uppercase",
-        background: "transparent",
+        background: `${catColor}17`,
         color: catColor,
-        border: `1px solid ${catColor}AA`,
-        borderRadius: 0,
+        border: "1px solid transparent",
+        borderRadius: 999,
         padding: "2px 6px",
         whiteSpace: "nowrap",
         flexShrink: 0
@@ -8401,10 +8401,10 @@ const RoutineBlock = ({
         fontWeight: 500,
         letterSpacing: "0.08em",
         textTransform: "uppercase",
-        background: "transparent",
+        background: T.faint,
         color: T.muted,
-        border: `1px solid ${T.border}`,
-        borderRadius: 0,
+        border: "1px solid transparent",
+        borderRadius: 999,
         padding: "2px 6px",
         whiteSpace: "nowrap",
         flexShrink: 0
@@ -8415,7 +8415,7 @@ const RoutineBlock = ({
         background: T.faint,
         color: T.muted,
         border: `1px solid ${T.border}`,
-        borderRadius: 2,
+        borderRadius: 999,
         padding: "1px 6px",
         whiteSpace: "nowrap",
         flexShrink: 0
@@ -8426,7 +8426,7 @@ const RoutineBlock = ({
         background: T.faint,
         color: T.muted,
         border: `1px solid ${T.border}`,
-        borderRadius: 2,
+        borderRadius: 999,
         padding: "1px 7px"
       }
     }, rotationRoleFor(p) ? "skipped \u00b7 back next turn" : "skipped \u00b7 tomorrow"), p.pinned && !done && /*#__PURE__*/React.createElement("span", {
@@ -8434,7 +8434,7 @@ const RoutineBlock = ({
         fontSize: 10,
         background: T.accentSoft,
         color: T.accent,
-        borderRadius: 2,
+        borderRadius: 999,
         padding: "1px 7px"
       }
     }, "added today"), /*#__PURE__*/React.createElement("span", {
@@ -8447,10 +8447,10 @@ const RoutineBlock = ({
         fontSize: 10,
         letterSpacing: "0.1em",
         textTransform: "uppercase",
-        background: "transparent",
+        background: `${RANK_STYLE[rank.tag].color}17`,
         color: RANK_STYLE[rank.tag].color,
-        border: `1px solid ${RANK_STYLE[rank.tag].color}AA`,
-        borderRadius: 0,
+        border: "1px solid transparent",
+        borderRadius: 999,
         padding: "2px 7px",
         fontWeight: 500,
         cursor: "pointer"
@@ -8490,7 +8490,7 @@ const RoutineBlock = ({
       style: {
         height: 25,
         padding: 0,
-        borderRadius: 2,
+        borderRadius: 999,
         border: `1px solid ${T.border}`,
         background: "transparent",
         color: T.text,
@@ -8505,7 +8505,7 @@ const RoutineBlock = ({
       onClick: () => removePin(p.id),
       style: {
         height: 24,
-        borderRadius: 2,
+        borderRadius: 999,
         border: `1px solid ${T.border}`,
         background: "transparent",
         color: T.text,
@@ -8530,7 +8530,7 @@ const RoutineBlock = ({
         justifyContent: "center",
         gap: 3,
         padding: 0,
-        borderRadius: 2,
+        borderRadius: 999,
         border: `1px solid ${T.border}`,
         background: "transparent",
         color: T.text,
@@ -8546,7 +8546,7 @@ const RoutineBlock = ({
       style: {
         height: 25,
         padding: 0,
-        borderRadius: 2,
+        borderRadius: 999,
         border: `1px solid ${skipped ? T.text : T.border}`,
         background: skipped ? T.text : "transparent",
         color: skipped ? T.bg : T.text,
@@ -8573,12 +8573,11 @@ const RoutineBlock = ({
         // Bleeds to the card's right edge (the card has 10px/9px padding) so
         // the whole strip is the tap target. When the panel is open it stops
         // at the first line instead of overlapping the panel below it.
-        margin: usageOpen[p.id] ? "-16px -9px 0 -2px" : "-16px -9px -16px -2px",
+        margin: usageOpen[p.id] ? "-16px -12px 0 -2px" : "-16px -12px -16px -2px",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
         border: "none",
-        borderLeft: `1px solid ${T.border}`,
         borderRadius: 0,
         background: "transparent",
         color: usageOpen[p.id] ? T.accent : T.muted,
@@ -8612,7 +8611,7 @@ const RoutineBlock = ({
     "data-testid": "add-notice",
     className: "sr-expand",
     onClick: () => setAddNotice(null),
-    style: { marginTop: 6, padding: "9px 12px", borderRadius: 2, background: T.greenSoft, border: `1px solid ${T.green}33`, cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
+    style: { marginTop: 6, padding: "9px 12px", borderRadius: 12, background: T.greenSoft, border: `1px solid ${T.green}33`, cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
   }, /*#__PURE__*/React.createElement("div", {
     style: { fontSize: 12, fontWeight: 600, color: T.text }
   }, "Added ", addNotice.added, addNotice.removed.length || (addNotice.tomorrow || []).length ? "" : " \u2014 nothing else had to change"), addNotice.removed.map(r => /*#__PURE__*/React.createElement("div", {
@@ -8629,7 +8628,7 @@ const RoutineBlock = ({
     style: {
       marginTop: 6,
       padding: "8px 10px",
-      borderRadius: 2,
+      borderRadius: 12,
       background: T.accentSoft,
       color: T.accent,
       fontSize: 12,
@@ -8646,7 +8645,7 @@ const RoutineBlock = ({
       width: "100%",
       marginTop: 6,
       padding: "8px 0",
-      borderRadius: 2,
+      borderRadius: 999,
       border: `1px dashed ${T.border}`,
       background: "transparent",
       color: T.muted,
@@ -8823,7 +8822,7 @@ const DayAgenda = ({
     style: {
       margin: "0 0 12px",
       padding: "10px 12px",
-      borderRadius: 0,
+      borderRadius: 16,
       background: T.card,
       border: `1px solid ${T.border}`,
       fontSize: 12.5,
@@ -8838,7 +8837,7 @@ const DayAgenda = ({
     style: {
       margin: "0 0 12px",
       padding: "10px 12px",
-      borderRadius: 2,
+      borderRadius: 12,
       background: T.blueSoft,
       border: `1px solid ${T.blue}33`,
       fontSize: 12.5,
@@ -8853,7 +8852,7 @@ const DayAgenda = ({
     style: {
       margin: "0 0 12px",
       padding: "10px 12px",
-      borderRadius: 2,
+      borderRadius: 12,
       background: T.faint,
       border: `1px solid ${T.border}`,
       fontSize: 12.5,
@@ -8985,7 +8984,7 @@ const ListStepRow = ({ p, i, status, total }) => {
       background: RANK_STYLE[rank.tag].bg,
       color: RANK_STYLE[rank.tag].color,
       border: `1px solid ${RANK_STYLE[rank.tag].color}44`,
-      borderRadius: 2,
+      borderRadius: 999,
       padding: "1px 7px",
       flexShrink: 0,
       cursor: "pointer"
@@ -9043,7 +9042,7 @@ const ListDayCard = ({ date, profile, amSchedule, pmSchedule, todayDs, onOpenDay
     style: {
       background: isToday ? T.accentSoft : T.card,
       border: `1.5px solid ${isToday ? T.accent : T.border}`,
-      borderRadius: 2,
+      borderRadius: 12,
       padding: "12px 14px",
       marginBottom: 10,
       cursor: "pointer"
@@ -9315,7 +9314,7 @@ const CalendarTab = ({
     flexShrink: 0,
     background: "transparent",
     border: "none",
-    borderRadius: 0,
+    borderRadius: 999,
     padding: 0,
     color: T.text,
     cursor: "pointer",
@@ -9343,16 +9342,16 @@ const CalendarTab = ({
       display: "flex",
       flexShrink: 0,
       background: "transparent",
-      borderRadius: 0,
-      padding: 0,
-      border: `1px solid ${T.text}`
+      borderRadius: 999,
+      padding: 2,
+      border: `1px solid ${T.line}`
     }
   }, ["list", "day"].map(v => /*#__PURE__*/React.createElement("button", {
     key: v,
     onClick: () => setView(v),
     style: {
       padding: "7px 10px",
-      borderRadius: 0,
+      borderRadius: 999,
       background: view === v ? T.text : "transparent",
       color: view === v ? T.bg : T.text,
       border: "none",
@@ -9394,8 +9393,8 @@ const CalendarTab = ({
       height: 30,
       flexShrink: 0,
       padding: "0 9px",
-      borderRadius: 0,
-      border: `1px solid ${isToday ? T.border : T.text}`,
+      borderRadius: 999,
+      border: `1px solid ${isToday ? T.border : T.line}`,
       background: "transparent",
       color: isToday ? T.border : T.text,
       fontSize: 10,
@@ -9603,7 +9602,7 @@ const ScheduleAnalysis = ({ p, profile, onAdd, onManual, onClose }) => {
     return () => { live = false; clearTimeout(t); };
   }, [profile.products, profile.logs, profile.pins, profile.procedures, p.id]);
   const line = (t, i) => h("div", { key: i, style: { fontSize: 13, lineHeight: 1.5, color: T.text, fontFamily: font, marginTop: 4 } }, t);
-  return h("div", { "data-testid": "schedule-analysis", "data-verdict": res ? res.verdict : "working", className: "sr-expand", style: { marginTop: 12, padding: 14, background: T.faint, border: `1px solid ${T.border}`, borderRadius: 2 } },
+  return h("div", { "data-testid": "schedule-analysis", "data-verdict": res ? res.verdict : "working", className: "sr-expand", style: { marginTop: 12, padding: 14, background: T.faint, border: `1px solid ${T.border}`, borderRadius: 12 } },
     h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 } },
       h("div", { style: { fontSize: 16, fontWeight: 500, color: T.text, fontFamily: "'Libre Bodoni','Frank Ruhl Libre',serif" } }, res ? res.title : "Checking your next four weeks\u2026"),
       h("button", { onClick: onClose, "aria-label": "Close analysis", style: { background: "none", border: "none", color: T.muted, fontSize: 20, lineHeight: 1, padding: "0 4px", cursor: "pointer" } }, "\u00d7")),
@@ -9718,7 +9717,7 @@ const ProductRow = ({
       background: RANK_STYLE[rank.tag].bg,
       color: RANK_STYLE[rank.tag].color,
       border: `1px solid ${RANK_STYLE[rank.tag].color}44`,
-      borderRadius: 2,
+      borderRadius: 999,
       padding: "1px 8px",
       fontSize: 10,
       fontWeight: 600,
@@ -9735,7 +9734,7 @@ const ProductRow = ({
     style: {
       background: T.faint,
       color: T.muted,
-      borderRadius: 2,
+      borderRadius: 999,
       padding: "1px 8px",
       fontSize: 11,
       fontWeight: 500
@@ -9748,7 +9747,7 @@ const ProductRow = ({
     style: {
       background: T.blueSoft || T.faint,
       color: T.blue,
-      borderRadius: 2,
+      borderRadius: 999,
       padding: "1px 8px",
       fontSize: 11,
       fontWeight: 500
@@ -9778,7 +9777,7 @@ const ProductRow = ({
     style: {
       background: T.faint,
       border: `1px solid ${T.border}`,
-      borderRadius: 2,
+      borderRadius: 999,
       padding: "5px 10px",
       fontSize: 11,
       color: T.text,
@@ -9811,7 +9810,7 @@ const ProductRow = ({
       marginTop: 8,
       marginLeft: 22,
       padding: "10px 12px",
-      borderRadius: 2,
+      borderRadius: 12,
       background: T.redSoft,
       border: `1px solid ${T.red}33`
     }
@@ -9825,10 +9824,10 @@ const ProductRow = ({
       removeProduct(p.id);
     },
     "data-testid": "delete-confirm-yes",
-    style: { border: "none", background: T.red, color: "#fff", borderRadius: 2, padding: "6px 14px", fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
+    style: { border: "none", background: T.red, color: "#fff", borderRadius: 999, padding: "6px 14px", fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
   }, "Delete"), /*#__PURE__*/React.createElement("button", {
     onClick: () => setConfirmDelete(false),
-    style: { border: `1px solid ${T.border}`, background: T.card, color: T.text, borderRadius: 2, padding: "6px 14px", fontSize: 12, fontWeight: 500, cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
+    style: { border: `1px solid ${T.border}`, background: T.card, color: T.text, borderRadius: 999, padding: "6px 14px", fontSize: 12, fontWeight: 500, cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
   }, "Cancel"))), !p.scheduled && !isEditing && !analysing && /*#__PURE__*/React.createElement("div", {
     style: { marginLeft: 22, marginTop: 6 }
   }, /*#__PURE__*/React.createElement("button", {
@@ -9840,7 +9839,7 @@ const ProductRow = ({
     return /*#__PURE__*/React.createElement("div", {
       "data-testid": "why-panel",
       className: "sr-expand",
-      style: { marginTop: 6, padding: "10px 12px", borderRadius: 2, background: T.card, border: `1px solid ${T.border}`, boxShadow: "inset 0 1px 2px rgba(44,36,32,0.03)" }
+      style: { marginTop: 6, padding: "10px 12px", borderRadius: 12, background: T.card, border: `1px solid ${T.border}`, boxShadow: "inset 0 1px 2px rgba(44,36,32,0.03)" }
     }, /*#__PURE__*/React.createElement("div", {
       style: { fontSize: 12, fontWeight: 600, color: why.blocked ? T.red : T.text, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
     }, why.title), /*#__PURE__*/React.createElement("div", {
@@ -9854,7 +9853,7 @@ const ProductRow = ({
       marginLeft: 22,
       background: T.faint,
       border: `1px solid ${T.border}`,
-      borderRadius: 2,
+      borderRadius: 12,
       padding: 12,
       display: "flex",
       flexDirection: "column",
@@ -9932,7 +9931,7 @@ const ProductRow = ({
     style: {
       background: "#D95F5F12",
       border: "1px solid #D95F5F33",
-      borderRadius: 2,
+      borderRadius: 12,
       padding: 8
     }
   }, liveCheck.map((msg, i) => /*#__PURE__*/React.createElement("div", {
@@ -10053,7 +10052,7 @@ const ProductDetailModal = ({ product, profile, onClose }) => {
   }), /*#__PURE__*/React.createElement("button", {
     onClick: onClose,
     "aria-label": "Close",
-    style: { position: "absolute", top: 10, right: 10, width: 34, height: 34, background: T.card, border: `1px solid ${T.border}`, borderRadius: 0, cursor: "pointer", color: T.text, fontSize: 18, lineHeight: 1, padding: 0 }
+    style: { position: "absolute", top: 10, right: 10, width: 34, height: 34, background: T.card, border: `1px solid ${T.border}`, borderRadius: "50%", cursor: "pointer", color: T.text, fontSize: 18, lineHeight: 1, padding: 0 }
   }, "×"), /*#__PURE__*/React.createElement("div", {
     style: { padding: "18px 20px 0", textAlign: "center" }
   }, product.brandName && /*#__PURE__*/React.createElement("div", {
@@ -10067,15 +10066,15 @@ const ProductDetailModal = ({ product, profile, onClose }) => {
   }, /*#__PURE__*/React.createElement("span", {
     style: {
       fontSize: 11, fontWeight: 600, background: RANK_STYLE[rank.tag].bg, color: RANK_STYLE[rank.tag].color,
-      border: `1px solid ${RANK_STYLE[rank.tag].color}44`, borderRadius: 2, padding: "2px 9px"
+      border: `1px solid ${RANK_STYLE[rank.tag].color}44`, borderRadius: 999, padding: "2px 9px"
     }
   }, RANK_STYLE[rank.tag].label), /*#__PURE__*/React.createElement("span", {
     style: {
       fontSize: 11, fontWeight: 600, background: `${catColor}18`, color: catColor,
-      border: `1px solid ${catColor}44`, borderRadius: 2, padding: "2px 9px"
+      border: `1px solid ${catColor}44`, borderRadius: 999, padding: "2px 9px"
     }
   }, cat), product.scheduled && /*#__PURE__*/React.createElement("span", {
-    style: { fontSize: 11, fontWeight: 500, background: T.faint, color: T.muted, borderRadius: 2, padding: "2px 9px" }
+    style: { fontSize: 11, fontWeight: 500, background: T.faint, color: T.muted, borderRadius: 999, padding: "2px 9px" }
   }, hasFixedDays(product) ? fixedDaysLabel(product) : `${product.session === "both" ? "AM+PM" : product.session?.toUpperCase()} · ${FREQS[product.frequency] || product.frequency}`), product.scheduled && profile && /*#__PURE__*/React.createElement("span", {
     "data-testid": "detail-next-date",
     style: { fontSize: 12, fontWeight: 500, color: T.text, padding: "2px 0", flexBasis: "100%", textAlign: "center" }
@@ -10125,7 +10124,7 @@ const ProductDetailModal = ({ product, profile, onClose }) => {
     return /*#__PURE__*/React.createElement("div", {
       key: i,
       style: {
-        background: T.faint, border: `1px solid ${T.border}`, borderRadius: 2,
+        background: T.faint, border: `1px solid ${T.border}`, borderRadius: 12,
         padding: 10, marginBottom: i === alternatives.length - 1 ? 0 : 8
       }
     }, /*#__PURE__*/React.createElement("div", {
@@ -10154,7 +10153,7 @@ const ProductDetailModal = ({ product, profile, onClose }) => {
     onClick: e => e.stopPropagation(),
     style: {
       background: T.card,
-      borderRadius: 0,
+      borderRadius: 20,
       padding: 20,
       width: "100%",
       maxWidth: 480,
@@ -10408,7 +10407,7 @@ const ProductsTab = ({
   }, /*#__PURE__*/React.createElement("div", { "data-testid": "add-photo" },
     photo && /*#__PURE__*/React.createElement("img", {
       src: photo, alt: "The photo you took",
-      style: { display: "block", width: "100%", height: 220, objectFit: "contain", background: PHOTO_GROUND, border: `1px solid ${T.border}`, marginBottom: 8 }
+      style: { display: "block", width: "100%", height: 220, objectFit: "contain", background: PHOTO_GROUND, border: `1px solid ${T.border}`, borderRadius: 14, marginBottom: 8 }
     }),
     // the input lies over the button, so the tap opens the camera itself
     /*#__PURE__*/React.createElement("div", { style: { position: "relative" } },
@@ -10436,7 +10435,7 @@ const ProductsTab = ({
       right: 0,
       background: T.card,
       border: `1px solid ${T.border}`,
-      borderRadius: 2,
+      borderRadius: 12,
       boxShadow: T.shadowMd,
       zIndex: 20,
       maxHeight: 200,
@@ -10538,7 +10537,7 @@ const ProductsTab = ({
     style: {
       background: T.redSoft,
       border: `1px solid ${T.red}33`,
-      borderRadius: 2,
+      borderRadius: 12,
       padding: "12px 14px"
     }
   }, /*#__PURE__*/React.createElement("div", {
@@ -10577,7 +10576,7 @@ const ProductsTab = ({
   }, "Deleted ", rp.removedAt === todayStr() ? "today" : rp.removedAt)), /*#__PURE__*/React.createElement("button", {
     onClick: () => restoreProduct(rp.id),
     "data-testid": "restore-btn",
-    style: { border: `1px solid ${T.border}`, background: "transparent", color: T.accent, borderRadius: 2, padding: "6px 12px", fontSize: 12, fontWeight: 500, cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif", flexShrink: 0 }
+    style: { border: `1px solid ${T.border}`, background: "transparent", color: T.accent, borderRadius: 999, padding: "6px 12px", fontSize: 12, fontWeight: 500, cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif", flexShrink: 0 }
   }, "Restore")))),
   // At the foot of the tab since 2026-12-18 (Israel: "move to below"):
   // the products first, the how-often table after them.
@@ -10770,7 +10769,7 @@ const BackupPanel = ({ profile }) => {
   const [token, setToken] = useState("");
   const [busy, setBusy] = useState(false);
   const on = backupConfigured(cfg);
-  const field = { width: "100%", padding: "9px 11px", borderRadius: 2, border: `1.5px solid ${T.border}`, background: T.faint, color: T.text, fontSize: 13, fontFamily: "'Jost','Assistant',-apple-system,sans-serif", marginTop: 6 };
+  const field = { width: "100%", padding: "9px 11px", borderRadius: 12, border: `1.5px solid ${T.border}`, background: T.faint, color: T.text, fontSize: 13, fontFamily: "'Jost','Assistant',-apple-system,sans-serif", marginTop: 6 };
   const save = async () => {
     const next = writeBackupCfg({ repo: repo.trim(), ...(token.trim() ? { token: token.trim() } : {}), lastStamp: "" });
     setCfg(next); setToken(""); setBusy(true);
@@ -10780,7 +10779,7 @@ const BackupPanel = ({ profile }) => {
   const now = async () => { setBusy(true); await runBackup(profile, { force: true }); setCfg(readBackupCfg()); setBusy(false); };
   const off = () => { try { localStorage.removeItem(BACKUP_KEY); } catch (e) {} setCfg({}); setRepo(""); setToken(""); };
   const when = cfg.lastAt ? new Date(cfg.lastAt) : null;
-  return h("div", { "data-testid": "backup-panel", style: { border: `1px solid ${T.border}`, borderRadius: 2, padding: "12px 14px", marginBottom: 18, background: T.faint } },
+  return h("div", { "data-testid": "backup-panel", style: { border: `1px solid ${T.border}`, borderRadius: 12, padding: "12px 14px", marginBottom: 18, background: T.faint } },
     h("div", { style: { fontSize: 14, fontWeight: 600, color: T.text } }, "Automatic backup"),
     h("div", { style: { fontSize: 12.5, color: T.muted, lineHeight: 1.5, marginTop: 3 } }, on
       ? "Your data is copied to your private GitHub repository after changes (at most every 30 minutes), so the monthly check can see what you ticked."
@@ -10791,9 +10790,9 @@ const BackupPanel = ({ profile }) => {
       h("input", { "data-testid": "backup-repo", value: repo, onChange: e => setRepo(e.target.value), placeholder: "owner/repository (private)", autoCapitalize: "off", autoCorrect: "off", spellCheck: false, style: field }),
       h("input", { "data-testid": "backup-token", value: token, onChange: e => setToken(e.target.value), placeholder: "token (github_pat_…)", type: "password", autoComplete: "off", style: field })),
     h("div", { style: { display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" } },
-      !on && h("button", { "data-testid": "backup-save", disabled: busy || !validBackupRepo(repo) || token.trim().length < 20, onClick: save, style: { padding: "7px 14px", borderRadius: 2, border: "none", background: T.accent, color: "#fff", fontSize: 12.5, fontWeight: 600, cursor: "pointer", opacity: busy || !validBackupRepo(repo) || token.trim().length < 20 ? 0.5 : 1, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" } }, busy ? "Saving\u2026" : "Turn on"),
-      on && h("button", { "data-testid": "backup-now", disabled: busy, onClick: now, style: { padding: "7px 14px", borderRadius: 2, border: `1.5px solid ${T.accent}55`, background: T.accentSoft, color: T.accent, fontSize: 12.5, fontWeight: 600, cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif" } }, busy ? "Backing up\u2026" : "Back up now"),
-      on && h("button", { "data-testid": "backup-off", onClick: off, style: { padding: "7px 14px", borderRadius: 2, border: `1.5px solid ${T.border}`, background: "transparent", color: T.muted, fontSize: 12.5, fontWeight: 500, cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif" } }, "Turn off")));
+      !on && h("button", { "data-testid": "backup-save", disabled: busy || !validBackupRepo(repo) || token.trim().length < 20, onClick: save, style: { padding: "7px 14px", borderRadius: 999, border: "none", background: T.accent, color: "#fff", fontSize: 12.5, fontWeight: 600, cursor: "pointer", opacity: busy || !validBackupRepo(repo) || token.trim().length < 20 ? 0.5 : 1, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" } }, busy ? "Saving\u2026" : "Turn on"),
+      on && h("button", { "data-testid": "backup-now", disabled: busy, onClick: now, style: { padding: "7px 14px", borderRadius: 999, border: `1.5px solid ${T.accent}55`, background: T.accentSoft, color: T.accent, fontSize: 12.5, fontWeight: 600, cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif" } }, busy ? "Backing up\u2026" : "Back up now"),
+      on && h("button", { "data-testid": "backup-off", onClick: off, style: { padding: "7px 14px", borderRadius: 999, border: `1.5px solid ${T.border}`, background: "transparent", color: T.muted, fontSize: 12.5, fontWeight: 500, cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif" } }, "Turn off")));
 };
 // Idea "ui-header" (2026-11-30): Sync and "load the latest version" are
 // rare, so they live behind ⋯ rather than taking the header.
@@ -10807,12 +10806,12 @@ const HeaderMenu = ({ onSync, onRefresh, refreshing, newerVersion, themePref = "
       "aria-label": "More",
       "aria-expanded": open ? "true" : "false",
       onClick: () => setOpen(o => !o),
-      style: { position: "relative", zIndex: open ? 902 : "auto", width: 34, height: 32, borderRadius: 2, border: `1.5px solid ${T.border}`, background: "transparent", color: T.muted, fontSize: 17, lineHeight: 1, padding: 0, cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
+      style: { position: "relative", zIndex: open ? 902 : "auto", width: 34, height: 32, borderRadius: 999, border: `1.5px solid ${T.border}`, background: "transparent", color: T.muted, fontSize: 17, lineHeight: 1, padding: 0, cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
     }, "\u22ef", newerVersion && h("span", { "data-testid": "header-menu-dot", style: { position: "absolute", top: -2, right: -2, width: 9, height: 9, borderRadius: "50%", background: T.accent, border: `2px solid ${T.card}` } })),
     open && h("div", { onClick: () => setOpen(false), style: { position: "fixed", inset: 0, zIndex: 900 } }),
     open && h("div", {
       "data-testid": "header-menu-list",
-      style: { position: "absolute", right: 0, top: 38, zIndex: 901, background: T.card, border: `1px solid ${T.border}`, borderRadius: 2, boxShadow: T.shadowMd, overflow: "hidden", minWidth: 210 }
+      style: { position: "absolute", right: 0, top: 38, zIndex: 901, background: T.card, border: `1px solid ${T.border}`, borderRadius: 16, boxShadow: T.shadowMd, overflow: "hidden", minWidth: 210 }
     },
       h("button", { "data-testid": "menu-sync", style: item, onClick: () => { setOpen(false); onSync(); } }, "\u21c4 Sync & backup"),
       h("div", { style: { height: 1, background: T.border } }),
@@ -10907,7 +10906,7 @@ const ReportButton = ({ profile, tabName, inBar, purpose, label }) => {
         height: label ? 36 : inBar ? 32 : 38,
         minWidth: inBar ? 32 : 38,
         padding: status === "ready" ? "0 12px" : 0,
-        borderRadius: 2,
+        borderRadius: 999,
         border: `1px solid ${T.accent}`,
         background: status === "ready" ? T.accent : inBar ? "transparent" : T.card,
         color: status === "ready" ? "#fff" : T.accent,
@@ -10924,8 +10923,8 @@ const ReportButton = ({ profile, tabName, inBar, purpose, label }) => {
     msg && h("div", {
       "data-testid": "report-msg",
       style: inBar || label
-        ? { position: "fixed", left: 0, right: 0, margin: "0 auto", width: "max-content", bottom: "calc(18px + env(safe-area-inset-bottom))", zIndex: 1000, background: T.toastBg, color: "#fff", fontSize: 12, padding: "8px 12px", borderRadius: 2, maxWidth: 280, fontFamily: "'Jost','Assistant',-apple-system,sans-serif", boxShadow: T.shadowMd }
-        : { pointerEvents: "auto", background: T.text, color: "#fff", fontSize: 12, padding: "7px 11px", borderRadius: 2, maxWidth: 240, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
+        ? { position: "fixed", left: 0, right: 0, margin: "0 auto", width: "max-content", bottom: "calc(18px + env(safe-area-inset-bottom))", zIndex: 1000, background: T.toastBg, color: "#fff", fontSize: 12, padding: "8px 12px", borderRadius: 12, maxWidth: 280, fontFamily: "'Jost','Assistant',-apple-system,sans-serif", boxShadow: T.shadowMd }
+        : { pointerEvents: "auto", background: T.text, color: "#fff", fontSize: 12, padding: "7px 11px", borderRadius: 12, maxWidth: 240, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
     }, msg));
 };
 // Israel, 2026-11-11: Claude's proposals (UX, UI, the monthly check-up)
@@ -11003,7 +11002,7 @@ const SkinCheckin = ({ profile, onUpdate }) => {
   if (!checkinDue(profile, today)) return null;
   return h("div", {
     "data-testid": "skin-checkin",
-    style: { background: T.card, border: `1px solid ${T.border}`, borderRadius: 0, padding: "16px 16px", margin: "0 0 18px", boxShadow: "none", fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
+    style: { background: T.card, border: `1px solid ${T.border}`, borderRadius: 18, padding: "16px 16px", margin: "0 0 18px", boxShadow: "none", fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
   },
     h("div", { style: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8, marginBottom: 10 } },
       h("div", { style: { fontSize: 18, fontWeight: 500, color: T.text, fontFamily: "'Libre Bodoni','Frank Ruhl Libre',serif" } }, "How's your skin this week?"),
@@ -11012,7 +11011,7 @@ const SkinCheckin = ({ profile, onUpdate }) => {
       CHECKIN_ANSWERS.map(([key, icon, label]) => h("button", {
         key, "data-testid": `checkin-${key}`,
         onClick: () => onUpdate(recordCheckin(profile, key, today)),
-        style: { display: "flex", flexDirection: "column", alignItems: "center", gap: 3, padding: "11px 2px", borderRadius: 0, border: `1px solid ${T.text}`, background: "transparent", color: T.text, fontSize: 10.5, fontWeight: 500, letterSpacing: "0.14em", textTransform: "uppercase", cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
+        style: { display: "flex", flexDirection: "column", alignItems: "center", gap: 3, padding: "11px 2px", borderRadius: 14, border: `1px solid ${T.line}`, background: "transparent", color: T.text, fontSize: 10.5, fontWeight: 500, letterSpacing: "0.14em", textTransform: "uppercase", cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
       }, label))));
 };
 // { open, accepted, rejected } over the cards currently in the list.
@@ -11034,7 +11033,7 @@ const SuggestionsTab = ({ profile, onUpdate }) => {
   const sum = suggestionSummary(profile);
   const btn = (label, color, soft, onClick, testid) => h("button", {
     onClick, "data-testid": testid,
-    style: { background: soft, color, border: `1.5px solid ${color}55`, borderRadius: 2, padding: "7px 16px", fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
+    style: { background: soft, color, border: `1.5px solid ${color}55`, borderRadius: 999, padding: "7px 16px", fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
   }, label);
   return h("div", { dir: "rtl", "data-testid": "suggestions", style: { display: "flex", flexDirection: "column", gap: 14, fontFamily: "'Jost','Assistant',-apple-system,sans-serif", textAlign: "right" } },
     h(Card, null,
@@ -11046,7 +11045,7 @@ const SuggestionsTab = ({ profile, onUpdate }) => {
       const fmt = ds => { const [y, m, dd] = ds.split("-").map(Number); return `${dd}.${m}`; };
       return h("div", {
         "data-testid": "checkup-card", "data-due": cs.due ? "1" : "0",
-        style: { background: cs.due ? T.accentSoft : T.card, border: `1px solid ${cs.due ? T.accent + "66" : T.border}`, borderRadius: 2, padding: "14px 16px" }
+        style: { background: cs.due ? T.accentSoft : T.card, border: `1px solid ${cs.due ? T.accent + "66" : T.border}`, borderRadius: 18, padding: "14px 16px" }
       },
         h("div", { style: { fontSize: 15, fontWeight: 600, color: T.text, marginBottom: 4 } }, cs.due ? "הגיע הזמן לבדיקה החודשית" : "בדיקה חודשית"),
         h("div", { style: { fontSize: 13, color: T.muted, lineHeight: 1.5 } }, cs.due
@@ -11054,7 +11053,7 @@ const SuggestionsTab = ({ profile, onUpdate }) => {
           : `הבאה ב־${fmt(cs.next)} (עוד ${cs.daysLeft} ימים). חוץ מזה, ב־1 בכל חודש רצה בדיקה אוטומטית שמוסיפה כאן הצעות.`),
         cs.due && h("div", { style: { marginTop: 12 } }, h(ReportButton, { profile, tabName: "💡 Ideas", purpose: "monthly-checkup", label: "✦ שלח דוח לבדיקה" })));
     })(),
-    h("div", { "data-testid": "claude-changes", style: { background: T.card, border: `1px solid ${T.border}`, borderRadius: 2, padding: "14px 16px" } },
+    h("div", { "data-testid": "claude-changes", style: { background: T.card, border: `1px solid ${T.border}`, borderRadius: 18, padding: "14px 16px" } },
       h("div", { style: { fontSize: 15, fontWeight: 600, color: T.text, marginBottom: 2 } }, "מה Claude שינה"),
       h("div", { style: { fontSize: 12.5, color: T.muted, lineHeight: 1.5, marginBottom: 10 } }, "שינויים קטנים Claude עושה לבד ומדווח כאן. שינויים גדולים, כמו להוסיף, להוציא או להחליף מוצר, מופיעים כהצעה ומחכים לאישור שלך."),
       CLAUDE_CHANGES.slice(0, 8).map((c, i) => h("div", { key: i, "data-testid": "claude-change", style: { display: "flex", gap: 10, fontSize: 13, color: T.text, lineHeight: 1.5, padding: "6px 0", borderTop: i ? `1px solid ${T.border}` : "none" } },
@@ -11066,7 +11065,7 @@ const SuggestionsTab = ({ profile, onUpdate }) => {
         const dec = d[s.id] && d[s.id].decision;
         return h("div", {
           key: s.id, "data-testid": `suggestion-${s.id}`, "data-decision": dec || "open",
-          style: { background: T.card, border: `1px solid ${dec === "accept" ? T.green + "66" : T.border}`, borderRadius: 2, padding: "14px 16px", opacity: dec === "reject" ? 0.55 : 1 }
+          style: { background: T.card, border: `1px solid ${dec === "accept" ? T.green + "66" : T.border}`, borderRadius: 18, padding: "14px 16px", opacity: dec === "reject" ? 0.55 : 1 }
         },
           h("div", { style: { fontSize: 15, fontWeight: 600, color: T.text, marginBottom: 4 } }, s.title),
           h("div", { style: { fontSize: 13.5, color: T.text, lineHeight: 1.55, marginBottom: 12 } }, s.body),
@@ -11371,7 +11370,7 @@ function App() {
           style: {
             width: 80,
             height: 80,
-            borderRadius: 2,
+            borderRadius: 12,
             objectFit: "cover",
             border: `2px solid ${T.border}`
           }
@@ -11412,7 +11411,7 @@ function App() {
           style: {
             background: T.accent,
             color: "#fff",
-            borderRadius: 2,
+            borderRadius: 12,
             padding: "10px 18px",
             fontSize: 13,
             fontWeight: 500,
@@ -11445,7 +11444,7 @@ function App() {
             background: T.faint,
             color: T.accent,
             border: `1.5px solid ${T.accent}44`,
-            borderRadius: 2,
+            borderRadius: 12,
             padding: "10px 18px",
             fontSize: 13,
             fontWeight: 500,
@@ -11472,7 +11471,7 @@ function App() {
             fontSize: 12,
             background: T.redSoft,
             padding: "10px 12px",
-            borderRadius: 2
+            borderRadius: 12
           }
         }, "⚠️ ", imgError)));
       case 2:
@@ -11624,7 +11623,7 @@ function App() {
       marginLeft: 5,
       background: T.accent,
       color: "#fff",
-      borderRadius: 2,
+      borderRadius: 999,
       padding: "1px 6px",
       fontSize: 10,
       fontWeight: 600
@@ -11655,7 +11654,7 @@ function App() {
     onClick: e => e.stopPropagation(),
     style: {
       background: T.card,
-      borderRadius: 2,
+      borderRadius: 12,
       width: "100%",
       maxWidth: 520,
       maxHeight: "85vh",
@@ -11729,7 +11728,7 @@ function App() {
       height: 90,
       background: T.faint,
       border: `1.5px solid ${T.border}`,
-      borderRadius: 2,
+      borderRadius: 12,
       padding: "10px 12px",
       fontSize: 10,
       color: T.muted,
@@ -11751,7 +11750,7 @@ function App() {
       height: 90,
       background: T.faint,
       border: `1.5px solid ${T.border}`,
-      borderRadius: 2,
+      borderRadius: 12,
       padding: "10px 12px",
       fontSize: 10,
       color: T.text,
@@ -11772,7 +11771,7 @@ function App() {
       marginTop: 14,
       fontSize: 13,
       padding: "10px 14px",
-      borderRadius: 2,
+      borderRadius: 12,
       fontWeight: 500,
       background: dataMsg.startsWith("✓") ? T.greenSoft : T.accentSoft,
       color: dataMsg.startsWith("✓") ? T.green : T.accent

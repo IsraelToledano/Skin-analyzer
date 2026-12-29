@@ -55,9 +55,13 @@ After Chanel / Dior / Sephora, then softened on his word (12-18: "the white
 is too white, the font disappears, the frames are missing" — the same note
 as Drape 1.20): a warm ivory page (`T.bg` #F7F2E9), and every object — the
 week's days, routine blocks, each step, cards, modals — a lighter card
-(`T.card` #FFFDF8) inside a clear line (`T.border` #D8CFBF). Near-black
-ink (#14110E), no shadows, square corners (0 on frames, 2px on small
-things; circles only for the check marks). Dark mode is the same restraint
+(`T.card` #FFFDF8) inside a fine line (`T.border` #E5DDCE). Near-black
+ink (#14110E), no shadows. Softened 12-29 (his word: the hard lines become
+gentle round ones, clean but balanced against information): cards and steps
+radius 18–20, inner boxes 12–16, buttons and chips pills; outlined buttons in
+`T.line` (#CBBFAB), never black; category and rank chips are soft tints with
+no outline; one level of frames only — no box around the step cards, and an
+opened step shows its details under a divider.  Dark mode is the same restraint
 inverted, black with one champagne note. Colours only through `T` /
 `THEME_DARK`; category colours (`CATEGORY_COLORS`) are dusted-down tones,
 statuses muted. Type: Libre Bodoni (the Bodoni cut for reading sizes —
@@ -74,7 +78,7 @@ Products tab (12-29, his word): one list by type, each product once, its rank
 on the row, best first; photo 144×184; the next scheduled date under the
 frequency (`nextDatesIn`, read off the real schedule).
 Keep it crisp on the iPhone (2026-12-17, "the borders are blurry, and some
-text"): no text under 10px; lines in `T.border` (#D8CFBF), never fainter;
+text"): no text under 10px; lines in `T.border` (#E5DDCE), never fainter;
 faded text by colour, not `opacity`; no `mix-blend-mode`, and no `transform`
 to centre or animate anything with text in it (half-pixel offsets and
 composited layers render soft) — centre with flex or margins, animate
