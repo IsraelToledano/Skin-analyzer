@@ -23,7 +23,7 @@ out+=`\nTHE NEXT ${daysArg||28} DAYS, SESSION BY SESSION (in the order he applie
 Object.keys(pl).sort().forEach(k=>{const ds=k.slice(0,10);out+=`${ds} ${W[new Date(ds+'T12:00').getDay()]} ${k.endsWith('am')?'MORNING':'EVENING'}: ${pl[k].map(nm).join('  →  ')}\n`;});
 // the notices the day view shows above the routine (peel and Microfoliant, 2026-12-18) — part of what he follows
 const days=[...new Set(Object.keys(pl).map(k=>k.slice(0,10)))].sort();const notes=[];
-days.forEach(ds=>{const h=get('peelHeadsUp')(x=>pl[`${x}:pm`],ds,days[0],[]);const t=h&&get('peelHeadsUpText')(h)||get('microfoliantHeadsUp')(pl[`${ds}:pm`],[],ds,days[0]);
+days.forEach(ds=>{const h=get('peelHeadsUp')(x=>pl[`${x}:pm`],ds,days[0],[]);const t=h&&get('peelHeadsUpText')(h)||get('microfoliantHeadsUp')(pl[`${ds}:pm`],[],ds,days[0])||get('patchTestHeadsUp')(prof.products,prof.logs,ds,days[0]);
   if(t)notes.push(`${ds} ${W[new Date(ds+'T12:00').getDay()]}: "${t.title}. ${t.body}"`);});
 if(notes.length)out+=`\nNOTICES THE APP SHOWS FROM THE MORNING ON (above the routine):\n${notes.join('\n')}\n`;
 process.stdout.write(out);

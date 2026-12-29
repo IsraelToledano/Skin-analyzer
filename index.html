@@ -220,7 +220,7 @@ try { if (typeof window !== "undefined" && typeof document !== "undefined" && ty
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2026-12-29.3";
+const APP_VERSION = "2026-12-29.4";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -855,6 +855,7 @@ const CATEGORY_COLORS = {
 // none found yet: the azelaic pack (its brand isn't in the data). An entry may
 // list several URLs: when one won't load, the next is tried (2026-12-29).
 const PRODUCT_IMAGES = [
+  ["salicylic acid 2% solution", "https://theordinary.com/dw/image/v2/BFKJ_PRD/on/demandware.static/-/Sites-deciem-master/default/dwc17b2bd6/Images/products/The%20Ordinary/rdn-salicylic-acid-2pct-solution-otc.png?sw=800&sh=800&sm=fit"],
   ["one step peel", ["https://livelovespa.com/cdn/shop/files/One_Step_Peel_Box_1113x1113_afc2ce91-797c-4c09-b8c3-5ed38ba95f26.png?v=1774468512", "https://www.dealcosmetics.co.il/cdn/shop/files/64fdf06ffd66bf4f599c24f3.450.1x1.webp?v=1788952535"]],
   ["jason.*vitamin e|vitamin e.*32,?000", "https://incidecoder-content.storage.googleapis.com/44c508e4-fbe5-4b01-8d89-1749da7ef249/products/jason-vitamin-e-32-000-iu/jason-vitamin-e-32-000-iu_front_photo_original.jpeg"],
   ["retinol b3", "https://incidecoder-content.storage.googleapis.com/4d3ee47f-1db7-4d5a-b321-48ef050034b0/products/la-roche-posay-retinol-b3-serum/la-roche-posay-retinol-b3-serum_front_photo_original.jpeg"],
@@ -1225,6 +1226,13 @@ const RANK_DATA = [
     cons: [],
     general: "Salicylic acid (BHA) is oil-soluble, so unlike a water-soluble AHA it can actually penetrate into the pore itself — effective for blackheads and oil control, and gentler on the surface than a glycolic acid at comparable strength.",
     alternatives: [{"name": "COSRX BHA Blackhead Power Liquid", "relation": "no-better-option", "compare": {"this": ["2% salicylic acid, disclosed, fragrance-free, minimal formula", "The reference product other BHAs get compared to"], "other": ["Betaine salicylate — a gentler, weaker BHA"]}, "note": "This is the benchmark salicylic exfoliant in its price range — nothing in the market is clearly better for blackheads and pores."}] },
+  { id: 47, match: ["ordinary", "salicylic acid 2%"], tag: "good",
+    inci: {"status": "full", "source": "The Ordinary's published list"},
+    actives: ["Salicylic acid 2% — at pH 3.2–4.0, where it works"],
+    pros: ["2% salicylic acid at an effective pH: gets into the pore, the right active for blackheads and enlarged pores", "Free of fragrance and alcohol, water-light", "A fraction of the price of the Paula's Choice"],
+    cons: ["No soothing ingredient to offset the acid, unlike the green tea in the Paula's Choice"],
+    general: "A plain water-based 2% salicylic acid serum. Same active and strength as the Paula's Choice liquid, without its soothing extract.",
+    alternatives: [{"name": "Paula's Choice Skin Perfecting 2% BHA Liquid", "relation": "better", "price": "You own it", "where": "Your shelf", "compare": {"this": ["2% salicylic acid, pH 3.2–4.0", "Much cheaper"], "other": ["2% salicylic acid at a similar pH", "Green tea extract to calm the skin"]}, "note": "The same acid at the same strength; the Paula's Choice adds a soothing extract, which matters next to tretinoin."}] },
   { id: 37, match: ["ordinary", "niacinamide"], tag: "best",
     inci: {"status": "full", "source": "The Ordinary's published list"},
     actives: ["Niacinamide 10% — oil, pores and redness", "Zinc PCA 1% — oil control"],
@@ -4773,6 +4781,44 @@ const MIGRATIONS = [{
     if (!changed && hasPlan) return profile;
     return { ...profile, products, procedures: hasPlan ? procs : [...procs, { date: FROM, type: "rotation", plan: "month4" }] };
   }
+}, {
+  id: "month_plan_v2",
+  // Israel, 2026-12-29: approved day by day ("כן"). The evenings are plan
+  // month5; the mornings are fixed days over the ones month_plan_v1 set —
+  // one he changed himself stays. His "Solution / The ordinary" entry is the
+  // Salicylic Acid 2% Solution (he confirmed it), and joins the BHA nights.
+  apply: profile => {
+    if (todayStr() < "2026-12-29") return profile;
+    const FROM = "2026-12-27";
+    const procs = profile.procedures || [];
+    const i = procs.findIndex(x => x && x.type === "rotation" && x.plan === "month4" && x.date === FROM);
+    if (i < 0) return profile;
+    const hay = p => [p.genericName, p.brandName].filter(Boolean).join(" ").toLowerCase();
+    const every = (weekday, session = "am") => ({ weekday, session });
+    const on = (weekday, ...offsets) => offsets.map(weekOffset => ({ weekday, session: "am", everyWeeks: 4, weekOffset, from: FROM }));
+    const same = (p, want) => JSON.stringify(fixedDaysOf(p)) === JSON.stringify(want);
+    const products = (profile.products || []).map(p => {
+      if (!p) return p;
+      const h = hay(p), t = detectType(p);
+      if ((p.genericName || "").trim().toLowerCase() === "solution" && /ordinary/i.test(p.brandName || "")) return {
+        ...p, genericName: "Salicylic Acid 2% Solution", brandName: "The Ordinary", scheduled: true, session: "pm", frequency: "weekly", isOneOff: false,
+        nextDate: "2027-01-04", activeFrom: "2027-01-04", patchTest: true, fixedDays: [],
+        howTo: "New to you: from Jan 1, a dab on the inner forearm once a day for three days; redness or itch — don't use it. Then: on dry skin, about 20 minutes after a hot shower, a few drops over the face, away from the eyes. Don't rinse; 2–3 minutes, then the moisturizer. Instead of the Paula's Choice that night, never both. Skip it if your face is red, peeling or stinging." };
+      if (t === "vitc" && /trader joe/.test(h) && same(p, [every(1), every(3), every(5), every(6)])) return { ...p, fixedDays: [every(1), every(3), every(5), ...on(6, 0)] };
+      if (isAzelaic(p) && same(p, [...on(2, 0, 1, 2), every(4)])) return { ...p, fixedDays: [...on(2, 0), every(4), ...on(0, 3)] };
+      if (t === "niacinamide" && same(p, [every(0), ...on(6, 0, 2, 3)])) return { ...p, fixedDays: [...on(0, 0, 1, 2), ...on(6, 1, 2, 3)] };
+      if (/cetaphil/.test(h) && same(p, on(2, 0))) return { ...p, fixedDays: [...on(2, 1), ...on(6, 2)] };
+      if (/vinopure purifying/.test(h) && same(p, on(4, 0, 1, 3))) return { ...p, fixedDays: on(2, 2, 3) };
+      // the self-tans take turns on the clay Saturday
+      if (t === "selftan" && p.scheduled && p.frequency === "monthly" && (!fixedDaysOf(p).length || same(p, [{ weekday: 3, session: "pm", everyWeeks: 4, weekOffset: 2, from: FROM }]))) return { ...p, frequency: "8-weekly", fixedDays: [] };
+      // four take the one AHA Saturday in turn: the label says so too
+      if (p.scheduled && p.frequency === "monthly" && /glycolic acid 7%|miracle toner|microfoliant|aha\/bha clarifying/.test(h)) return { ...p, frequency: "12-weekly" };
+      return p;
+    });
+    const next = procs.slice();
+    next[i] = { ...procs[i], plan: "month5" };
+    return { ...profile, products, procedures: next };
+  }
 }];
 const applyMigrations = profile => {
   if (!profile) return profile;
@@ -5505,6 +5551,29 @@ const ROTATION_PLANS = {
   // toner. The peel's quiet nights take care of the rest.
   month4: [{ role: "tretinoin", weekday: 0 }, { role: "exfoliant", weekday: 1, everyWeeks: 4, weekOffset: 0, rotate: [["skin perfecting|paula"]] }, { role: "exfoliant", weekday: 1, everyWeeks: 4, weekOffset: 1, rotate: [["microfoliant", "skin perfecting|paula"]] }, { role: "exfoliant", weekday: 1, everyWeeks: 4, weekOffset: 2, rotate: [["skin perfecting|paula"]] }, { role: "tretinoin", weekday: 2 }, { role: "exfoliant", weekday: 3, everyWeeks: 4, weekOffset: 0, rotate: [["skin perfecting|paula"]] }, { role: "tretinoin", weekday: 4, everyWeeks: 4, weekOffset: 0 }, { role: "tretinoin", weekday: 4, everyWeeks: 4, weekOffset: 1 }, { role: "tretinoin", weekday: 4, everyWeeks: 4, weekOffset: 2 }, { role: "retinol", weekday: 4, everyWeeks: 4, weekOffset: 3, fallback: "tretinoin" }, { role: "exfoliant", weekday: 6, everyWeeks: 4, weekOffset: 0, rotate: [["glycolic acid 7%", "some by mi|miracle toner", "aha/bha clarifying"]] }, { role: "mask", weekday: 6, everyWeeks: 4, weekOffset: 1, withSelfTan: true, rotate: [["red bean refreshing", "d[ée]tox", "aztec", "melaxin|dubai peptide"]] }, { role: "exfoliant", weekday: 6, everyWeeks: 4, weekOffset: 2, rotate: [["one step peel", "peeling solution", "gel peel"]] }, { role: "exfoliant", weekday: 6, everyWeeks: 4, weekOffset: 3, rotate: [["some by mi|miracle toner", "aha/bha clarifying", "glycolic acid 7%"]] }]
 };
+// 2026-12-29 (Israel approved, day by day): the BHA back to twice a week —
+// month4 had it three times in four weeks — tretinoin as before, the peel
+// kept but four weeks after the last one (One Step, Dec 26), and no more
+// than five active evenings running. Weeks from Sunday 27 December:
+//   Mon: BHA · BHA · rest · BHA; Wed: BHA every week; Thu: tretinoin ·
+//   tretinoin · retinol · quiet (two nights before the peel);
+//   Fri: rest; Sat: clay + self-tan · AHA toner · BHA · peel.
+// The 2% BHA never comes on the Monday after the AHA Saturday (that one
+// rests). The two BHAs share the evenings: the Ordinary's Mondays and one
+// Wednesday, the Paula's the rest. The mild toners and the powder take the
+// AHA Saturday in turn, once in four months.
+const BHA_ANY = ["skin perfecting|paula", "salicylic acid 2%"], BHA_ORDINARY = ["salicylic acid 2%", "skin perfecting|paula"];
+const wk4 = (role, weekday, weekOffset, list, more) => ({ role, weekday, everyWeeks: 4, weekOffset, ...(list ? { rotate: [list] } : {}), ...more });
+ROTATION_PLANS.month5 = [
+  { role: "tretinoin", weekday: 0 }, { role: "tretinoin", weekday: 2 },
+  wk4("exfoliant", 1, 0, [BHA_ORDINARY]), wk4("exfoliant", 1, 1, [BHA_ORDINARY]), wk4("exfoliant", 1, 3, [BHA_ORDINARY]),
+  wk4("exfoliant", 3, 0, [BHA_ANY]), wk4("exfoliant", 3, 1, [BHA_ANY]), wk4("exfoliant", 3, 2, [BHA_ORDINARY]), wk4("exfoliant", 3, 3, [BHA_ANY]),
+  wk4("tretinoin", 4, 0), wk4("tretinoin", 4, 1), wk4("retinol", 4, 2, null, { fallback: "tretinoin" }),
+  wk4("mask", 6, 0, ["red bean refreshing", "d[ée]tox", "aztec", "melaxin|dubai peptide"], { withSelfTan: true }),
+  wk4("exfoliant", 6, 1, ["glycolic acid 7%", "some by mi|miracle toner", "microfoliant", "aha/bha clarifying"]),
+  wk4("exfoliant", 6, 2, [BHA_ANY]),
+  wk4("exfoliant", 6, 3, ["peeling solution", "gel peel", "one step peel"])
+];
 const ROTATION_SLOTS = ROTATION_PLANS.winter;
 // The plan in force on `ds`: the latest "rotation" entry on or before it
 // (profile.procedures), else ROTATION_SLOTS.
@@ -5583,7 +5652,7 @@ const rotatePick = (slot, ds, procedures, pool) => {
 const isStrongPeel = p => !!p && /peeling solution|gel peel/.test([p.genericName, p.brandName].filter(Boolean).join(" ").toLowerCase());
 const PEEL_QUIET_NIGHTS = [-2, -1, 1, 2, 3];
 // The monthly plan (2026-12-24, approved): two quiet nights each side.
-const monthPlanOn = (procedures, ds) => rotationSlotsOn(procedures, ds) === ROTATION_PLANS.month4;
+const monthPlanOn = (procedures, ds) => [ROTATION_PLANS.month4, ROTATION_PLANS.month5].includes(rotationSlotsOn(procedures, ds));
 const peelNightOn = (products, procedures, ds) => rotationSlotsOn(procedures, ds).some(slot => {
   if (!slot.rotate || !Number.isInteger(slot.weekday) || !weekdaySlotRunsOn(slot, ds, procedures)) return false;
   const pool = (products || []).filter(p => p && p.scheduled && rotationRoleFor(p) === slot.role);
@@ -6898,6 +6967,7 @@ const REBUY = {
   41: { one: "St. Tropez Purity Vitamins Bronzing Water Serum", why: "Same job as the St. Tropez serum. When both run out, buy one." },
   43: { why: "Early evidence, and it can't share a session with acids or vitamin C, which rules out most of your mornings." },
   44: { by: "Beauty of Joseon Red Bean Water Gel", why: "A good cream, but the Red Bean gel is the moisturizer you prefer, and one is enough." },
+  47: { by: "Paula's Choice Skin Perfecting 2% BHA Liquid", why: "Same 2% salicylic acid as the Paula's Choice. Use up both, then one is enough." },
   45: { by: "Paula's Choice Skin Perfecting 2% BHA Liquid", why: "Benzoyl peroxide is for inflamed spots. For blackheads and pores the salicylic acid does more, with less dryness." }
 };
 // { label, why } or null when it's worth replacing (or there's no verdict)
@@ -8707,6 +8777,18 @@ const microfoliantHeadsUp = (pmProds, logs, ds, today) => {
   if (log && (log.done || log.skipped)) return null;
   return { product: m, title: `Powder exfoliant tonight \u2014 ${m.brandName || m.genericName}`, body: "A trimmer this morning, or no blade: the polish on freshly shaved skin stings and scrapes." };
 };
+// A product new to him (p.patchTest) with its first evening on p.activeFrom:
+// the three days before say to patch-test, the day itself says what to do if
+// he didn't (independent review, 2026-12-29: a how-to he only opens on the
+// first evening is too late).
+const patchTestHeadsUp = (products, logs, ds, today) => {
+  if (!ds || ds < today) return null;
+  const p = (products || []).find(q => q && q.scheduled && q.patchTest && isDs(q.activeFrom) && daysBetween(ds, q.activeFrom) >= 0 && daysBetween(ds, q.activeFrom) <= 3 && !(logs || []).some(l => l && l.productId === q.id && l.done));
+  if (!p) return null;
+  const n = daysBetween(ds, p.activeFrom), name = p.genericName;
+  if (n === 0) return { product: p, title: `First time tonight \u2014 ${name}`, body: "Only if the patch test stayed calm. Not tested, or it reddened or itched? Skip it tonight." };
+  return { product: p, title: `Patch test, day ${4 - n} of 3 \u2014 ${name}`, body: "A dab on the inner forearm, not on the face. Leave it on and keep the spot dry. Redness, itch or swelling: don't use it." };
+};
 const peelHeadsUpText = h => {
   const day = parseDate(h.date).toLocaleDateString("en-US", { weekday: "long" });
   // the name he knows it by: "One Step Peel", "Glycolic Acid 30% Gel Peel", or the brand line when the generic name is a category
@@ -8735,7 +8817,7 @@ const DayAgenda = ({
   const todayDs = todayStr();
   const clay = clayMaskHeadsUp(pmProds, logs, ds, todayDs);
   const peelSoon = peelHeadsUp(d => d === ds ? pmProds : queueFor(pmSchedule, profile.products, parseDate(d)), ds, todayDs, profile.logs);
-  const peelText = peelSoon && peelHeadsUpText(peelSoon) || microfoliantHeadsUp(pmProds, logs, ds, todayDs);
+  const peelText = peelSoon && peelHeadsUpText(peelSoon) || microfoliantHeadsUp(pmProds, logs, ds, todayDs) || patchTestHeadsUp(profile.products, profile.logs, ds, todayDs);
   return /*#__PURE__*/React.createElement("div", null, peelText && /*#__PURE__*/React.createElement("div", {
     "data-testid": "peel-heads-up",
     style: {
@@ -10876,6 +10958,7 @@ const checkupStatus = (today = todayStr(), last = LAST_CHECKUP) => {
 // and listed here; big ones (adding, removing or replacing a product) come
 // as a card above and wait for him. Newest first.
 const CLAUDE_CHANGES = [
+  { date: "2026-12-29", text: "תוכנית חודשית חדשה שאישרת: BHA בערך פעמיים בשבוע, הפילינג ב־23.1 (ארבעה שבועות אחרי הקודם), ו־Salicylic Acid 2% של The Ordinary נכנסת בתורות עם ה־Paula's Choice." },
   { date: "2026-12-29", text: "הכפתור Schedule מנתח את ארבעת השבועות הקרובים ומציע תזמון, או אומר שאין צורך במוצר. שום דבר לא נכנס לשגרה בלי Add to routine." },
   { date: "2026-12-29", text: "מוצר שלא כדאי לקנות שוב מסומן Don't rebuy, עם הסיבה. תוקנו המלצות שסתרו את הדירוג, כמו Ginseng מול Snail 96." },
   { date: "2026-12-29", text: "אלטרנטיבה שכבר יש לך מסומנת You own it, עם ציון אם היא בשגרה או רק על המדף. הסימון נבדק מול המוצרים שלך, ומתעדכן כשמוסיפים או מוחקים מוצר." },

@@ -82,6 +82,11 @@ opacity. No emoji in headers, tabs or
 buttons — use words or a quiet glyph (☼ ☾). Step tips stay up for their
 reading time (`tipReadSeconds`: ≥ 60 s, 1.5 s a word, ≤ 5 min).
 
+**The month in force** (12-29, approved day by day): `ROTATION_PLANS.month5` and
+the mornings in `month_plan_v2`; `qa/month-plan-v2.test.js` holds the table he
+approved to the letter. Any change to a day in it goes to him first. A peel he
+does himself off-plan counts: check the logs before trusting the next peel date.
+
 **Schedule button** (12-29, his word: "should run your analysis"): the app has
 no line to Claude, so `analyseSchedule` is Claude's method in code — is the
 product needed, which sessions suit it, then the real plan with it. Nothing is
