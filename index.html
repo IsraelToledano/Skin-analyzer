@@ -222,7 +222,7 @@ try { if (typeof window !== "undefined" && typeof document !== "undefined" && ty
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2026-12-30.2";
+const APP_VERSION = "2026-12-30.3";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -4892,6 +4892,23 @@ const MIGRATIONS = [{
     if (!dup || !products.some(p => p && p !== dup && /salicylic acid 2% solution/i.test(p.genericName || ""))) return profile;
     return { ...profile, products: products.filter(p => p !== dup), removedProducts: [{ ...dup, genericName: "Salicylic Acid 2% Solution (duplicate)", brandName: "The Ordinary", removedAt: todayStr() }, ...(profile.removedProducts || [])].slice(0, TRASH_LIMIT) };
   }
+}, {
+  id: "month_plan_v3",
+  // Israel, 2026-12-30 ("מאשר"), the three proposals of the check-up: Jan 9 a
+  // rest evening with the Cetaphil that morning, no BHA the Wednesday before
+  // the peel (both in month5), and the self-tans out of the routine — they
+  // stay in the library. Mornings he set himself stay.
+  apply: profile => {
+    const FROM = "2026-12-27";
+    if (!(profile.procedures || []).some(x => x && x.type === "rotation" && x.plan === "month5" && x.date === FROM)) return profile;
+    const on = (weekday, ...offsets) => offsets.map(weekOffset => ({ weekday, session: "am", everyWeeks: 4, weekOffset, from: FROM }));
+    return { ...profile, products: (profile.products || []).map(p => {
+      if (!p) return p;
+      if (/cetaphil/i.test(p.brandName || "") && JSON.stringify(fixedDaysOf(p)) === JSON.stringify([...on(2, 1), ...on(6, 2)])) return { ...p, fixedDays: [...on(2, 1), ...on(6, 1, 2)], ...(/^Salicylic, mandelic and PHA acids, rinse-off\. Tuesday mornings and every other Thursday/.test(p.notes || "") ? { notes: "Salicylic, mandelic and PHA acids, rinse-off. A few mornings a month, never around a stronger acid or the peel; the other mornings and every evening take the gentle wash." } : {}) };
+      if (detectType(p) === "selftan" && p.scheduled) return { ...p, scheduled: false, nextDate: "", fixedDays: [] };
+      return p;
+    }) };
+  }
 }];
 const applyMigrations = profile => {
   if (!profile) return profile;
@@ -5628,9 +5645,9 @@ const ROTATION_PLANS = {
 // month4 had it three times in four weeks — tretinoin as before, the peel
 // kept but four weeks after the last one (One Step, Dec 26), and no more
 // than five active evenings running. Weeks from Sunday 27 December:
-//   Mon: BHA · BHA · rest · BHA; Wed: BHA every week; Thu: tretinoin ·
+//   Mon: BHA · BHA · rest · BHA; Wed: BHA, but not before the peel; Thu: tretinoin ·
 //   tretinoin · retinol · quiet (two nights before the peel);
-//   Fri: rest; Sat: clay + self-tan · AHA toner · BHA · peel.
+//   Fri: rest; Sat: clay · AHA toner · BHA · peel.
 // The 2% BHA never comes on the Monday after the AHA Saturday (that one
 // rests). The two BHAs share the evenings: the Ordinary's Mondays and one
 // Wednesday, the Paula's the rest. The mild toners and the powder take the
@@ -5640,10 +5657,12 @@ const wk4 = (role, weekday, weekOffset, list, more) => ({ role, weekday, everyWe
 ROTATION_PLANS.month5 = [
   { role: "tretinoin", weekday: 0 }, { role: "tretinoin", weekday: 2 },
   wk4("exfoliant", 1, 0, [BHA_ORDINARY]), wk4("exfoliant", 1, 1, [BHA_ORDINARY]), wk4("exfoliant", 1, 3, [BHA_ORDINARY]),
-  wk4("exfoliant", 3, 0, [BHA_ANY]), wk4("exfoliant", 3, 1, [BHA_ANY]), wk4("exfoliant", 3, 2, [BHA_ORDINARY]), wk4("exfoliant", 3, 3, [BHA_ANY]),
+  wk4("exfoliant", 3, 0, [BHA_ANY]), wk4("exfoliant", 3, 1, [BHA_ANY]), wk4("exfoliant", 3, 2, [BHA_ORDINARY]),
+  // no BHA the Wednesday before the peel (he approved, 2026-12-30: it closed
+  // five active evenings running, three days before it)
   wk4("tretinoin", 4, 0), wk4("tretinoin", 4, 1), wk4("retinol", 4, 2, null, { fallback: "tretinoin" }),
   wk4("mask", 6, 0, ["red bean refreshing", "d[ée]tox", "aztec", "melaxin|dubai peptide"], { withSelfTan: true }),
-  wk4("exfoliant", 6, 1, ["glycolic acid 7%", "some by mi|miracle toner", "microfoliant", "aha/bha clarifying"]),
+  wk4("exfoliant", 6, 1, ["glycolic acid 7%", "some by mi|miracle toner", "microfoliant", "aha/bha clarifying"], { skip: ["2027-01-09"] }), // Jan 9 is a rest evening (approved 2026-12-30)
   wk4("exfoliant", 6, 2, [BHA_ANY]),
   wk4("exfoliant", 6, 3, ["peeling solution", "gel peel", "one step peel"])
 ];
@@ -5665,6 +5684,8 @@ const rotationStartOn = (procedures, ds) => {
 const weekOfPlan = (procedures, ds) => { const start = rotationStartOn(procedures, ds); return start ? Math.floor(daysBetween(start, ds) / 7) : 0; };
 const weekdaySlotRunsOn = (slot, ds, procedures) => {
   if (weekdayOf(ds) !== slot.weekday) return false;
+  // an evening he gave up on that date only (`skip`)
+  if (Array.isArray(slot.skip) && slot.skip.includes(ds)) return false;
   if (Number.isInteger(slot.everyWeeks) && slot.everyWeeks > 1) {
     const w = weekOfPlan(procedures, ds) - (slot.weekOffset || 0);
     if ((w % slot.everyWeeks + slot.everyWeeks) % slot.everyWeeks !== 0) return false;
@@ -11030,9 +11051,6 @@ const ReportButton = ({ profile, tabName, inBar, purpose, label }) => {
 // a built or withdrawn card is removed from the list, its decision stays.
 const IDEA_GROUPS = [["ux", "חוויית שימוש"], ["ui", "עיצוב"], ["mech", "בדיקה חודשית"]];
 const IDEAS = [
-  { id: "chk-0109-rest", group: "mech", title: "9.1: ערב מנוחה במקום גליקולית", body: "באותו שבוע כבר יש שני ערבי BHA ושלושה ערבי טרטינואין. במקום הגליקולית יהיה ערב לחות, ובבוקר של 9.1 ה־Cetaphil במקום ה־Anua, כי הוספת אותו בעצמך ארבע פעמים בחמישה ימים. המחיר: הטונר הגליקולי יחזור רק במאי. בפילינג של 23.1 יש חומצה גליקולית." },
-  { id: "chk-0120-rest", group: "mech", title: "20.1: מנוחה במקום BHA", body: "הערב הזה סוגר חמישה ערבים פעילים ברצף, שלושה ימים לפני הפילינג החזק של 23.1. שאר ערבי ה־BHA נשארים, והפילינג עצמו כולל 2% חומצה סליצילית." },
-  { id: "chk-selftan-out", group: "mech", title: "להוציא את השיזוף העצמי מהשגרה", body: "הוא תוכנן ארבע פעמים בדצמבר ולא השתמשת בו אף פעם. הבא מתוכנן ל־2.1. שני המוצרים יישארו ברשימה, ותוכל להוסיף אותם בעצמך כשתרצה." },
   { id: "ux-compact-rows", group: "ux", title: "שורות קצרות ברוטינה", body: "כל שלב בשורה אחת. Swap ו־Skip נפתחים בלחיצה על השלב במקום לתפוס מקום בכל שורה. היום חמישה שלבים לא נכנסים במסך אחד." },
   { id: "ux-finished", group: "ux", title: "כפתור \"נגמר\" למוצר", body: "לחיצה אחת כשמוצר נגמר: הוא יוצא מהרוטינה, החלופה שמחכה על המדף נכנסת במקומו, ו־Claude רואה את זה בדוח הבא." },
   { id: "ux-missed-quiet", group: "ux", title: "ימים שלא סומנו", body: "ברשימה, כל שלב שלא סומן מקבל \"Missed\" באדום, גם בימי טיול. במקום זה: אפור שקט, וכפתור \"סמן את כל היום כבוצע\" לימים שעברו." },
@@ -11055,6 +11073,7 @@ const checkupStatus = (today = todayStr(), last = LAST_CHECKUP) => {
 // and listed here; big ones (adding, removing or replacing a product) come
 // as a card above and wait for him. Newest first.
 const CLAUDE_CHANGES = [
+  { date: "2026-12-30", text: "אישרת: 9.1 הוא ערב מנוחה עם Cetaphil בבוקר, אין BHA ביום רביעי שלפני הפילינג, והשיזוף העצמי יצא מהשגרה (נשאר ברשימה)." },
   { date: "2026-12-30", text: "בדיקה חודשית. תוקן: חומצה שהוספת לבוקר מוציאה ממנו את ויטמין C והאזלאית, והחומצה של אותו ערב יורדת. לפני כן ה־Paula's Choice הופיע בבוקר ובערב." },
   { date: "2026-12-30", text: "המוצר החדש מהתמונה הוא Salicylic Acid 2% שכבר היה ברשימה, אז הכפול הוצא. נוספו תמונות ל־Purito ול־GF 15%." },
   { date: "2026-12-29", text: "תוכנית חודשית חדשה שאישרת: BHA בערך פעמיים בשבוע, הפילינג ב־23.1 (ארבעה שבועות אחרי הקודם), ו־Salicylic Acid 2% של The Ordinary נכנסת בתורות עם ה־Paula's Choice." },

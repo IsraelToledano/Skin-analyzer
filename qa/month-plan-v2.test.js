@@ -1,16 +1,18 @@
 // The month Israel approved day by day (2026-12-29), held to the letter.
 const assert=require('assert');const fs=require('fs');const {load,seedProfile,plan}=require('./sim');const get=load([2026,11,29]);
 let base=process.argv[2]?JSON.parse(fs.readFileSync(process.argv[2],'utf8')).profile:null;
-if(!base){const s=seedProfile(get);const has=s.migrations.includes('month_plan_v2');const g24=load([2026,11,28]);base=g24('applyMigrations')({...seedProfile(g24),migrations:seedProfile(g24).migrations.filter(m=>m!=='month_plan_v2')});base={...base,migrations:base.migrations.filter(m=>m!=='month_plan_v2')};}
+if(!base){const s=seedProfile(get);const has=s.migrations.includes('month_plan_v2');const g24=load([2026,11,28]);base=g24('applyMigrations')({...seedProfile(g24),migrations:seedProfile(g24).migrations.filter(m=>!/^month_plan_v[23]$/.test(m))});base={...base,migrations:base.migrations.filter(m=>!/^month_plan_v[23]$/.test(m))};}
 if(!base.products.some(p=>/^solution$/i.test(p.genericName)))base={...base,products:[...base.products,{id:1797836123781,genericName:'Solution',brandName:'The ordinary',scheduled:false,session:'',frequency:''}]};
 const prof=get('applyMigrations')(base);const M=get('MIGRATIONS').find(m=>m.id==='month_plan_v2');
 let pass=0,fail=0;const t=(n,f)=>{try{f();pass++;console.log('  ok  ',n)}catch(e){fail++;console.log('  FAIL',n,'\n       ',e.message.split('\n')[0])}};
 const add=get('addDaysStr');const pl=plan(get,prof,56);const hay=p=>`${p.genericName} ${p.brandName||''}`;const txt=k=>(pl[k]||[]).map(hay).join(' | ');
 const A={C:/L-ascorbic|Trader Joe's Vitamin C/i,Z:/azelaic/i,N:/niacinamide 10%/i,E:/cetaphil/i,V:/vinopure purifying/i},P={T:/tretinoin 0\.05/i,P:/skin perfecting/i,O:/salicylic acid 2% solution/i,G:/glycolic acid 7%/i,B:/retinol b3/i,M:/pore mask/i,X:/peeling solution/i};
+// (Jan 9, Jan 20 and no self-tan: approved 2026-12-30, month_plan_v3)
 // from Wed Dec 30: [morning, evening]
-const WANT='C P|Z T|C -|C M|N T|C O|E T|C P|Z T|C -|N G|N T|C -|V T|C O|Z B|C -|EN P|Z T|C O|V T|C P|Z -|C -|N X|- -|- -'.split('|').map(x=>x.split(' '));
+const WANT='C P|Z T|C -|C M|N T|C O|E T|C P|Z T|C -|EN -|N T|C -|V T|C O|Z B|C -|EN P|Z T|C O|V T|C -|Z -|C -|N X|- -|- -'.split('|').map(x=>x.split(' '));
 t('every day is the day he approved',()=>WANT.forEach(([a,p],i)=>{const d=add('2026-12-30',i);
   Object.entries(A).forEach(([k,re])=>assert.strictEqual(re.test(txt(d+':am')),a.includes(k),`${d} am ${k}: ${txt(d+':am')}`));Object.entries(P).forEach(([k,re])=>assert.strictEqual(re.test(txt(d+':pm')),p===k,`${d} pm ${k}: ${txt(d+':pm')}`));}));
+t('8 weeks: no self-tan, still in the library',()=>{Object.keys(pl).forEach(k=>assert.ok(!pl[k].some(p=>get('detectType')(p)==='selftan'),k));assert.ok(prof.products.some(p=>get('detectType')(p)==='selftan'))});
 const days=[...new Set(Object.keys(pl).map(k=>k.slice(0,10)))].sort();const S=get('isStrongEveningStep'),pm=d=>pl[d+':pm']||[],am=d=>pl[d+':am']||[];
 t('8 weeks: never more than five active evenings running',()=>{let r=0;days.forEach(d=>{r=pm(d).some(S)?r+1:0;assert.ok(r<=5,d)})});
 t('8 weeks: never two BHAs, or a BHA with another active, in one evening; never two acid evenings in a row',()=>days.forEach(d=>{assert.ok(pm(d).filter(S).length<=1,d);if(pm(d).some(get('isAcidEveningStep')))assert.ok(!pm(add(d,1)).some(get('isAcidEveningStep')),d)}));
@@ -18,7 +20,7 @@ t('8 weeks: the peel is 28 days apart, two quiet evenings each side, no active o
   x.forEach(d=>{[-2,-1,1,2].forEach(n=>assert.ok(!pm(add(d,n)).some(S),add(d,n)));[1,2].forEach(n=>am(add(d,n)).forEach(p=>assert.ok(!Object.values(A).some(re=>re.test(hay(p))),add(d,n))))})});
 t('8 weeks: no strong vitamin C, azelaic or acid wash the morning after an AHA or a peel; no vitamin C the morning after any acid; one treatment a morning',()=>days.forEach(d=>{const y=pm(add(d,-1));const m=txt(d+':am');
   if(y.some(p=>get('isAcidEveningStep')(p)))assert.ok(!A.C.test(m),d);if(y.some(p=>get('isAcidEveningStep')(p)&&!get('isSalicylicLeaveOn')(p)))assert.ok(!A.Z.test(m)&&!A.E.test(m)&&!A.V.test(m),d);assert.ok([A.C,A.Z,A.N].filter(re=>re.test(m)).length<=1,d)}));
-t('BHA at least twice in every plan week without a peel after-week',()=>['2027-01-03','2027-01-10','2027-01-17'].forEach(w=>{let n=0;for(let i=0;i<7;i++)if(pm(add(w,i)).some(get('isSalicylicLeaveOn')))n++;assert.ok(n>=2,`${w}: ${n}`)}));
+t('BHA at least twice in every plan week (the 2% in the peel counts)',()=>['2027-01-03','2027-01-10','2027-01-17'].forEach(w=>{let n=0;for(let i=0;i<7;i++)if(pm(add(w,i)).some(p=>get('isSalicylicLeaveOn')(p)||/BHA 2% Peeling/i.test(hay(p))))n++;assert.ok(n>=2,`${w}: ${n}`)}));
 t('the "Solution" is the Salicylic Acid 2%: from Jan 4, reviewed, patch test first, never with the Paula\'s',()=>{const s=prof.products.find(p=>p.id===1797836123781)||prof.products.find(p=>P.O.test(hay(p)));assert.strictEqual(s.genericName,'Salicylic Acid 2% Solution');assert.strictEqual(s.activeFrom,'2027-01-04');assert.ok(/three days/.test(s.howTo)&&/never both/.test(s.howTo));assert.strictEqual(get('getProductRank')(s).id,47);assert.ok(get('isSalicylicLeaveOn')(s));});
 t('without the Ordinary the Paula\'s takes its evenings, and the other way round',()=>[[P.O,P.P],[P.P,P.O]].forEach(([gone,left])=>{const q={...prof,products:prof.products.map(p=>gone.test(hay(p))?{...p,scheduled:false}:p)};const l=plan(get,q,28);assert.ok(['2027-01-06','2027-01-13','2027-01-18'].every(d=>l[d+':pm'].some(p=>left.test(hay(p)))));}));
 t('the patch test is announced Jan 1, 2 and 3, the first evening says so, and nothing before, after, or once used',()=>{const H=(d,logs=[])=>get('patchTestHeadsUp')(prof.products,logs,d,'2026-12-29');
