@@ -71,7 +71,8 @@ and names; Jost, loaded as the variable font, at 450 for body text and
 tracked capitals (10–11.5px, ~0.1–0.18em, weight 500); buttons are ink
 on ivory or ivory on ink. Assistant / Frank Ruhl Libre carry Hebrew.
 Layout (12-18, his word): no week strip under the date — the day view moves
-with ‹ › and Today; the routine comes first, and the weekly "How's your
+with ‹ › and Today (12-30: no list view; the tabs are Routine, Products and
+Insights, centred on the screen); the routine comes first, and the weekly "How's your
 skin" check-in sits at the foot of the day, as "How often each active
 runs" does at the foot of the Products tab.
 Products tab (12-29, his word): one list by type, each product once, its rank
@@ -119,10 +120,17 @@ the look.
 ## Profiles (2026-12-30, his word: a face in the header)
 
 The face button opens the profiles and each one's skin attributes (the Profile
-tab is gone). "me" is Israel: `skinritual_v4`, migrations, backup, Ideas.
+tab is gone). "me" is Israel: `skinritual_v4`, migrations, backup, Insights.
 Other profiles live in `skinritual_v4:<id>`, start blank and get none of
 these; switching reloads the app. The routine's rules and product reviews were
 written for his skin. `qa/profiles.e2e.js`.
+
+## Insights tab (2026-12-30, his word; was "Ideas")
+
+Insights and suggestions only — no history of changes; tell him what changed in
+the reply. `insightsOf` works each insight out live from his last 28 days: add
+one there as a rule on his data, never as typed text. Suggestions (`IDEAS`)
+still wait for his yes or no; a rejected one leaves the page the next day.
 
 ## Deploy
 

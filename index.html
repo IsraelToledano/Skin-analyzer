@@ -222,7 +222,7 @@ try { if (typeof window !== "undefined" && typeof document !== "undefined" && ty
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2026-12-30.3";
+const APP_VERSION = "2026-12-30.4";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -9003,314 +9003,6 @@ const DayAgenda = ({
   }));
 };
 
-// ─── CALENDAR ──────────────────────────────────────────────────────────────────
-// Pure helper (exported for tests via the harness): classifies a single
-// step's read-only status for the list view. Not used by the interactive
-// Day view, which keeps its own done/skipped toggle logic in RoutineBlock.
-const classifyLogStatus = (log, ds, todayDs) => {
-  if (log?.done) return "done";
-  if (log?.skipped) return "skipped";
-  if (ds < todayDs) return "missed";
-  return "upcoming";
-};
-
-const LIST_STATUS_STYLE = {
-  done: { get color() { return T.green; }, label: "Done", strike: true },
-  skipped: { get color() { return T.muted; }, label: "Skipped", strike: true },
-  missed: { get color() { return T.red; }, label: "Missed", strike: false },
-  upcoming: { get color() { return T.muted; }, label: "", strike: false }
-};
-
-// Read-only compact step row used inside the list view. Mirrors the visual
-// language of RoutineBlock's rows (numbered step, product name, brand,
-// frequency chip) but has no click handlers — editing happens in the Day
-// tab, which already supports navigating to any date via prev/next.
-const ListStepRow = ({ p, i, status, total }) => {
-  const st = LIST_STATUS_STYLE[status];
-  const col = pcolor(p);
-  const catColor = CATEGORY_COLORS[productCategoryGroup(p)] || T.muted;
-  const rank = getProductRank(p);
-  // Local, per-row detail modal — this component is read-only otherwise
-  // (see comment below), so a tap-to-view "why" is the one interactive
-  // affordance it needs, kept self-contained rather than threading a
-  // callback through ListSession/ListDayCard just for this.
-  const [showDetail, setShowDetail] = useState(false);
-  return /*#__PURE__*/React.createElement("div", {
-    key: p.id,
-    style: {
-      display: "flex",
-      alignItems: "center",
-      gap: 10,
-      padding: "7px 0",
-      borderBottom: i < total - 1 ? `1px solid ${T.border}` : "none"
-    }
-  }, showDetail && /*#__PURE__*/React.createElement(ProductDetailModal, {
-    product: p,
-    onClose: () => setShowDetail(false)
-  }), /*#__PURE__*/React.createElement("div", {
-    style: {
-      width: 16,
-      height: 16,
-      borderRadius: "50%",
-      border: `2px solid ${status === "upcoming" ? col.border : st.color}`,
-      background: status === "done" ? st.color : "transparent",
-      flexShrink: 0,
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center"
-    }
-  }, status === "done" && /*#__PURE__*/React.createElement("span", {
-    style: { color: "#fff", fontSize: 10, fontWeight: 600 }
-  }, "\u2713")), /*#__PURE__*/React.createElement("div", {
-    style: { flex: 1, minWidth: 0 }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      color: st.strike ? T.muted : T.text,
-      fontSize: 13,
-      fontWeight: 500,
-      textDecoration: st.strike ? "line-through" : "none"
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: { color: T.muted, fontSize: 11, marginRight: 6 }
-  }, i + 1, "."),
-  // Category color dot — same color mapping as the Products tab and the
-  // Day view's category pill, kept as a plain dot (not a text pill) here
-  // since this row repeats across every day in a scrollable list and a
-  // full text label per row would be too noisy at that density.
-  /*#__PURE__*/React.createElement("span", {
-    title: productCategoryGroup(p),
-    style: {
-      display: "inline-block",
-      width: 6,
-      height: 6,
-      borderRadius: "50%",
-      background: catColor,
-      marginRight: 5
-    }
-  }), p.genericName, p.brandName && /*#__PURE__*/React.createElement("span", {
-    style: { color: T.muted, fontWeight: 400, fontSize: 11 }
-  }, " \u00b7 ", p.brandName))), /*#__PURE__*/React.createElement("span", {
-    onClick: () => setShowDetail(true),
-    title: "Tap for why",
-    style: {
-      fontSize: 10,
-      fontWeight: 600,
-      background: RANK_STYLE[rank.tag].bg,
-      color: RANK_STYLE[rank.tag].color,
-      border: `1px solid ${RANK_STYLE[rank.tag].color}44`,
-      borderRadius: 999,
-      padding: "1px 7px",
-      flexShrink: 0,
-      cursor: "pointer"
-    }
-  }, rank.tag === "bad" ? "\u26a0 " : "", RANK_STYLE[rank.tag].label), st.label && /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 10,
-      fontWeight: 600,
-      color: st.color,
-      flexShrink: 0
-    }
-  }, st.label));
-};
-
-// Read-only AM or PM section for one day inside the list view.
-const ListSession = ({ label, icon, accent, prods, logs, session, todayDs, ds }) => {
-  if (prods.length === 0) return null;
-  return /*#__PURE__*/React.createElement("div", {
-    style: { marginBottom: 10 }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      alignItems: "center",
-      gap: 6,
-      fontSize: 11,
-      fontWeight: 600,
-      color: accent,
-      textTransform: "uppercase",
-      letterSpacing: 0.4,
-      marginBottom: 4
-    }
-  }, icon, " ", label), prods.map((p, i) => {
-    const log = logs.find(l => l.productId === p.id && l.session === session);
-    const status = classifyLogStatus(log, ds, todayDs);
-    return /*#__PURE__*/React.createElement(ListStepRow, {
-      key: p.id,
-      p: p,
-      i: i,
-      status: status,
-      total: prods.length
-    });
-  }));
-};
-
-// One day's card inside the scrollable list.
-const ListDayCard = ({ date, profile, amSchedule, pmSchedule, todayDs, onOpenDay }) => {
-  const ds = dateStr(date);
-  const isToday = ds === todayDs;
-  const amProds = sortForDay(queueFor(amSchedule, profile.products, date), profile, ds, "am");
-  const pmProds = sortForDay(queueFor(pmSchedule, profile.products, date), profile, ds, "pm");
-  const logs = profile.logs.filter(l => l.date === ds);
-  if (amProds.length === 0 && pmProds.length === 0) return null;
-  return /*#__PURE__*/React.createElement("div", {
-    onClick: () => onOpenDay(date),
-    style: {
-      background: isToday ? T.accentSoft : T.card,
-      border: `1.5px solid ${isToday ? T.accent : T.border}`,
-      borderRadius: 12,
-      padding: "12px 14px",
-      marginBottom: 10,
-      cursor: "pointer"
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      alignItems: "baseline",
-      gap: 8,
-      marginBottom: 8
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontWeight: 500,
-      color: T.text,
-      fontSize: 17,
-      fontFamily: "'Libre Bodoni','Frank Ruhl Libre',serif"
-    }
-  }, fmtLong(date)), isToday && /*#__PURE__*/React.createElement("span", {
-    style: { color: T.accent, fontSize: 10, fontWeight: 600 }
-  }, "TODAY")), /*#__PURE__*/React.createElement(ListSession, {
-    label: "Morning",
-    icon: "\u263C",
-    accent: T.accent,
-    prods: amProds,
-    logs: logs,
-    session: "am",
-    todayDs: todayDs,
-    ds: ds
-  }), /*#__PURE__*/React.createElement(ListSession, {
-    label: "Evening",
-    icon: "\u263E",
-    accent: T.blue,
-    prods: pmProds,
-    logs: logs,
-    session: "pm",
-    todayDs: todayDs,
-    ds: ds
-  }));
-};
-
-// RoutineListView: scrollable, non-calendar list of every day's AM/PM
-// routine — past and future — with read-only completed/skipped/missed
-// status per step. Infinite-scrolls in both directions via IntersectionObserver
-// sentinels; backward scrolling is floored at the earliest product epoch,
-// since buildSessionSchedule has nothing to compute before that date.
-const LIST_CHUNK_DAYS = 14;
-const RoutineListView = ({ profile, onOpenDay }) => {
-  const today = appToday();
-  const todayDs = dateStr(today);
-  const amEpoch = useMemo(() => computeEpoch(profile.products, "am"), [profile.products]);
-  const pmEpoch = useMemo(() => computeEpoch(profile.products, "pm"), [profile.products]);
-  const floorDs = amEpoch < pmEpoch ? amEpoch : pmEpoch;
-  const floorDate = useMemo(() => parseDate(floorDs), [floorDs]);
-  const initialStart = useMemo(() => {
-    const d = addDays(today, -LIST_CHUNK_DAYS);
-    return d < floorDate ? floorDate : d;
-  }, [todayDs, floorDs]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [rangeStart, setRangeStart] = useState(initialStart);
-  const [rangeEnd, setRangeEnd] = useState(() => addDays(today, LIST_CHUNK_DAYS));
-  const atFloor = dateStr(rangeStart) <= floorDs;
-  const toDate = dateStr(addDays(rangeEnd, LIST_CHUNK_DAYS));
-  const amSchedule = useMemo(() => buildSessionSchedule(profile.products, profile.logs, "am", amEpoch, toDate, SESSION_CAP, profile.pins || [], profile.procedures || []), [profile.products, profile.logs, amEpoch, toDate, profile.pins, profile.procedures]);
-  const pmSchedule = useMemo(() => buildSessionSchedule(profile.products, profile.logs, "pm", pmEpoch, toDate, SESSION_CAP, profile.pins || [], profile.procedures || []), [profile.products, profile.logs, pmEpoch, toDate, profile.pins, profile.procedures]);
-  const days = [];
-  for (let d = new Date(rangeStart); d <= rangeEnd; d = addDays(d, 1)) days.push(new Date(d));
-  const containerRef = useRef(null);
-  const topSentinelRef = useRef(null);
-  const bottomSentinelRef = useRef(null);
-  const prependInfo = useRef(null); // { scrollHeight, scrollY } captured just before a backward load
-  const loadMorePast = useCallback(() => {
-    setRangeStart(prev => {
-      if (dateStr(prev) <= floorDs) return prev;
-      prependInfo.current = {
-        scrollHeight: document.documentElement.scrollHeight,
-        scrollY: window.scrollY
-      };
-      const next = addDays(prev, -LIST_CHUNK_DAYS);
-      return next < floorDate ? floorDate : next;
-    });
-  }, [floorDs, floorDate]);
-  const loadMoreFuture = useCallback(() => {
-    setRangeEnd(prev => addDays(prev, LIST_CHUNK_DAYS));
-  }, []);
-  // After a backward load renders, the new (taller) content pushes the
-  // viewport down; compensate so the day the user was looking at stays put.
-  useLayoutEffect(() => {
-    if (!prependInfo.current) return;
-    const { scrollHeight, scrollY } = prependInfo.current;
-    prependInfo.current = null;
-    const delta = document.documentElement.scrollHeight - scrollHeight;
-    if (delta > 0) window.scrollTo(0, scrollY + delta);
-  }, [rangeStart]);
-  useEffect(() => {
-    const topEl = topSentinelRef.current;
-    const bottomEl = bottomSentinelRef.current;
-    if (!topEl && !bottomEl) return;
-    const observer = new IntersectionObserver(entries => {
-      entries.forEach(entry => {
-        if (!entry.isIntersecting) return;
-        if (entry.target === topEl) loadMorePast();
-        if (entry.target === bottomEl) loadMoreFuture();
-      });
-    }, { rootMargin: "600px 0px 600px 0px" });
-    if (topEl) observer.observe(topEl);
-    if (bottomEl) observer.observe(bottomEl);
-    return () => observer.disconnect();
-  }, [loadMorePast, loadMoreFuture]);
-  const jumpToToday = () => {
-    setRangeStart(initialStart);
-    setRangeEnd(addDays(today, LIST_CHUNK_DAYS));
-    // Wait for the reset range to render, then scroll it into view.
-    requestAnimationFrame(() => {
-      const el = containerRef.current && containerRef.current.querySelector("[data-today-card]");
-      if (el) el.scrollIntoView({ block: "center" });
-    });
-  };
-  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    style: { display: "flex", justifyContent: "flex-end", marginBottom: 10 }
-  }, /*#__PURE__*/React.createElement(Btn, {
-    onClick: jumpToToday,
-    variant: "ghost",
-    style: { padding: "8px 14px", fontSize: 12 }
-  }, "Jump to Today")), /*#__PURE__*/React.createElement("div", {
-    ref: containerRef
-  }, !atFloor && /*#__PURE__*/React.createElement("div", {
-    ref: topSentinelRef,
-    style: { height: 1 }
-  }), atFloor && /*#__PURE__*/React.createElement("div", {
-    style: {
-      textAlign: "center",
-      color: T.muted,
-      fontSize: 11,
-      fontStyle: "italic",
-      padding: "8px 0 12px"
-    }
-  }, "Start of your routine history"), days.map(date => {
-    const ds = dateStr(date);
-    return /*#__PURE__*/React.createElement("div", {
-      key: ds,
-      "data-today-card": ds === todayDs ? "" : undefined
-    }, /*#__PURE__*/React.createElement(ListDayCard, {
-      date: date,
-      profile: profile,
-      amSchedule: amSchedule,
-      pmSchedule: pmSchedule,
-      todayDs: todayDs,
-      onOpenDay: onOpenDay
-    }));
-  }), /*#__PURE__*/React.createElement("div", {
-    ref: bottomSentinelRef,
-    style: { height: 1 }
-  })));
-};
 
 // ─── ACTIVES: HOW OFTEN EACH ONE RUNS ─────────────────────────────────────────
 // Israel, 2026-11-28: "how often do I use salicylic acid?" — days a week
@@ -9403,7 +9095,6 @@ const CalendarTab = ({
   onUpdate
 }) => {
   const today = appToday();
-  const [view, setView] = useState("day");
   const [cursor, setCursor] = useState(new Date(today.getFullYear(), today.getMonth(), today.getDate()));
   const prev = () => setCursor(d => addDays(d, -1));
   const next = () => setCursor(d => addDays(d, 1));
@@ -9415,11 +9106,8 @@ const CalendarTab = ({
   const pmEpoch = useMemo(() => computeEpoch(profile.products, "pm"), [profile.products]);
   const amSchedule = useMemo(() => buildSessionSchedule(profile.products, profile.logs, "am", amEpoch, toDate, SESSION_CAP, profile.pins || [], profile.procedures || []), [profile.products, profile.logs, amEpoch, toDate, profile.pins, profile.procedures]);
   const pmSchedule = useMemo(() => buildSessionSchedule(profile.products, profile.logs, "pm", pmEpoch, toDate, SESSION_CAP, profile.pins || [], profile.procedures || []), [profile.products, profile.logs, pmEpoch, toDate, profile.pins, profile.procedures]);
-  const openDay = date => {
-    setCursor(new Date(date.getFullYear(), date.getMonth(), date.getDate()));
-    setView("day");
-  };
-  // One control row: view toggle, ‹ date ›, Today. It used to wrap, with
+  // One control row: ‹ date ›, Today (the list view and its toggle went on
+  // 2026-12-30, his word). It used to wrap, with
   // the long date ("Sunday, September 20") taking three lines on its own.
   const isToday = dateStr(cursor) === dateStr(today);
   const navBtn = {
@@ -9438,7 +9126,7 @@ const CalendarTab = ({
   };
   return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     "data-testid": "calendar-controls",
-    // sticks under the tab bar, so List ⇄ Day is always one tap away
+    // sticks under the tab bar
     style: {
       display: "flex",
       alignItems: "center",
@@ -9452,31 +9140,10 @@ const CalendarTab = ({
       background: T.bg
     }
   }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      flexShrink: 0,
-      background: "transparent",
-      borderRadius: 999,
-      padding: 2,
-      border: `1px solid ${T.line}`
-    }
-  }, ["list", "day"].map(v => /*#__PURE__*/React.createElement("button", {
-    key: v,
-    onClick: () => setView(v),
-    style: {
-      padding: "7px 10px",
-      borderRadius: 999,
-      background: view === v ? T.text : "transparent",
-      color: view === v ? T.bg : T.text,
-      border: "none",
-      fontWeight: 500,
-      fontSize: 10.5,
-      letterSpacing: "0.14em",
-      cursor: "pointer",
-      fontFamily: "'Jost','Assistant',-apple-system,sans-serif",
-      textTransform: "uppercase"
-    }
-  }, v))), view === "day" && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
+    // stands for the Today button, so the date sits in the middle
+    "aria-hidden": "true",
+    style: { width: 62, flexShrink: 0 }
+  }), /*#__PURE__*/React.createElement("button", {
     onClick: prev,
     "aria-label": "Previous day",
     style: navBtn
@@ -9505,8 +9172,9 @@ const CalendarTab = ({
     disabled: isToday,
     style: {
       height: 30,
+      width: 62,
       flexShrink: 0,
-      padding: "0 9px",
+      padding: 0,
       borderRadius: 999,
       border: `1px solid ${isToday ? T.border : T.line}`,
       background: "transparent",
@@ -9518,16 +9186,13 @@ const CalendarTab = ({
       cursor: isToday ? "default" : "pointer",
       fontFamily: "'Jost','Assistant',-apple-system,sans-serif"
     }
-  }, "Today"))), view === "day" ? /*#__PURE__*/React.createElement(DayAgenda, {
+  }, "Today")), /*#__PURE__*/React.createElement(DayAgenda, {
     date: cursor,
     profile: profile,
     onUpdate: onUpdate,
     amSchedule: amSchedule,
     pmSchedule: pmSchedule
-  }) : /*#__PURE__*/React.createElement(RoutineListView, {
-    profile: profile,
-    onOpenDay: openDay
-  }), view === "day" && isToday && /*#__PURE__*/React.createElement(SkinCheckin, {
+  }), isToday && /*#__PURE__*/React.createElement(SkinCheckin, {
     // At the foot of the day since 2026-12-18 (Israel: "move to the bottom"):
     // the routine comes first, the weekly question after it.
     profile: profile,
@@ -11053,7 +10718,6 @@ const IDEA_GROUPS = [["ux", "חוויית שימוש"], ["ui", "עיצוב"], ["
 const IDEAS = [
   { id: "ux-compact-rows", group: "ux", title: "שורות קצרות ברוטינה", body: "כל שלב בשורה אחת. Swap ו־Skip נפתחים בלחיצה על השלב במקום לתפוס מקום בכל שורה. היום חמישה שלבים לא נכנסים במסך אחד." },
   { id: "ux-finished", group: "ux", title: "כפתור \"נגמר\" למוצר", body: "לחיצה אחת כשמוצר נגמר: הוא יוצא מהרוטינה, החלופה שמחכה על המדף נכנסת במקומו, ו־Claude רואה את זה בדוח הבא." },
-  { id: "ux-missed-quiet", group: "ux", title: "ימים שלא סומנו", body: "ברשימה, כל שלב שלא סומן מקבל \"Missed\" באדום, גם בימי טיול. במקום זה: אפור שקט, וכפתור \"סמן את כל היום כבוצע\" לימים שעברו." },
   { id: "ux-brand-first", group: "ux", title: "שם המוצר קודם", body: "להציג \"Red Bean Water Gel\" במקום \"water gel moisturizer · Beauty of Joseon Red Bean Water Gel\". שמות קצרים שמזהים את הבקבוק מהר." },
   { id: "ui-fewer-chips", group: "ui", title: "פחות תגיות בכל שורה", body: "הקטגוריה והדירוג (Best / Good) יופיעו רק כשפותחים שלב. בשורה עצמה יישאר רק מה שחריג, כמו דירוג Bad." },
   { id: "ui-progress", group: "ui", title: "טבעת התקדמות", body: "טבעת קטנה ליד התאריך שמתמלאת כשמסמנים שלבים, ומספר הימים ברצף שבהם הרוטינה הושלמה." },
@@ -11069,38 +10733,6 @@ const checkupStatus = (today = todayStr(), last = LAST_CHECKUP) => {
   const next = addDaysStr(last, CHECKUP_EVERY_DAYS);
   return { last, next, due: today >= next, daysLeft: Math.max(0, daysBetween(today, next)) };
 };
-// What Claude changed on its own (idea "mech-rules"): small changes are made
-// and listed here; big ones (adding, removing or replacing a product) come
-// as a card above and wait for him. Newest first.
-const CLAUDE_CHANGES = [
-  { date: "2026-12-30", text: "אישרת: 9.1 הוא ערב מנוחה עם Cetaphil בבוקר, אין BHA ביום רביעי שלפני הפילינג, והשיזוף העצמי יצא מהשגרה (נשאר ברשימה)." },
-  { date: "2026-12-30", text: "בדיקה חודשית. תוקן: חומצה שהוספת לבוקר מוציאה ממנו את ויטמין C והאזלאית, והחומצה של אותו ערב יורדת. לפני כן ה־Paula's Choice הופיע בבוקר ובערב." },
-  { date: "2026-12-30", text: "המוצר החדש מהתמונה הוא Salicylic Acid 2% שכבר היה ברשימה, אז הכפול הוצא. נוספו תמונות ל־Purito ול־GF 15%." },
-  { date: "2026-12-29", text: "תוכנית חודשית חדשה שאישרת: BHA בערך פעמיים בשבוע, הפילינג ב־23.1 (ארבעה שבועות אחרי הקודם), ו־Salicylic Acid 2% של The Ordinary נכנסת בתורות עם ה־Paula's Choice." },
-  { date: "2026-12-29", text: "הכפתור Schedule מנתח את ארבעת השבועות הקרובים ומציע תזמון, או אומר שאין צורך במוצר. שום דבר לא נכנס לשגרה בלי Add to routine." },
-  { date: "2026-12-29", text: "מוצר שלא כדאי לקנות שוב מסומן Don't rebuy, עם הסיבה. תוקנו המלצות שסתרו את הדירוג, כמו Ginseng מול Snail 96." },
-  { date: "2026-12-29", text: "אלטרנטיבה שכבר יש לך מסומנת You own it, עם ציון אם היא בשגרה או רק על המדף. הסימון נבדק מול המוצרים שלך, ומתעדכן כשמוסיפים או מוחקים מוצר." },
-  { date: "2026-12-29", text: "לשונית Products: כל מוצר מופיע פעם אחת, לפי הסוג שלו, עם הדירוג בשורה, תמונה גדולה יותר והתאריך הבא שלו בשגרה. ל־One Step Peel נוספה תמונה." },
-  { date: "2026-12-18", text: "שקט סביב כל פילינג (גם ה־One Step), לפי רופא העור: ברביעי שלפני רק לחות, בחמישי בלי טרטינואין ובבוקר Anua, בשישי בלי ויטמין C; שני הלילות שאחרי בלי רטינואיד ובלי חומצה, ובשני הבקרים שאחריו רק שטיפה, לחות ו־SPF; עד שישי שאחריו בלי אזלאית ובלי ויטמין C. הטרטינואין חוזר בשלישי. ה־COSRX עובר לרביעי שאחרי הפילינג, סרום ה־Vinopure יוצא מהרוטינה, ה־Paula's 3 פעמים בחודש. הודעות על המסך: לפני פילינג — מבחן רגישות ובלי גילוח; יומיים אחריו — בלי סכין; ביום של ה־Microfoliant — טרימר בבוקר. האזלאית על עור יבש לגמרי, ובבוקר עם גילוח — מעל הג'ל." },
-  { date: "2026-12-18", text: "ה־Microfoliant חוזר, פעם בחודש: ברביעי, בשבוע שאחרי שבת של מסכת חימר ולפני שבת ה־Glycolic — לא לפני פילינג חזק. בתורו נכנס במקום ה־Vinopure הסליצילי (שיורד לפעם בחודש); ה־Paula's נשאר 4 פעמים. במקלחת, אחרי שטיפת הפנים, עיסוי קל מאוד של 30 שניות. למחרת בבוקר בלי שטיפת חומצה." },
-  { date: "2026-12-17", text: "הבקרים מאוזנים יותר: Cetaphil SA בשלישי ובחמישי אחד מכל שניים; Caudalie Vinopure בשבת ובחמישי האחר. כל אחד בערך 4–5 פעמים בחודש. הם לא עולים בבוקר של ערב AHA או פילינג, לא בבוקר שאחריו, ולא בבוקר אחרי שיזוף — ואז ה־Anua במקומם. ה־Anua בכל הערבים ובבקרים של שני, רביעי ושישי. כשהם ייגמרו, ה־Anua הוא זה שקונים שוב." },
-  { date: "2026-12-17", text: "כל מוצר עולה לפחות פעם בחודש: ה־Glycolic 7% מקבל את שבת ה־AHA של הטונר. ה־COSRX וה־Some By Mi מתחלפים בשני שאחרי שבת של חומצה, במקום ה־BHA של Paula's Choice, כדי שאחרי חומצה וטרטינואין יבוא משהו עדין. ה־BHA יורד מ־8 ל־6 ערבים בחודש." },
-  { date: "2026-12-17", text: "רוטציה בין התרחיצים: ה־Anua הוא התרחיץ היומיומי בבוקר ובערב. ה־Cetaphil SA וה־Caudalie Vinopure מתחלפים בשבת בבוקר של שבועות החימר (פעם בחודש כל אחד), אחרי ערב המנוחה. בהוראות שלהם כתוב: במקום התרחיץ הרגיל, לא בנוסף." },
-  { date: "2026-12-17", text: "תיקוני הוראות: האזלאית על עור יבש אחרי הניקוי (אין טונר לפניה); מסכת ה־VinoHydra ישר אחרי הניקוי; ב־One Step Peel: את הטרטינואין של מחרת רק אם העור רגוע לגמרי." },
-  { date: "2026-12-11", text: "חזרו לשגרה: שמן הניקוי של SKIN1004 בכל ערב שישי, הסרום הסליצילי של Vinopure ברביעי שבוע כן שבוע לא (לסירוגין עם ה־BHA של Paula's Choice), והרטינול של La Roche-Posay פעם בחודש, בשלישי, במקום הטרטינואין, עד שייגמר." },
-  { date: "2026-12-11", text: "בהוראות של שני הפילינגים החזקים: אם העור עוד מתקלף או מתוח מהטרטינואין — מדלגים, ואת הזמן מעלים קצת בכל פעם ולא קופצים ישר למקסימום." },
-  { date: "2026-12-11", text: "פילינג חזק (The Ordinary 30%, Yeouth 30%) עולה עכשיו רק לילה אחד מכל צד: שישי של מנוחה ממילא, וראשון בלי טרטינואין. הטרטינואין של חמישי וה־BHA של שני נשארים. ה־One Step הוא חומצה עדינה לשימוש יומיומי (לפי היצרן), אז הוא מקבל לילה כמו טונר, בלי לילות שקטים." },
-  { date: "2026-12-11", text: "כל מוצר מקבל תור: אסנס לחות בשלישי ובחמישי בבוקר (Ginseng בכל שלישי, השבלולים ו־Marine לסירוגין בחמישי); בשבת של מסכה ארבע מסכות החימר בתורות; בשבת של חומצה לסירוגין טונר חומצי (גליקולית, Some By Mi, COSRX) ופילינג (One Step, The Ordinary 30%, Yeouth 30%), עם שני לילות שקטים מכל צד של הפילינג." },
-  { date: "2026-12-10", text: "ה־Light On של Beauty of Joseon הוסר מהשגרה (הוא היה רק לטיול). ההיסטוריה שלו נשמרת, והבוקר של היום נספר. בשלישי ובחמישי בבוקר, אחרי ערבי ה־BHA, אין עכשיו חומר פעיל." },
-  { date: "2026-12-07", text: "השבוע של ה־BHA: טרטינואין בראשון, שלישי וחמישי; BHA בשני וברביעי; שישי מנוחה; בשבת לסירוגין AHA או מסכת חימר. בבוקר: אזלאית בשני וברביעי, ויטמין C בשלישי ובחמישי (Light On) ובשישי (Trader Joe's), ניאצינמיד בשבת ובראשון. שיזוף עצמי פעם בשבועיים, אחרי מסכת החימר. דילוג כבר לא עובר ליום הבא. הג'ל של Beauty of Joseon בבוקר ובערב במקום Purito." },
-  { date: "2026-12-06", text: "השבוע החדש עם ערבי מנוחה: טרטינואין בראשון, שלישי וחמישי; מנוחה בשני, רביעי ושישי; בשבת חימר שבוע אחד וחומצה אחת בשבוע שאחריו (BHA, ופעם בשבועיים הגליקולית). בבוקר: אזלאית בשני/רביעי/שישי, ויטמין C בשלישי ובחמישי בלבד. ירדו מהלוח: הרטינול (לצוואר ולחזה), שמן הניקוי ושאר החומצות והפילינגים. שיזוף עצמי לא בערב שלפני חומצה או מסכה (הוא יורד בכתמים). בהוראות: מתי לדלג על טרטינואין, חומצה וויטמין C, כמה סנסקרין במ״ל, ומסכות בלי שפשוף." },
-  { date: "2026-12-05", text: "ערב מסכת חימר: סבון עדין אחד (או המקלחת) ← מסכה ← שכבת לחות ← קרם. בלי שמן ובלי סבון עם חומצה לפני חימר. שמן הניקוי עבר לראשון, לפני המקלחת. ערבי רטינואיד: סבון, רטינואיד, קרם, שפתיים. ויטמין C בלי סבון חומצי לפניו, ופילינג לא ליד ערב רטינואיד. בהוראות: לחכות כ־20 דקות אחרי מקלחת חמה לפני חומצה. לכל סוג ערב ובוקר יש עכשיו מתכון, וכל שינוי בשגרה עובר בדיקה של בודק נפרד לפני שהוא עולה." },
-  { date: "2026-12-01", text: "השבוע החדש: BHA בשני בערב ובחמישי בבוקר, שאר החומצות חוזרות בשישי, ויטמין C בראשון בבוקר וברביעי בערב, אזלאית בשני/רביעי/שישי בבוקר. ערבי חומצה רזים (סבון, חומצה, קרם, שפתיים), טונר לפני חומצה שנשארת על העור, ובדיקה של כל ערב לפני כל שינוי." },
-  { date: "2026-11-30", text: "ה־Ginseng Essence Water עבר לערבים: בבוקר הוא נפגש עם הניאצינמיד 10%, ו־2% הניאצינמיד שבו היו כפילות." },
-  { date: "2026-11-30", text: "נבנו עשרת הרעיונות שאישרת: מבט שבועי, סוג הלילה, כותרת רזה, מצב כהה, ניקוי הפרופיל, שאלה שבועית, בדיקה חודשית, גיבוי, בדיקה עצמאית וכללי השינויים." },
-  { date: "2026-11-29", text: "בהחלפת שלב: שמן ניקוי לא מוצע במקום הסבון, ומסכת חימר לא מוצעת שוב בתוך שבוע." },
-  { date: "2026-11-28", text: "טיימר למסכות ולפילינג, והוראות מלאות ל־Détox ולעוד חמישה מוצרים." }
-];
 // The weekly "how's your skin" (idea "mech-checkin"): one tap, four
 // answers, kept in the profile so the check-up sees the skin and not only
 // the ticks.
@@ -11146,20 +10778,67 @@ const decideSuggestion = (profile, id, decision) => {
   else delete cur[id];
   return { suggestionDecisions: cur };
 };
+// Insights (Israel, 2026-12-30: "Leave just suggestions and add any insights
+// or observations"): what his own ticks, skips, additions and check-ins of the
+// last 28 days say, worked out live — never typed in, so none goes stale.
+// They state what was logged; an untouched step is "not ticked", not "not used".
+const INSIGHT_DAYS = 28;
+const insightsOf = (profile, today = todayStr()) => {
+  const products = (profile && profile.products || []).filter(Boolean), byId = new Map(products.map(p => [p.id, p]));
+  const from = addDaysStr(today, -INSIGHT_DAYS), within = d => typeof d === "string" && d >= from && d < today;
+  const logs = (profile && profile.logs || []).filter(l => l && within(l.date) && byId.has(l.productId));
+  const done = logs.filter(l => l.done);
+  const daysOf = (list, session) => new Set(list.filter(l => l.session === session).map(l => l.date));
+  const mornings = daysOf(done, "am"), evenings = daysOf(done, "pm");
+  const out = [];
+  if (mornings.size + evenings.size < 7) return { mornings: mornings.size, evenings: evenings.size, items: out };
+  const name = p => `\u2068${p.brandName && p.brandName.trim().split(/\s+/).length > 2 ? p.brandName : [p.brandName, p.genericName].filter(Boolean).join(" ")}\u2069`;
+  const day = ds => `${+ds.slice(8)}.${+ds.slice(5, 7)}`;
+  // how strong the coming weeks are next to the ones he did
+  const strongDone = new Set(done.filter(l => l.session === "pm" && isStrongEveningStep(byId.get(l.productId))).map(l => l.date)).size;
+  const to = addDaysStr(today, INSIGHT_DAYS);
+  const plan = buildSessionSchedule(products, profile.logs || [], "pm", computeEpoch(products, "pm"), to, SESSION_CAP, profile.pins || [], profile.procedures || []);
+  const strongNext = Object.keys(plan).filter(d => d > today && d <= to && plan[d].some(e => isStrongEveningStep(byId.get(e.productId)))).length;
+  if (strongNext >= strongDone + 4) out.push({ id: "load-up", title: "העומס עומד לעלות", body: `סימנת ${strongDone} ערבים עם רטינואיד או חומצה ב־28 הימים האחרונים. ב־28 הבאים מתוכננים ${strongNext}. אם העור מתייבש או צורב, דלג על ערב כזה.` });
+  else if (strongDone >= strongNext + 4) out.push({ id: "load-down", title: "תקופה רגועה יותר", body: `ב־28 הימים הבאים מתוכננים ${strongNext} ערבים עם רטינואיד או חומצה, לעומת ${strongDone} שסימנת ב־28 האחרונים.` });
+  const spf = new Set(done.filter(l => l.session === "am" && detectType(byId.get(l.productId)) === "spf").map(l => l.date)).size;
+  if (mornings.size >= 7) out.push(spf / mornings.size < 0.8
+    ? { id: "spf", title: "קרם הגנה", body: `סומן ב־${spf} מתוך ${mornings.size} הבקרים שסימנת בהם משהו. אם מרחת ולא סימנת, הכול בסדר. אם לא מרחת, זה הדבר הראשון לתקן, כי רטינואיד וחומצות עושים את העור רגיש יותר לשמש.` }
+    : { id: "spf", title: "קרם הגנה", body: `סומן ב־${spf} מתוך ${mornings.size} הבקרים שסימנת בהם משהו.` });
+  // a strong acid and vitamin C in one morning (what came before October's redness)
+  const clash = [...mornings].filter(d => { const ps = done.filter(l => l.date === d && l.session === "am").map(l => byId.get(l.productId)); return ps.some(isAcidEveningStep) && ps.some(p => detectType(p) === "vitc"); }).sort();
+  if (clash.length) out.push({ id: "acid-vitc", title: "חומצה וויטמין C באותו בוקר", body: `קרה ב־${clash.map(day).join(", ")}. עדיף לא לשלב אותם באותו בוקר.` });
+  // what he keeps adding by hand: the plan may not fit him
+  const added = new Map();
+  (profile.pins || []).forEach(x => { if (x && within(x.date) && byId.has(x.productId) && done.some(l => l.date === x.date && l.session === x.session && l.productId === x.productId)) added.set(x.productId, (added.get(x.productId) || 0) + 1); });
+  [...added].filter(([, n]) => n >= 3).sort((a, b) => b[1] - a[1]).slice(0, 2).forEach(([id, n]) => out.push({ id: `added-${id}`, title: "אתה מוסיף אותו בעצמך", body: `${name(byId.get(id))}: ${n} פעמים. אולי כדאי לתת לו מקום קבוע יותר בתוכנית.` }));
+  // what he keeps passing on
+  products.filter(p => p.scheduled).map(p => ({ p, d: done.filter(l => l.productId === p.id).length, k: logs.filter(l => l.productId === p.id && l.skipped && !l.done).length }))
+    .filter(x => x.k >= 3 && x.k >= x.d).sort((a, b) => b.k - a.k).slice(0, 2)
+    .forEach(({ p, d, k }) => out.push({ id: `skipped-${p.id}`, title: "אתה נוטה לדלג עליו", body: `${name(p)}: ${k} דילוגים מול ${d} שימושים. אם הוא לא מתאים לך, אפשר להוציא אותו מהשגרה.` }));
+  // the skin itself
+  const LABEL = { good: "טוב", dry: "יבש", irritated: "מגורה", oily: "שמנוני" };
+  const checks = (Array.isArray(profile.skinCheckins) ? profile.skinCheckins : []).filter(c => c && isDs(c.date) && c.date >= from && c.date <= today && LABEL[c.answer]).sort((a, b) => a.date < b.date ? -1 : 1);
+  if (checks.length) {
+    const bad = checks.filter(c => c.answer === "irritated").pop();
+    const before = bad ? (profile.logs || []).filter(l => l && l.done && l.date === addDaysStr(bad.date, -1) && l.session === "pm" && byId.has(l.productId) && isStrongEveningStep(byId.get(l.productId))).map(l => name(byId.get(l.productId))) : [];
+    out.push({ id: "skin", title: "איך העור מרגיש", body: checks.map(c => `${day(c.date)} ${LABEL[c.answer]}`).join(" · ") + "." + (before.length ? ` בערב שלפני הגירוי השתמשת ב־${before.join(", ")}. פעם אחת לא מוכיחה קשר, אבל שווה לשים לב אם זה חוזר.` : "") });
+  }
+  return { mornings: mornings.size, evenings: evenings.size, items: out };
+};
 const SuggestionsTab = ({ profile, onUpdate }) => {
   const h = React.createElement;
+  const insights = useMemo(() => insightsOf(profile), [profile.products, profile.logs, profile.pins, profile.procedures, profile.skinCheckins]);
+  const serif = "'Libre Bodoni','Frank Ruhl Libre',serif";
   const d = profile.suggestionDecisions || {};
   const sum = suggestionSummary(profile);
   const btn = (label, color, soft, onClick, testid) => h("button", {
     onClick, "data-testid": testid,
     style: { background: soft, color, border: `1.5px solid ${color}55`, borderRadius: 999, padding: "7px 16px", fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
   }, label);
-  return h("div", { dir: "rtl", "data-testid": "suggestions", style: { display: "flex", flexDirection: "column", gap: 14, fontFamily: "'Jost','Assistant',-apple-system,sans-serif", textAlign: "right" } },
-    h(Card, null,
-      h("div", { style: { fontSize: 20, fontWeight: 600, color: T.text, marginBottom: 4 } }, "הצעות לשיפור"),
-      h("div", { "data-testid": "suggestions-summary", style: { fontSize: 13, color: T.muted, lineHeight: 1.5 } }, `${sum.open} ממתינות · ${sum.accepted} אושרו · ${sum.rejected} נדחו`),
-      h("div", { style: { fontSize: 13, color: T.text, lineHeight: 1.5, marginTop: 8 } }, "אשר או דחה כל הצעה. כשתסיים, לחץ על ✦ ושלח ל־Claude: מה שאישרת ייבנה, ומה שדחית לא יחזור.")),
-    (() => {
+  // a card he turned down leaves the page the day after (undo until then)
+  const shown = IDEAS.filter(s => !(d[s.id] && d[s.id].decision === "reject" && d[s.id].at !== todayStr()));
+  const checkup = () => {
       const cs = checkupStatus();
       const fmt = ds => { const [y, m, dd] = ds.split("-").map(Number); return `${dd}.${m}`; };
       return h("div", {
@@ -11170,17 +10849,23 @@ const SuggestionsTab = ({ profile, onUpdate }) => {
         h("div", { style: { fontSize: 13, color: T.muted, lineHeight: 1.5 } }, cs.due
           ? `הבדיקה האחרונה הייתה ב־${fmt(cs.last)}. שלח דוח, או פשוט שאל את Claude משהו: בפנייה הראשונה אחרי 30 יום הוא בודק את הרוטינה, את מה שסימנת מול מה שתוכנן, ואם יצאו מוצרים טובים יותר.`
           : `הבאה ב־${fmt(cs.next)} (עוד ${cs.daysLeft} ימים). חוץ מזה, ב־1 בכל חודש רצה בדיקה אוטומטית שמוסיפה כאן הצעות.`),
-        cs.due && h("div", { style: { marginTop: 12 } }, h(ReportButton, { profile, tabName: "💡 Ideas", purpose: "monthly-checkup", label: "✦ שלח דוח לבדיקה" })));
-    })(),
-    h("div", { "data-testid": "claude-changes", style: { background: T.card, border: `1px solid ${T.border}`, borderRadius: 18, padding: "14px 16px" } },
-      h("div", { style: { fontSize: 15, fontWeight: 600, color: T.text, marginBottom: 2 } }, "מה Claude שינה"),
-      h("div", { style: { fontSize: 12.5, color: T.muted, lineHeight: 1.5, marginBottom: 10 } }, "שינויים קטנים Claude עושה לבד ומדווח כאן. שינויים גדולים, כמו להוסיף, להוציא או להחליף מוצר, מופיעים כהצעה ומחכים לאישור שלך."),
-      CLAUDE_CHANGES.slice(0, 8).map((c, i) => h("div", { key: i, "data-testid": "claude-change", style: { display: "flex", gap: 10, fontSize: 13, color: T.text, lineHeight: 1.5, padding: "6px 0", borderTop: i ? `1px solid ${T.border}` : "none" } },
-        h("span", { style: { color: T.muted, flexShrink: 0, fontSize: 12, paddingTop: 1 } }, c.date.slice(8) + "." + String(+c.date.slice(5, 7))),
-        h("span", null, c.text)))),
-    IDEA_GROUPS.filter(([g]) => IDEAS.some(s => s.group === g)).map(([g, label]) => h("div", { key: g, "data-testid": `idea-group-${g}`, style: { display: "flex", flexDirection: "column", gap: 10 } },
+        cs.due && h("div", { style: { marginTop: 12 } }, h(ReportButton, { profile, tabName: "Insights", purpose: "monthly-checkup", label: "✦ שלח דוח לבדיקה" })));
+    };
+  return h("div", { dir: "rtl", "data-testid": "suggestions", style: { display: "flex", flexDirection: "column", gap: 14, fontFamily: "'Jost','Assistant',-apple-system,sans-serif", textAlign: "right" } },
+    checkupStatus().due && checkup(),
+    h("div", { "data-testid": "insights", style: { display: "flex", flexDirection: "column", gap: 10 } },
+      h("div", { style: { padding: "2px 6px 4px" } },
+        h("div", { style: { fontSize: 22, fontWeight: 500, color: T.text, fontFamily: serif } }, "תובנות"),
+        h("div", { "data-testid": "insights-basis", style: { fontSize: 13, color: T.muted, lineHeight: 1.5 } }, insights.items.length ? `לפי מה שסימנת ב־28 הימים האחרונים: ${insights.mornings} בקרים ו־${insights.evenings} ערבים.` : "עוד אין מספיק סימונים מ־28 הימים האחרונים. התובנות יופיעו כאן אחרי כמה ימים.")),
+      insights.items.map(x => h("div", { key: x.id, "data-testid": `insight-${x.id}`, style: { background: T.card, border: `1px solid ${T.border}`, borderRadius: 18, padding: "14px 16px" } },
+        h("div", { style: { fontSize: 15, fontWeight: 600, color: T.text, marginBottom: 4 } }, x.title),
+        h("div", { style: { fontSize: 13.5, color: T.text, lineHeight: 1.55 } }, x.body)))),
+    h("div", { style: { padding: "10px 6px 0" } },
+      h("div", { style: { fontSize: 22, fontWeight: 500, color: T.text, fontFamily: serif } }, "הצעות"),
+      h("div", { "data-testid": "suggestions-summary", style: { fontSize: 13, color: T.muted, lineHeight: 1.5 } }, sum.open || sum.accepted ? `${sum.open} ממתינות · ${sum.accepted} אושרו. אשר או דחה, ואז שלח ל־Claude עם ✦.` : "אין הצעות פתוחות כרגע.")),
+    IDEA_GROUPS.filter(([g]) => shown.some(s => s.group === g)).map(([g, label]) => h("div", { key: g, "data-testid": `idea-group-${g}`, style: { display: "flex", flexDirection: "column", gap: 10 } },
       h("div", { style: { fontSize: 12, fontWeight: 600, color: T.muted, letterSpacing: "0.04em", padding: "4px 6px 0" } }, label),
-      IDEAS.filter(s => s.group === g).map(s => {
+      shown.filter(s => s.group === g).map(s => {
         const dec = d[s.id] && d[s.id].decision;
         return h("div", {
           key: s.id, "data-testid": `suggestion-${s.id}`, "data-decision": dec || "open",
@@ -11195,7 +10880,8 @@ const SuggestionsTab = ({ profile, onUpdate }) => {
             : h("div", { style: { display: "flex", gap: 10 } },
                 btn("✓ אשר", T.green, T.greenSoft, () => onUpdate(decideSuggestion(profile, s.id, "accept")), `accept-${s.id}`),
                 btn("✕ דחה", T.muted, T.faint, () => onUpdate(decideSuggestion(profile, s.id, "reject")), `reject-${s.id}`)));
-      }))));
+      }))),
+    !checkupStatus().due && checkup());
 };
 // A face drawn in one fine line: opens the profiles.
 const FaceIcon = () => {
@@ -11319,7 +11005,7 @@ function App() {
   });
   const [, setNameTick] = useState(0);
   const activeName = personName(readPeople(), ACTIVE_ID);
-  const TABS = ["Calendar", "Profile", "Products", "Ideas"];
+  const TABS = ["Routine", "Profile", "Products", "Insights"];
   const [imgLoading, setImgLoading] = useState(false);
   const [imgError, setImgError] = useState("");
   // Meta cache-control tags are advisory — iOS's standalone home-screen
@@ -11779,8 +11465,8 @@ function App() {
       cursor: "pointer"
     }
   }, "⟳ Update available (v", newerVersion, ") — tap to refresh"), /*#__PURE__*/React.createElement("div", {
-    // Frozen at the top (Israel, 2026-11-28: the calendar's list view runs
-    // back months, with no way out short of scrolling all the way up). Its
+    // Frozen at the top (Israel, 2026-11-28: no way out of a long
+    // page short of scrolling all the way up). Its
     // height is published as --sr-tabbar-h so the calendar's own controls
     // can stick right under it. Below the modals (z-index 100+).
     "data-testid": "tab-bar",
@@ -11796,6 +11482,11 @@ function App() {
       top: 0,
       zIndex: 50
     }
+  }, /*#__PURE__*/React.createElement("div", {
+    // Centred on the screen, not on what the ✦ leaves: the left padding
+    // stands for its width (Israel, 2026-12-30).
+    "data-testid": "tabs",
+    style: { flex: "1 0 auto", display: "flex", justifyContent: "center", paddingLeft: 42 }
   }, TABS.map((tab, i) => i === 1 || i === 3 && ACTIVE_ID !== ME ? null : /*#__PURE__*/React.createElement("button", {
     key: tab,
     onClick: () => setActiveTab(i),
@@ -11825,7 +11516,7 @@ function App() {
       fontSize: 10,
       fontWeight: 600
     }
-  }, suggestionSummary(profile).open))), /*#__PURE__*/React.createElement(ReportButton, {
+  }, suggestionSummary(profile).open)))), /*#__PURE__*/React.createElement(ReportButton, {
     profile: profile,
     tabName: TABS[activeTab],
     inBar: true

@@ -15,9 +15,9 @@ await ctx.addInitScript(seed=>{const R=Date;const off=new R(2026,10,11,8,30).get
 const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.goto('http://localhost:8160/');await page.waitForSelector('[data-testid=usage-toggle]');
 const badge=page.locator('[data-testid=ideas-badge]');
-ok((await badge.innerText())===String(N),'the Ideas tab shows how many are waiting');
-const tabs=await page.locator('button',{hasText:'Ideas'}).first().boundingBox();ok(tabs&&tabs.x+tabs.width<=390,'the fourth tab fits the phone width');
-await page.locator('button',{hasText:'Ideas'}).first().click();await page.waitForSelector('[data-testid=suggestions]');
+ok((await badge.innerText())===String(N),'the Insights tab shows how many are waiting');
+const tabs=await page.locator('button',{hasText:'Insights'}).first().boundingBox();ok(tabs&&tabs.x+tabs.width<=390,'the fourth tab fits the phone width');
+await page.locator('button',{hasText:'Insights'}).first().click();await page.waitForSelector('[data-testid=suggestions]');
 ok((await page.locator('[data-testid=suggestions]').getAttribute('dir'))==='rtl','the page is right-to-left');
 ok((await page.locator('[data-testid^=suggestion-]').count())===N,'every card is shown');
 await page.screenshot({path:'ideas.png'});
@@ -30,7 +30,7 @@ await page.waitForTimeout(700);await page.reload();await page.waitForSelector('[
 ok((await badge.innerText())===String(N-2),'decisions survive a reload');
 const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem('skinritual_v4')).profile.suggestionDecisions);
 ok(stored&&stored[A]&&stored[A].decision==='accept'&&stored[B].decision==='reject','they are saved in the profile (and so in the report)');
-await page.locator('button',{hasText:'Ideas'}).first().click();await page.locator(`[data-testid=undo-${A}]`).click();await page.waitForTimeout(200);
+await page.locator('button',{hasText:'Insights'}).first().click();await page.locator(`[data-testid=undo-${A}]`).click();await page.waitForTimeout(200);
 ok((await page.locator(`[data-testid=suggestion-${A}]`).getAttribute('data-decision'))==='open','undo reopens the card');
 await page.screenshot({path:'ideas-decided.png'});
 ok(errors.length===0,'no page errors '+(errors[0]||''));

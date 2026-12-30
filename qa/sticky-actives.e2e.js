@@ -1,5 +1,4 @@
-// 2026-11-28: the tab bar and the List ⇄ Day toggle stay on screen however
-// far down the (long) list view goes; the Products tab shows how often each
+// 2026-11-28: the tab bar stays on screen however far down the page; the Products tab shows how often each
 // active runs.
 const {chromium}=require('playwright-core');const serve=require('./server');
 const {profile,P}=require('./fixture');const {loadApp}=require('./harness');
@@ -20,23 +19,15 @@ await ctx.addInitScript(seed=>{const R=Date;const off=new R(2026,10,28,11,40).ge
   localStorage.setItem('skinritual_v4',JSON.stringify({v:4,profile:seed}));},profile({products,logs,migrations:MIG}));
 const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.goto('http://localhost:8165/');await page.waitForSelector('[data-testid=calendar-controls]');
-// 1. list view, scrolled far down
-await page.locator('[data-testid=calendar-controls] button',{hasText:/^list$/i}).click();await page.waitForTimeout(300);
-const H=await page.evaluate(()=>document.documentElement.scrollHeight);ok(H>762*4,`the list is long (${H}px)`);
-await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight*0.7));await page.waitForTimeout(300);
-const tb=await page.locator('[data-testid=tab-bar]').boundingBox();const cc=await page.locator('[data-testid=calendar-controls]').boundingBox();
+// 1. the list view and its toggle are gone (2026-12-30); a long page keeps both bars
+ok(await page.locator('[data-testid=calendar-controls] button',{hasText:/^(list|day)$/i}).count()===0,'no List / Day toggle');
+const dt=await page.locator('[data-testid=calendar-date]').boundingBox();ok(Math.abs(dt.x+dt.width/2-375/2)<=2,'the date sits in the middle');
+ok(await page.locator('[data-testid=calendar-date]').evaluate(e=>e.scrollWidth<=e.clientWidth+1),'and is not cut off');
+await page.evaluate(()=>{document.body.style.minHeight='3000px';window.scrollTo(0,300)});await page.waitForTimeout(300);
+const tb=await page.locator('[data-testid=tab-bar]').boundingBox();
 ok(tb&&Math.abs(tb.y)<1,`the tab bar stays at the top (y=${tb&&Math.round(tb.y)})`);
-ok(cc&&cc.y>=tb.height-1&&cc.y<=tb.height+2,`the List/Day toggle sits right under it (y=${cc&&Math.round(cc.y)}, bar ${tb&&Math.round(tb.height)})`);
-const covered=await page.evaluate(()=>{const c=document.querySelector('[data-testid=calendar-controls]').getBoundingClientRect();const el=document.elementFromPoint(c.left+30,c.top+c.height/2);return !!el&&!!el.closest('[data-testid=calendar-controls]');});
-ok(covered,'nothing in the list draws over the toggle');
-await page.screenshot({path:'sticky-list.png'});
-await page.locator('[data-testid=calendar-controls] button',{hasText:/^day$/i}).click();await page.waitForTimeout(300);
-ok(await page.locator('[data-testid=calendar-date]').count()===1,'one tap on "Day" leaves the list from deep down');
-// 2. the tab bar also gets you out of the list from deep down
-await page.locator('[data-testid=calendar-controls] button',{hasText:/^list$/i}).click();await page.waitForTimeout(200);
-await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight*0.8));await page.waitForTimeout(200);
 await page.locator('[data-testid=tab-bar] button',{hasText:'Products'}).click();await page.waitForTimeout(300);
-ok(await page.locator('[data-testid=actives-card]').count()===1,'the tab bar works from deep in the list → Products tab');
+ok(await page.locator('[data-testid=actives-card]').count()===1,'the tab bar works from down the page → Products tab');
 // 3. the actives card
 await page.waitForSelector('[data-testid=active-row]',{timeout:8000});
 const rows=await page.$$eval('[data-testid=active-row]',els=>els.map(e=>e.dataset.key));

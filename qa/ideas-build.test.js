@@ -53,7 +53,7 @@ t('the built cards left the list; their decisions don\'t count as open',()=>{con
   ['ux-week-glance','ux-cleanup','ui-night-badge','ui-header','ui-dark','mech-monthly-ask','mech-auto','mech-backup','mech-rules','mech-checkin'].forEach(id=>assert.ok(!ids.includes(id),id));
   assert.strictEqual(new Set(ids).size,ids.length);
   const real=repPath?JSON.parse(fs.readFileSync(repPath,'utf8')).profile:{};const dec=real.suggestionDecisions||{};assert.strictEqual(get('suggestionSummary')(real).open,ids.filter(id=>!dec[id]).length);
-  assert.ok(get('CLAUDE_CHANGES').length>=1&&get('CLAUDE_CHANGES').every(c=>/^\d{4}-\d\d-\d\d$/.test(c.date)&&c.text));});
+});
 console.log('dark mode');
 t('Tel Aviv, Nov 30: sunrise ~06:22, sunset ~16:36; June 21 sunset ~19:49',()=>{const S=get('sunTimes');const m=d=>d.getUTCHours()*60+d.getUTCMinutes();
   const n=S(new Date(2026,10,30),32.08,34.81);assert.ok(Math.abs(m(n.sunrise)-(4*60+22))<=6&&Math.abs(m(n.sunset)-(14*60+36))<=6,`${n.sunrise.toISOString()} ${n.sunset.toISOString()}`);
@@ -62,10 +62,10 @@ t('auto: dark with the phone dark or after sunset; pinned light/dark win',()=>{c
   const night=new Date(get('sunTimes')(new Date(2026,10,30),32.08,get('lonFor')(noon)).sunset.getTime()+60000);
   assert.strictEqual(W('auto',noon,false),false);assert.strictEqual(W('auto',noon,true),true);assert.strictEqual(W('auto',night,false),true);
   assert.strictEqual(W('light',night,true),false);assert.strictEqual(W('dark',noon,false),true);});
-t('switching the theme recolors everything, the rank and list colors too; and back',()=>{const T=get('T'),A=get('applyTheme'),RS=get('RANK_STYLE'),LS=get('LIST_STATUS_STYLE'),FS=get('FIT_TIER_STYLE');
-  const light={bg:T.bg,card:T.card,green:RS.best.color,red:LS.missed.color,acc:FS.good.color};
-  A(true);assert.notStrictEqual(T.bg,light.bg);assert.strictEqual(T.card,get('THEME_DARK').card);assert.strictEqual(RS.best.color,get('THEME_DARK').green);assert.strictEqual(LS.missed.color,get('THEME_DARK').red);assert.strictEqual(FS.good.color,get('THEME_DARK').accent);
-  A(false);assert.deepStrictEqual({bg:T.bg,card:T.card,green:RS.best.color,red:LS.missed.color,acc:FS.good.color},light);
+t('switching the theme recolors everything, the rank colors too; and back',()=>{const T=get('T'),A=get('applyTheme'),RS=get('RANK_STYLE'),FS=get('FIT_TIER_STYLE');
+  const light={bg:T.bg,card:T.card,green:RS.best.color,acc:FS.good.color};
+  A(true);assert.notStrictEqual(T.bg,light.bg);assert.strictEqual(T.card,get('THEME_DARK').card);assert.strictEqual(RS.best.color,get('THEME_DARK').green);assert.strictEqual(FS.good.color,get('THEME_DARK').accent);
+  A(false);assert.deepStrictEqual({bg:T.bg,card:T.card,green:RS.best.color,acc:FS.good.color},light);
   Object.keys(get('THEME_LIGHT')).forEach(k=>assert.ok(k in get('THEME_DARK'),'dark has '+k));});
 t('the theme choice: auto unless "light" or "dark" is stored',()=>{const ls=get('localStorage');const R=get('readThemePref');
   assert.strictEqual(R(),'auto');ls.setItem('skinritual_theme','dark');assert.strictEqual(R(),'dark');ls.setItem('skinritual_theme','purple');assert.strictEqual(R(),'auto');ls.removeItem('skinritual_theme');});

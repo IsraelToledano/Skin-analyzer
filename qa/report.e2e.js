@@ -41,7 +41,7 @@ const open=async mode=>{
   const data=JSON.parse(files.find(f=>f.type==='text/plain').text);
   ok(data.kind==='skinritual-report'&&data.profile.products.length===3,'the data file has the routine data');
   ok(!('skinImgs' in data.profile)&&data.skinImgCount===1,'skin photos are left out');
-  ok(/Sep/.test(data.meta.screenDate||'')&&/Calendar/.test(data.meta.tab||''),'it records which screen and day were showing ('+data.meta.tab+', '+data.meta.screenDate+')');
+  ok(/Sep/.test(data.meta.screenDate||'')&&/Routine/.test(data.meta.tab||''),'it records which screen and day were showing ('+data.meta.tab+', '+data.meta.screenDate+')');
   ok(!data.meta.captureError,'the screen capture worked');
   await page.screenshot({path:'report.png'});
   ok(errors.length===0,'no page errors '+(errors[0]||''));await ctx.close();}
