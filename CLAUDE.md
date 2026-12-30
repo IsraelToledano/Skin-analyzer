@@ -115,6 +115,14 @@ these hosts, so screenshots here show the initial — `qa/shots.js` (with
 `qa/fontroute.js` serving the real fonts from /tmp/fonts) is for checking
 the look.
 
+## Profiles (2026-12-30, his word: a face in the header)
+
+The face button opens the profiles and each one's skin attributes (the Profile
+tab is gone). "me" is Israel: `skinritual_v4`, migrations, backup, Ideas.
+Other profiles live in `skinritual_v4:<id>`, start blank and get none of
+these; switching reloads the app. The routine's rules and product reviews were
+written for his skin. `qa/profiles.e2e.js`.
+
 ## Deploy
 
 Bump `APP_VERSION` (YYYY-MM-DD.N) on every push; commit with the attribution
