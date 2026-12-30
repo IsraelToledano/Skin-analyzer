@@ -61,6 +61,9 @@ t('nothing before the add changes, and the other session only from the next morn
           // out of that morning — so an evening add on a later day may change
           // that day's morning; today's morning, already over, holds)
           const mustHold=kd<d||(ks!==s&&(s==='am'||kd<d||kd===d&&d===T));
+          // (since 2026-12-30 a leave-on acid added to a morning takes that
+          // evening's acid out, so the evenings from that day on may move)
+          if(s==='am'&&ks==='pm'&&kd>=d&&get('isAcidEveningStep')(p))return;
           if(mustHold)assert.strictEqual(after[k],base[k],`${p.genericName} on ${d}:${s} changed ${k}`)});
       });
     }}

@@ -222,7 +222,7 @@ try { if (typeof window !== "undefined" && typeof document !== "undefined" && ty
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2026-12-30.1";
+const APP_VERSION = "2026-12-30.2";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -857,6 +857,8 @@ const CATEGORY_COLORS = {
 // none found yet: the azelaic pack (its brand isn't in the data). An entry may
 // list several URLs: when one won't load, the next is tried (2026-12-29).
 const PRODUCT_IMAGES = [
+  ["purito.*panthenol|panthenol.*purito", "https://sokoglam.com/cdn/shop/files/Soko-Glam-Purito-Seoul-Mighty-Bamboo-Panthenol-Cream.jpg?v=1752798312"],
+  ["gf 15%", "https://theordinary.com/dw/image/v2/BFKJ_PRD/on/demandware.static/-/Sites-deciem-master/default/dwb99bbad3/Images/products/The%20Ordinary/ORD-gf-15-pct-packshot.png?sw=800&sh=800&sm=fit"],
   ["salicylic acid 2% solution", "https://theordinary.com/dw/image/v2/BFKJ_PRD/on/demandware.static/-/Sites-deciem-master/default/dwc17b2bd6/Images/products/The%20Ordinary/rdn-salicylic-acid-2pct-solution-otc.png?sw=800&sh=800&sm=fit"],
   ["one step peel", ["https://livelovespa.com/cdn/shop/files/One_Step_Peel_Box_1113x1113_afc2ce91-797c-4c09-b8c3-5ed38ba95f26.png?v=1774468512", "https://www.dealcosmetics.co.il/cdn/shop/files/64fdf06ffd66bf4f599c24f3.450.1x1.webp?v=1788952535"]],
   ["jason.*vitamin e|vitamin e.*32,?000", "https://incidecoder-content.storage.googleapis.com/44c508e4-fbe5-4b01-8d89-1749da7ef249/products/jason-vitamin-e-32-000-iu/jason-vitamin-e-32-000-iu_front_photo_original.jpeg"],
@@ -4878,6 +4880,18 @@ const MIGRATIONS = [{
     next[i] = { ...procs[i], plan: "month5" };
     return { ...profile, products, procedures: next };
   }
+}, {
+  id: "dup_salicylic_photo_v1",
+  // Israel, 2026-12-30: photographed the box of The Ordinary Salicylic Acid 2%
+  // Solution to add it; it was already in the library (his old "Solution"
+  // entry). This one entry, only while it's still unnamed and unscheduled,
+  // goes to the recently deleted list, photo and all.
+  apply: profile => {
+    const products = profile.products || [];
+    const dup = products.find(p => p && p.id === 1798647666166 && p.genericName === UNNAMED_PRODUCT && !p.scheduled);
+    if (!dup || !products.some(p => p && p !== dup && /salicylic acid 2% solution/i.test(p.genericName || ""))) return profile;
+    return { ...profile, products: products.filter(p => p !== dup), removedProducts: [{ ...dup, genericName: "Salicylic Acid 2% Solution (duplicate)", brandName: "The Ordinary", removedAt: todayStr() }, ...(profile.removedProducts || [])].slice(0, TRASH_LIMIT) };
+  }
 }];
 const applyMigrations = profile => {
   if (!profile) return profile;
@@ -5920,7 +5934,7 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
     if (dayPins.length) {
       logs.forEach(l => {
         if (l.date !== ds || l.session !== session || !l.done || placedIds.has(l.productId)) return;
-        if (!sessionProducts.some(p => p.id === l.productId) && !dayPins.some(pin => pin.productId === l.productId)) return;
+        if (!sessionProducts.some(p => p.id === l.productId) && !fixedHere.some(p => p.id === l.productId) && !dayPins.some(pin => pin.productId === l.productId)) return;
         dayList.push({ productId: l.productId, carried: false });
         lastServed[l.productId] = ds;
         servedCount[l.productId] = (servedCount[l.productId] || 0) + 1;
@@ -5942,7 +5956,29 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
       }
       const role = rotationRoleFor(byId.get(pin.productId));
       if (role) pinnedRoleOn[role] = ds;
+      // A leave-on strong active he put in himself takes out what it clashes
+      // with, fixed days included (2026-12-30: the BHA swapped into a morning
+      // left the vitamin C standing next to it). A wash only passes over.
+      const added = byId.get(pin.productId);
+      if (!isRinseOffProduct(added) && strongGroupsOf(added).length) (products || []).forEach(p => {
+        if (!p || placedIds.has(p.id) || dayPins.some(x => x.productId === p.id)) return;
+        const type = detectType(p);
+        if (!isRinseOffProduct(p) && (productsConflict(added, p) || session === "am" && isAcidEveningStep(added) && (type === "vitc" || isAzelaic(p)))) excludedToday.add(p.id);
+        // and the acid wash gives way to the gentle one
+        if (session === "am" && isAcidEveningStep(added) && isAcidWash(p) && (products || []).some(q => q && q.scheduled && detectType(q) === "cleanser" && !isAcidWash(q))) excludedToday.add(p.id);
+      });
     });
+    // One leave-on acid a day: used (or put) in the morning, the evening's
+    // sits out (2026-12-30: the Paula's Choice was on both ends of the day).
+    if (session === "pm") {
+      const amLogs = logs.filter(l => l.date === ds && l.session === "am");
+      const amIds = new Set([...amLogs.filter(l => l.done).map(l => l.productId), ...pins.filter(x => x.date === ds && x.session === "am" && !amLogs.some(l => l.productId === x.productId && l.skipped && !l.done)).map(x => x.productId)]);
+      if ([...amIds].some(id => byId.has(id) && isAcidEveningStep(byId.get(id)))) {
+        // one he already ticked tonight happened: it stays, and counts
+        const doneTonight = new Set(logs.filter(l => l.date === ds && l.session === "pm" && l.done).map(l => l.productId));
+        (products || []).forEach(p => { if (p && !placedIds.has(p.id) && !doneTonight.has(p.id) && isAcidEveningStep(p)) excludedToday.add(p.id); });
+      }
+    }
     let recoveryMorning = false;
     let acidLastNight = false;
     // a peel of any strength (the One Step too), or any AHA, ran last night
@@ -10994,6 +11030,9 @@ const ReportButton = ({ profile, tabName, inBar, purpose, label }) => {
 // a built or withdrawn card is removed from the list, its decision stays.
 const IDEA_GROUPS = [["ux", "חוויית שימוש"], ["ui", "עיצוב"], ["mech", "בדיקה חודשית"]];
 const IDEAS = [
+  { id: "chk-0109-rest", group: "mech", title: "9.1: ערב מנוחה במקום גליקולית", body: "באותו שבוע כבר יש שני ערבי BHA ושלושה ערבי טרטינואין. במקום הגליקולית יהיה ערב לחות, ובבוקר של 9.1 ה־Cetaphil במקום ה־Anua, כי הוספת אותו בעצמך ארבע פעמים בחמישה ימים. המחיר: הטונר הגליקולי יחזור רק במאי. בפילינג של 23.1 יש חומצה גליקולית." },
+  { id: "chk-0120-rest", group: "mech", title: "20.1: מנוחה במקום BHA", body: "הערב הזה סוגר חמישה ערבים פעילים ברצף, שלושה ימים לפני הפילינג החזק של 23.1. שאר ערבי ה־BHA נשארים, והפילינג עצמו כולל 2% חומצה סליצילית." },
+  { id: "chk-selftan-out", group: "mech", title: "להוציא את השיזוף העצמי מהשגרה", body: "הוא תוכנן ארבע פעמים בדצמבר ולא השתמשת בו אף פעם. הבא מתוכנן ל־2.1. שני המוצרים יישארו ברשימה, ותוכל להוסיף אותם בעצמך כשתרצה." },
   { id: "ux-compact-rows", group: "ux", title: "שורות קצרות ברוטינה", body: "כל שלב בשורה אחת. Swap ו־Skip נפתחים בלחיצה על השלב במקום לתפוס מקום בכל שורה. היום חמישה שלבים לא נכנסים במסך אחד." },
   { id: "ux-finished", group: "ux", title: "כפתור \"נגמר\" למוצר", body: "לחיצה אחת כשמוצר נגמר: הוא יוצא מהרוטינה, החלופה שמחכה על המדף נכנסת במקומו, ו־Claude רואה את זה בדוח הבא." },
   { id: "ux-missed-quiet", group: "ux", title: "ימים שלא סומנו", body: "ברשימה, כל שלב שלא סומן מקבל \"Missed\" באדום, גם בימי טיול. במקום זה: אפור שקט, וכפתור \"סמן את כל היום כבוצע\" לימים שעברו." },
@@ -11006,7 +11045,7 @@ const IDEAS = [
 // LAST_CHECKUP forward with the push that carries a check-up's results; 30
 // days on, this page asks for a report. (Claude also runs one on its own at
 // his first question after the 30 days.)
-const LAST_CHECKUP = "2026-11-30";
+const LAST_CHECKUP = "2026-12-30";
 const CHECKUP_EVERY_DAYS = 30;
 const checkupStatus = (today = todayStr(), last = LAST_CHECKUP) => {
   const next = addDaysStr(last, CHECKUP_EVERY_DAYS);
@@ -11016,6 +11055,8 @@ const checkupStatus = (today = todayStr(), last = LAST_CHECKUP) => {
 // and listed here; big ones (adding, removing or replacing a product) come
 // as a card above and wait for him. Newest first.
 const CLAUDE_CHANGES = [
+  { date: "2026-12-30", text: "בדיקה חודשית. תוקן: חומצה שהוספת לבוקר מוציאה ממנו את ויטמין C והאזלאית, והחומצה של אותו ערב יורדת. לפני כן ה־Paula's Choice הופיע בבוקר ובערב." },
+  { date: "2026-12-30", text: "המוצר החדש מהתמונה הוא Salicylic Acid 2% שכבר היה ברשימה, אז הכפול הוצא. נוספו תמונות ל־Purito ול־GF 15%." },
   { date: "2026-12-29", text: "תוכנית חודשית חדשה שאישרת: BHA בערך פעמיים בשבוע, הפילינג ב־23.1 (ארבעה שבועות אחרי הקודם), ו־Salicylic Acid 2% של The Ordinary נכנסת בתורות עם ה־Paula's Choice." },
   { date: "2026-12-29", text: "הכפתור Schedule מנתח את ארבעת השבועות הקרובים ומציע תזמון, או אומר שאין צורך במוצר. שום דבר לא נכנס לשגרה בלי Add to routine." },
   { date: "2026-12-29", text: "מוצר שלא כדאי לקנות שוב מסומן Don't rebuy, עם הסיבה. תוקנו המלצות שסתרו את הדירוג, כמו Ginseng מול Snail 96." },

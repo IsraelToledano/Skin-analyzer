@@ -57,7 +57,7 @@ const open=async({hour=9,scheme='light',theme=null,seedX={}}={})=>{
 {const {ctx,page}=await open({hour:21,theme:'light'});ok((await page.evaluate(()=>document.documentElement.dataset.theme))==='light','pinned Light stays light at night');await ctx.close();}
 // 3. Ideas page
 {const {ctx,page,errors}=await open({hour:9});await page.click('[data-testid=tab-bar] button:has-text("Ideas")');await page.waitForSelector('[data-testid=checkup-card]');
-  ok((await page.getAttribute('[data-testid=checkup-card]','data-due'))==='0'&&/30\.12/.test(await page.innerText('[data-testid=checkup-card]')),'check-up card: next on 30.12');
+  ok((await page.getAttribute('[data-testid=checkup-card]','data-due'))==='0'&&/29\.0?1/.test(await page.innerText('[data-testid=checkup-card]')),'check-up card: next on 29.1');
   ok(await page.locator('[data-testid=claude-change]').count()>=3,'"what Claude changed" lists the changes');
   ok(await page.locator('[data-testid^=suggestion-ux-week-glance],[data-testid^=suggestion-ui-dark],[data-testid^=suggestion-mech-backup]').count()===0,'built cards are gone');
   ok(errors.length===0,'no page errors');await ctx.close();}
