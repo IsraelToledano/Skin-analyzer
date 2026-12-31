@@ -222,7 +222,7 @@ try { if (typeof window !== "undefined" && typeof document !== "undefined" && ty
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2026-12-30.5";
+const APP_VERSION = "2026-12-31.1";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -853,10 +853,11 @@ const CATEGORY_COLORS = {
 // directly), or the retailer's own photo where INCIdecoder has none. Matched
 // against brand + name, first hit wins; a product's own `imageUrl` (if one
 // is ever set) comes first. A product he adds later has none until he asks
-// Claude to find one — it shows a quiet monogram tile instead. Products with
-// none found yet: the azelaic pack (its brand isn't in the data). An entry may
+// Claude to find one — it shows a quiet monogram tile instead.
+// An entry may be a file in photos/ (one he took), or may
 // list several URLs: when one won't load, the next is tried (2026-12-29).
 const PRODUCT_IMAGES = [
+  ["skinoren", "photos/skinoren.jpg"], // his own photo of the tube (2026-12-31), served with the app
   ["purito.*panthenol|panthenol.*purito", "https://sokoglam.com/cdn/shop/files/Soko-Glam-Purito-Seoul-Mighty-Bamboo-Panthenol-Cream.jpg?v=1752798312"],
   ["gf 15%", "https://theordinary.com/dw/image/v2/BFKJ_PRD/on/demandware.static/-/Sites-deciem-master/default/dwb99bbad3/Images/products/The%20Ordinary/ORD-gf-15-pct-packshot.png?sw=800&sh=800&sm=fit"],
   ["salicylic acid 2% solution", "https://theordinary.com/dw/image/v2/BFKJ_PRD/on/demandware.static/-/Sites-deciem-master/default/dwc17b2bd6/Images/products/The%20Ordinary/rdn-salicylic-acid-2pct-solution-otc.png?sw=800&sh=800&sm=fit"],
@@ -4914,6 +4915,11 @@ const MIGRATIONS = [{
   // Israel, 2026-12-30 ("תוציא"): three skips against two uses in four weeks.
   // Out of the routine, still in the library.
   apply: profile => ({ ...profile, products: (profile.products || []).map(p => p && p.scheduled && /petitf[ée]e/i.test(p.brandName || "") && /lip/i.test(`${p.genericName || ""} ${p.brandName}`) ? { ...p, scheduled: false, nextDate: "", fixedDays: [] } : p) })
+}, {
+  id: "azelaic_is_skinoren_v1",
+  // Israel, 2026-12-31: a photo of the tube — the Thai 20% azelaic is Skinoren
+  // Cream. Name only; a name he typed himself stays.
+  apply: profile => ({ ...profile, products: (profile.products || []).map(p => p && p.brandName === "Azelaic acid 20% (Thai pharmacy pack, Nov 2026 trip)" ? { ...p, brandName: "Skinoren Cream" } : p) })
 }];
 const applyMigrations = profile => {
   if (!profile) return profile;

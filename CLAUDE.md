@@ -111,7 +111,7 @@ its photo — the pack centred on white (packshots are shot on white) inside a l
 the product's INCIdecoder page (`incidecoder-content.storage.googleapis.com`,
 public and stable — fetch the page through `inkeedecoder.com` with WebFetch
 and take the product image src), or the retailer's own photo when it has
-none; an entry may list fallbacks. A product without one shows its brand initial and "No photo yet · ask
+none, or a photo he took, cropped onto white in `photos/`; an entry may list fallbacks. A product without one shows its brand initial and "No photo yet · ask
 Claude to find one"; when he asks, add an entry. The sandbox can't load
 these hosts, so screenshots here show the initial — `qa/shots.js` (with
 `qa/fontroute.js` serving the real fonts from /tmp/fonts) is for checking
