@@ -19,20 +19,20 @@ await ctx.addInitScript(({seed})=>{const R=Date;let off=new R(2026,8,20,20,30).g
   localStorage.setItem('skinritual_v4',JSON.stringify({v:4,profile:seed}));},{seed:profile({products,migrations:MIG})});
 const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.goto('http://localhost:8155/');await page.waitForSelector('[data-testid=usage-toggle]');
-const row=name=>page.locator('div[style*="flex-wrap"]',{has:page.locator(`span:has-text("${name}")`)}).last();
-const tick=async name=>{await row(name).locator('span',{hasText:name}).first().click();await page.waitForTimeout(150);};
+const row=name=>page.locator('[data-testid=step-card]',{has:page.locator(`[data-name*="${name}" i],[data-brand*="${name}" i]`)}).last();
+const tick=async name=>{await row(name).locator('[data-testid=step-check]').click();await page.waitForTimeout(150);};
 const toast=page.locator('[data-testid=step-tip]');
 // 1. tick the cleanser → tip for the retinoid
 await tick('Gel Cleanser');
 ok(await toast.count()===1,'ticking the cleanser shows a tip');
 const txt=(await toast.innerText()).replace(/\s+/g,' ');console.log('   tip:',txt);
-ok(/Before Topical Retinoid/.test(txt)&&/completely dry/.test(txt),'it says to wait until skin is completely dry before the retinoid');
+ok(/Before (Topical Retinoid|Ret-Avit)/.test(txt)&&/completely dry/.test(txt),'it says to wait until skin is completely dry before the retinoid');
 await page.screenshot({path:'step-tip.png'});
 ok(await page.locator('[data-testid=step-tip-countdown]').count()===1,'that tip says to wait, so it counts down');
 await page.locator('[data-testid=step-tip-close]').click();await page.waitForTimeout(150);ok(await toast.count()===0,'✕ closes it');
 // 2. a tip with no wait in it stays up for its reading time (at least a minute), then closes itself
 await tick('water gel moisturizer');
-ok(await toast.count()===1&&/Before overnight lip sleeping mask/.test(await toast.innerText()),'ticking the moisturizer shows the lip-mask tip');
+ok(await toast.count()===1&&/Before Overnight Lip Sleeping Mask/.test(await toast.innerText()),'ticking the moisturizer shows the lip-mask tip');
 ok(await page.locator('[data-testid=step-tip-countdown]').count()===0,'no countdown on a tip with no wait');
 const rs=+(await toast.getAttribute('data-read'));ok(rs>=60,`its reading time is at least a minute (${rs} s)`);
 await page.waitForTimeout(6000);ok(await toast.count()===1,'still up after 6 seconds (it used to vanish after 5)');

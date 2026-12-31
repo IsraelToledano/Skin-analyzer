@@ -34,21 +34,26 @@ const open=async({hour=9,scheme='light',theme=null,seedX={}}={})=>{
   ok(await page.locator('[data-testid=skin-checkin]').count()===0,'and stays answered after a reload');
   // header
   ok(await page.locator('button:has-text("Sync")').count()===0,'no Sync button in the header');
-  await page.click('[data-testid=header-menu]');
-  ok(await page.locator('[data-testid=menu-sync]').count()===1&&await page.locator('[data-testid=refresh-app]').count()===1&&await page.locator('[data-testid=menu-theme]').count()===1,'⋯ holds Sync & backup, Appearance and Load latest');
-  ok((await page.getAttribute('[data-testid=menu-theme]','data-pref'))==='auto'&&/light now/.test(await page.innerText('[data-testid=menu-theme]')),'Appearance: Auto (light now) at 9:00');
-  await page.click('[data-testid=menu-theme]');await page.waitForTimeout(150);
+  // Settings (2026-12-31): one screen for the profile, appearance, sync and the update; ✕ goes back
+  await page.click('[data-testid=tab-bar] button:has-text("Products")');await page.click('[data-testid=settings-button]');
+  for(const id of ['menu-profile','menu-theme','menu-sync','refresh-app'])ok(await page.locator(`[data-testid=${id}]`).count()===1,'Settings holds '+id);
+  ok((await page.getAttribute('[data-testid=menu-theme]','data-pref'))==='auto'&&/light now/.test(await page.innerText('[data-testid=settings]')),'Appearance: Auto (light now) at 9:00');
+  await page.click('[data-testid=theme-dark]');await page.waitForTimeout(150);
   ok((await page.evaluate(()=>document.documentElement.dataset.theme))==='dark'&&(await page.getAttribute('[data-testid=menu-theme]','data-pref'))==='dark','→ Dark');
   const bg=await page.evaluate(()=>getComputedStyle(document.body).backgroundColor);ok(bg==='rgb(11, 11, 11)','dark background, black #0B0B0B ('+bg+')');
-  await page.click('[data-testid=menu-theme]');await page.waitForTimeout(150);
-  ok((await page.evaluate(()=>document.documentElement.dataset.theme))==='light','→ Light');
-  await page.click('[data-testid=menu-theme]');await page.waitForTimeout(150);
+  await page.click('[data-testid=theme-light]');await page.waitForTimeout(150);ok((await page.evaluate(()=>document.documentElement.dataset.theme))==='light','→ Light');
+  await page.click('[data-testid=theme-auto]');await page.waitForTimeout(150);
   ok((await page.getAttribute('[data-testid=menu-theme]','data-pref'))==='auto'&&await page.evaluate(()=>localStorage.getItem('skinritual_theme'))===null,'→ back to Auto');
-  await page.mouse.click(20,700);await page.waitForTimeout(150);ok(await page.locator('[data-testid=header-menu-list]').count()===0,'a tap outside closes the menu');
-  // ✦ in the tab bar, reachable while scrolled
+  await page.click('[data-testid=menu-profile]');ok(await page.locator('[data-testid=person-row]').count()===1,'Profile opens inside Settings');
+  await page.click('[data-testid=settings-back]');ok(await page.locator('[data-testid=menu-sync]').count()===1,'‹ goes back to Settings');
+  await page.click('[data-testid=menu-profile]');await page.click('[data-testid=settings-close]');await page.waitForTimeout(150);
+  ok(await page.locator('[data-testid=settings]').count()===0&&await page.locator('[data-testid=product-row]').count()>0,'✕ leaves Settings, back to the tab he was on');
+  await page.click('[data-testid=settings-button]');await page.click('[data-testid=settings-button]');ok(await page.locator('[data-testid=settings]').count()===0,'the gear closes it too');
+  await page.click('[data-testid=tab-bar] button:has-text("Routine")');
+  // ✦ at the bottom, reachable while scrolled
   await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));await page.waitForTimeout(200);
   const box=await page.locator('[data-testid=report-button]').boundingBox();const tb=await page.locator('[data-testid=tab-bar]').boundingBox();
-  ok(box&&tb&&box.y>=tb.y&&box.y+box.height<=tb.y+tb.height+1&&box.x>300&&box.y+box.height<=762,'✦ sits at the end of the sticky tab bar, on screen while scrolled ('+(box&&[Math.round(box.x),Math.round(box.y)])+')');
+  ok(box&&tb&&box.y>600&&box.x>300&&box.y+box.height<=762,'✦ sits at the bottom, on screen while scrolled ('+(box&&[Math.round(box.x),Math.round(box.y)])+')');
   ok(errors.length===0,'no page errors '+(errors[0]||''));await ctx.close();}
 // 2. after sunset in Israel: dark by itself; phone dark at noon too; pinned light wins
 {const {ctx,page}=await open({hour:17});ok((await page.evaluate(()=>document.documentElement.dataset.theme))==='dark','17:00 (after sunset): dark');await ctx.close();}
@@ -66,7 +71,7 @@ const open=async({hour=9,scheme='light',theme=null,seedX={}}={})=>{
   await page.route('https://api.github.com/**',async route=>{const r=route.request();
     if(r.method()==='GET')return route.fulfill({status:404,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{}'});
     puts.push({url:r.url(),auth:r.headers()['authorization'],body:r.postData()});return route.fulfill({status:201,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{"content":{}}'});});
-  await page.click('[data-testid=header-menu]');await page.click('[data-testid=menu-sync]');await page.waitForSelector('[data-testid=backup-panel]');
+  await page.click('[data-testid=settings-button]');await page.click('[data-testid=menu-sync]');await page.waitForSelector('[data-testid=backup-panel]');
   ok(await page.isDisabled('[data-testid=backup-save]'),'"Turn on" waits for a repository and a token');
   await page.fill('[data-testid=backup-repo]','IsraelToledano/skin-ritual-backup');await page.fill('[data-testid=backup-token]','github_pat_'+'z'.repeat(40));
   await page.click('[data-testid=backup-save]');await page.waitForSelector('[data-testid=backup-status]');await page.waitForTimeout(300);

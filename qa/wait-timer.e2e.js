@@ -19,8 +19,8 @@ await ctx.addInitScript(({seed})=>{const R=Date;let off=new R(2026,8,20,20,30).g
   localStorage.setItem('skinritual_v4',JSON.stringify({v:4,profile:seed}));},{seed:profile({products,migrations:MIG})});
 const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.goto('http://localhost:8162/');await page.waitForSelector('[data-testid=usage-toggle]');
-const row=name=>page.locator('div[style*="flex-wrap"]',{has:page.locator(`span:has-text("${name}")`)}).last();
-const tick=async name=>{await row(name).locator('span',{hasText:name}).first().click();await page.waitForTimeout(200);};
+const row=name=>page.locator('[data-testid=step-card]',{has:page.locator(`[data-name*="${name}" i],[data-brand*="${name}" i]`)}).last();
+const tick=async name=>{await row(name).locator('[data-testid=step-check]').click();await page.waitForTimeout(200);};
 const toast=page.locator('[data-testid=step-tip]');const cd=page.locator('[data-testid=step-tip-countdown]');
 // 1. cleanser → retinoid: "wait about 10 minutes" → a 10:00 countdown
 await tick('Gel Cleanser');

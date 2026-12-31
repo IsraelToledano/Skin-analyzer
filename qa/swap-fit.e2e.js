@@ -20,22 +20,22 @@ await ctx.addInitScript(({seed})=>{const R=Date;const fx=new R(2026,10,29,21,30)
   if(!localStorage.getItem('skinritual_v4'))localStorage.setItem('skinritual_v4',JSON.stringify({v:4,profile:seed}));},{seed:profile({products,logs,pins:[{id:1,date:'2026-11-29',session:'pm',productId:10,bumps:[]}],migrations:MIG})});
 const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.goto('http://localhost:8165/');await page.waitForSelector('[data-testid=usage-toggle]');
-const row=n=>page.locator('div[style*="flex-wrap"]',{has:page.locator(`span:has-text("${n}")`)}).last();
+const row=n=>page.locator('[data-testid=step-card]',{has:page.locator(`[data-name*="${n}" i],[data-brand*="${n}" i]`)}).last();
 const blocks=async()=>page.$$eval('[data-testid=picker-block]',bs=>bs.map(b=>({title:b.innerText.split('\n')[0],text:b.innerText})));
 // 1. swap the gel wash
 await row('8 Hyaluronic').getByRole('button',{name:/Swap/}).click();await page.waitForSelector('[data-testid=picker-row]');
 let bl=await blocks();
 const great=bl.find(x=>/Great fit/.test(x.title)),weak=bl.find(x=>/Not a great fit/.test(x.title));
-ok(!great||!/cleansing oil/.test(great.text),'the oil is not a "Great fit" for the wash');
-ok(!bl.some(x=>/^Good fit/.test(x.title)&&/cleansing oil/.test(x.text)),'nor a "Good fit"');
-ok(weak&&/cleansing oil/.test(weak.text),'it sits under "Not a great fit"');
+ok(!great||!/cleansing oil/i.test(great.text),'the oil is not a "Great fit" for the wash');
+ok(!bl.some(x=>/^Good fit/.test(x.title)&&/cleansing oil/i.test(x.text)),'nor a "Good fit"');
+ok(weak&&/cleansing oil/i.test(weak.text),'it sits under "Not a great fit"');
 ok(/first step.*doesn't replace the wash/.test(weak&&weak.text),'with the reason under it');
 const first=await page.locator('[data-testid=picker-block]').first().locator('[data-testid=picker-row]').first().innerText();
 ok(/Purifying Gel Cleanser/.test(first),'the Caudalie gel wash is the first choice ('+first.split('\n')[0]+')');
 await page.screenshot({path:'swap-fit.png'});
 const shot=await page.evaluate(()=>[...document.querySelectorAll('button')].filter(b=>/^[×✕]$/.test(b.innerText.trim())).length);
 await page.evaluate(()=>{const bs=[...document.querySelectorAll('button')].filter(b=>/^[×✕]$/.test(b.innerText.trim()));bs[bs.length-1].click();});await page.waitForTimeout(300);
-console.log('   (day:',(await page.$$eval('[data-testid=usage-toggle]',bs=>bs.map(b=>b.closest('div[style*="flex-wrap"]').innerText.split('\n')[0]))).join(' | '),')');
+console.log('   (day:',(await page.$$eval('[data-testid=usage-toggle]',bs=>bs.map(b=>b.closest('[data-testid=step-card]').querySelector('[data-testid=step-name]').dataset.name))).join(' | '),')');
 // 2. swap the hydrating mask: the clay masks the night after Détox say so
 await row('hydrating cream mask').getByRole('button',{name:/Swap/}).click();await page.waitForSelector('[data-testid=picker-row]');
 const notes=await page.$$eval('[data-testid=picker-note]',ns=>ns.map(n=>n.innerText));

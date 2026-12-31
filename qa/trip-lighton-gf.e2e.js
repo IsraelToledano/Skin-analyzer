@@ -41,7 +41,7 @@ const run=async(b,port,seed,label,shot)=>{
   const again=await page.evaluate(()=>JSON.parse(localStorage.getItem('skinritual_v4')).profile);
   ok(again.products.length===saved.products.length&&JSON.stringify(again.procedures)===JSON.stringify(saved.procedures),label+': a reload adds nothing twice');
   await page.locator('button',{hasText:'Products'}).first().click();await page.waitForTimeout(300);t=await body();
-  ok(t.includes('Light On Serum (Beauty of Joseon)')&&t.includes('GF 15% Solution (The Ordinary)'),label+': both are in the Products tab');
+  ok(t.includes('Light On Serum')&&t.includes('GF 15% Solution'),label+': both are in the Products tab');
   await page.screenshot({path:shot+'-products.png',fullPage:true});
   ok(errors.length===0,label+': no page errors '+(errors[0]||''));
   await ctx.close();

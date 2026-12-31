@@ -20,9 +20,9 @@ await ctx.addInitScript(seed=>{const R=Date;const fx=new R(2026,8,20,8,30).getTi
 const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.goto('http://localhost:8161/');await page.waitForSelector('[data-testid=usage-toggle]');
 const cards=page.locator('[data-testid=usage-toggle]');
-const idx=async name=>page.evaluate(n=>[...document.querySelectorAll('[data-testid=usage-toggle]')].findIndex(b=>b.closest('div[style*="flex-wrap"]').innerText.includes(n)),name);
-const open=async name=>{await cards.nth(await idx(name)).click();await page.waitForSelector('[data-testid=usage-panel] [data-testid=ingredient-facts]');return page.locator('[data-testid=usage-panel]');};
-const row=name=>page.locator('div[style*="flex-wrap"]',{has:page.locator(`span:has-text("${name}")`)}).last();
+const idx=async name=>page.evaluate(n=>[...document.querySelectorAll('[data-testid=usage-toggle]')].findIndex(b=>{const d=b.closest('[data-testid=step-card]').querySelector('[data-testid=step-name]').dataset;return `${d.name} ${d.brand}`.includes(n)}),name);
+const open=async name=>{await cards.nth(await idx(name)).click();for(const k of ['about','step','ingredients']){const m=page.locator(`[data-testid=more-${k}]`);if(await m.count())await m.click();}await page.waitForSelector('[data-testid=usage-panel] [data-testid=ingredient-facts]');return page.locator('[data-testid=usage-panel]');};
+const row=name=>page.locator('[data-testid=step-card]',{has:page.locator(`[data-name*="${name}" i],[data-brand*="${name}" i]`)}).last();
 const close=async name=>{await cards.nth(await idx(name)).click();await page.waitForTimeout(150);};
 // 1. a product whose full list was checked
 let panel=await open('Ginseng Essence Water');let txt=await panel.innerText();
@@ -33,8 +33,8 @@ ok((await panel.locator('[data-testid=ingredient-facts]').getAttribute('data-inc
 ok(/KEY INGREDIENTS/i.test(txt)&&/Niacinamide, 2%/.test(txt)&&/Adenosine/.test(txt),'its key ingredients are listed (2% niacinamide, adenosine)');
 ok((await panel.locator('[data-testid=inci-checked]').count())===1&&(await panel.locator('[data-testid=inci-missing]').count())===0,'a checked list shows the ✓ line, not the photo request');
 ok(!/marketing claims/i.test(txt),'no marketing claim sold as a reason it works');
-const order=['What it is','Key ingredients','Why it sits here'].map(s=>txt.toLowerCase().indexOf(s.toLowerCase()));
-ok(order.every(i=>i>=0)&&order[0]<order[1]&&order[1]<order[2],'key ingredients sit between "What it is" and "Why it sits here"');
+const order=['Why it works for you','Watch out for','What it is','Why it sits here','Key ingredients'].map(s=>txt.toLowerCase().indexOf(s.toLowerCase()));
+ok(order.every(i=>i>=0)&&order.every((x,i)=>!i||x>order[i-1]),'his order: why it works, watch out, what it is, why here, ingredients');
 await page.screenshot({path:'ingredients-checked.png'});
 await close('Ginseng Essence Water');
 // 2. a reviewed product whose list hasn't been checked
@@ -51,12 +51,6 @@ await close('Sunscreen Serum');
 panel=await open('Mystery Serum');
 ok(/Not reviewed yet/.test(await panel.locator('[data-testid=inci-missing]').innerText()),'an unreviewed product asks for a photo so it can be reviewed');
 await close('Mystery Serum');
-// 5. the "why this step" sheet (tap the rank badge) shows the same facts
-await row('Ginseng Essence Water').locator('span[title="Tap for why"]').first().click();await page.waitForTimeout(300);
-const sheet=page.locator('[data-testid=ingredient-facts]');
-ok((await sheet.count())===1&&/Niacinamide, 2%/.test(await sheet.innerText()),'the "why this step" sheet shows the key ingredients too');
-await page.screenshot({path:'ingredients-sheet.png'});
-await page.mouse.click(195,60);await page.waitForTimeout(200);
 // 6. nothing overflows sideways on a phone
 const sw=await page.evaluate(()=>document.documentElement.scrollWidth);ok(sw<=390,'no sideways scroll');
 ok(errors.length===0,'no page errors '+(errors[0]||''));

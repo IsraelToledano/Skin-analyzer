@@ -14,7 +14,7 @@ await ctx.addInitScript(({seed})=>{const R=Date;const fx=new R(2026,8,20,20,30).
   if(!localStorage.getItem('skinritual_v4'))localStorage.setItem('skinritual_v4',JSON.stringify({v:4,profile:seed}));},{seed:profile({products,migrations:MIG})});
 const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.goto('http://localhost:8143/');await page.waitForSelector('[data-testid=usage-toggle]');
-const names=async()=>page.evaluate(()=>[...document.querySelectorAll('[data-testid=usage-toggle]')].map(b=>b.closest('div[style*="flex-wrap"]').querySelector('[data-testid=step-name]').innerText.replace(/^\d{2}\s*/,'').split(' · ')[0].trim()));
+const names=async()=>page.evaluate(()=>[...document.querySelectorAll('[data-testid=usage-toggle]')].map(b=>b.closest('[data-testid=step-card]').querySelector('[data-testid=step-name]').dataset.name.trim()));
 const before=await names();console.log('   before:',before.join(' → '));
 const go=async sym=>{await page.getByRole('button',{name:sym==='›'?'Next day':'Previous day'}).click();await page.waitForTimeout(150);};
 await go('›');const tomorrowBefore=await names();await go('‹');
@@ -25,12 +25,12 @@ await page.locator('[data-testid=picker-row]',{hasText:'Clay Face Mask'}).click(
 await page.waitForSelector('[data-testid=add-notice]');
 const notice=(await page.locator('[data-testid=add-notice]').innerText()).replace(/\s+/g,' ');
 console.log('   notice:',notice);
-ok(/Added Clay Face Mask/.test(notice),'notice confirms the added step');
-ok(/Topical Retinoid Cream 0\.05%.*shouldn't be used the same session/.test(notice),'notice says the tretinoin was removed and why');
+ok(/Added (Clay Face Mask|Indian Healing Clay)/.test(notice),'notice confirms the added step');
+ok(/(Topical Retinoid Cream 0\.05%|Ret-Avit).*shouldn't be used the same session/.test(notice),'notice says the tretinoin was removed and why');
 await page.waitForTimeout(200);
 const after=await names();console.log('   after: ',after.join(' → '));
 ok(after[1]&&/Clay Face Mask/.test(after[1]),'clay mask lands right after the cleanser');
-const retRow=page.locator('div[style*="flex-wrap"]',{has:page.locator('span:has-text("Topical Retinoid")')}).last();
+const retRow=page.locator('[data-testid=step-card]',{has:page.locator('[data-name*="Topical Retinoid" i],[data-brand*="Topical Retinoid" i]')}).last();
 const retTxt=await retRow.count()?await retRow.innerText():'';
 ok(!retTxt||/Skipped|skipped/.test(retTxt),'tretinoin is no longer an active step tonight');
 await page.screenshot({path:'addstep.png'});
@@ -43,7 +43,7 @@ ok(await page.locator('[data-testid=update-routine]').count()===0,'the Update ro
 // A skipped step counts as handled
 const header=async()=>(await page.locator('span',{hasText:'Evening Routine'}).first().innerText()).replace(/\s+/g,' ');
 const total=after.length;
-const essRow=page.locator('div[style*="flex-wrap"]',{has:page.locator('span:has-text("Snail 96")')}).last();
+const essRow=page.locator('[data-testid=step-card]',{has:page.locator('[data-name*="Snail 96" i],[data-brand*="Snail 96" i]')}).last();
 await essRow.getByRole('button',{name:'Skip',exact:true}).click();await page.waitForTimeout(150);
 ok(new RegExp(`1/${total}`).test(await header()),'a skipped step counts toward progress ('+(await header())+')');
 await page.getByRole('button',{name:'Mark All Done'}).last().click();await page.waitForTimeout(150);

@@ -14,7 +14,7 @@ await ctx.addInitScript(({seed})=>{const R=Date;const fx=new R(2026,8,20,20,30).
   localStorage.setItem('skinritual_v4',JSON.stringify({v:4,profile:seed}));},{seed:profile({products,migrations:MIG})});
 const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.goto('http://localhost:8142/');await page.waitForSelector('[data-testid=usage-toggle]');
-const card=page.locator('div[style*="flex-wrap"]',{has:page.locator('span:has-text("Clay Face Mask")')}).last();
+const card=page.locator('[data-testid=step-card]',{has:page.locator('[data-name*="Clay Face Mask" i],[data-brand*="Clay Face Mask" i]')}).last();
 await card.locator('[data-testid=usage-toggle]').click();
 const cmp=page.locator('[data-testid=usage-panel] [data-testid=alt-comparison]').first();
 await cmp.waitFor();
@@ -27,15 +27,10 @@ ok(/you own it/i.test(txt)&&/On your shelf, not in the routine/.test(txt),'an ow
 const panel=(await page.locator('[data-testid=usage-panel]').first().innerText());
 ok(!/if reactivated|unscheduled list/i.test(panel),'no stale "unscheduled / reactivated" wording');
 await cmp.scrollIntoViewIfNeeded();await page.screenshot({path:'review-panel.png'});
-// detail modal from the rank badge
-await card.locator('span[title="Tap for why"]').click();
-await page.waitForTimeout(250);
-const modalCmp=await page.locator('[data-testid=alt-comparison]').count();
-ok(modalCmp>=2,'detail window also shows the head-to-head');
 ok(await page.evaluate(()=>document.documentElement.scrollWidth)<=390,'no sideways scroll');
 // a market upgrade shows its price and where to buy it, in the daily view
 await page.goto('http://localhost:8142/?r=1');await page.waitForSelector('[data-testid=usage-toggle]');
-const sun=page.locator('div[style*="flex-wrap"]',{has:page.locator('span:has-text("Sunscreen Serum")')}).last();
+const sun=page.locator('[data-testid=step-card]',{has:page.locator('[data-name*="Sunscreen Serum" i],[data-brand*="Sunscreen Serum" i]')}).last();
 if(await sun.count()){await sun.locator('[data-testid=usage-toggle]').click();
   const price=await page.locator('[data-testid=usage-panel] [data-testid=alt-price]').first().innerText().catch(()=>'');
   console.log('   price line:',price);

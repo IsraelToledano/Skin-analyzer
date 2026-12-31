@@ -17,7 +17,7 @@ let pass=0,fail=0;const ok=(c,n)=>{if(c)pass++;else{fail++;console.log('✗',n);
   await page.goto('http://localhost:8161/');await ready();
   const before=await mine();
   ok(!(await tabs()).some(t=>/profile/i.test(t)),'no Profile tab');
-  await page.click('[data-testid=face-button]');
+  await page.click('[data-testid=settings-button]');await page.click('[data-testid=menu-profile]');
   ok(await page.locator('[data-testid=person-row]').count()===1,'one profile to start');
   if(process.argv[2])await page.screenshot({path:`${process.argv[2]}/face-1.png`});
   await page.fill('[data-testid=person-new]','   ');
@@ -34,7 +34,7 @@ let pass=0,fail=0;const ok=(c,n)=>{if(c)pass++;else{fail++;console.log('✗',n);
   const g2=await page.evaluate(id=>JSON.parse(localStorage.getItem('skinritual_v4:'+id)).profile,guest.id);
   ok(g2.type==='Dry'&&g2.products.length===0&&!(g2.migrations||[]).length,'saved in its own key, still empty, no migrations');
   if(process.argv[2])await page.screenshot({path:`${process.argv[2]}/face-guest-today.png`});
-  await page.click('[data-testid=face-button]');
+  await page.click('[data-testid=settings-button]');await page.click('[data-testid=menu-profile]');
   if(process.argv[2])await page.screenshot({path:`${process.argv[2]}/face-2.png`});
   ok(await mine()===before,'his data is untouched');
   await Promise.all([page.waitForEvent('load'),page.locator('[data-testid=person-row]').first().click()]);await ready();
@@ -49,7 +49,7 @@ let pass=0,fail=0;const ok=(c,n)=>{if(c)pass++;else{fail++;console.log('✗',n);
   ok(await mine()===before,'his data still untouched');
   for(const bad of ['{oops','{"active":"ghost","list":[null,{"id":"me","name":"x"}]}']){
     await page.evaluate(v=>localStorage.setItem('skinritual_people',v),bad);await page.reload();await ready();
-    await page.click('[data-testid=face-button]');
+    await page.click('[data-testid=settings-button]');await page.click('[data-testid=menu-profile]');
     ok(await page.locator('[data-testid=person-row]').count()===1&&await mine()===before,'a broken profile list falls back to his: '+bad);
   }
   assert.deepStrictEqual(errors,[]);

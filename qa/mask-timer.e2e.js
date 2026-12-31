@@ -19,8 +19,8 @@ await ctx.addInitScript(({seed})=>{const R=Date;let off=new R(2026,10,28,21,0).g
   if(!localStorage.getItem('skinritual_v4'))localStorage.setItem('skinritual_v4',JSON.stringify({v:4,profile:seed}));},{seed:profile({products,pins:[{id:1,date:'2026-11-28',session:'pm',productId:32,bumps:[]}],migrations:MIG})});
 const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.goto('http://localhost:8163/');await page.waitForSelector('[data-testid=usage-toggle]');
-const row=name=>page.locator('div[style*="flex-wrap"]',{has:page.locator(`span:has-text("${name}")`)}).last();
-const tick=async name=>{await row(name).locator('span',{hasText:name}).first().click();await page.waitForTimeout(200);};
+const row=name=>page.locator('[data-testid=step-card]',{has:page.locator(`[data-name*="${name}" i],[data-brand*="${name}" i]`)}).last();
+const tick=async name=>{await row(name).locator('[data-testid=step-check]').click();await page.waitForTimeout(200);};
 const toast=page.locator('[data-testid=step-tip]');const cd=page.locator('[data-testid=step-tip-countdown]');
 const lines=async()=>(await page.locator('[data-testid=step-tip-line]').allInnerTexts()).join(' | ');
 // 1. cleanser → mask: the full how-to, from the migration

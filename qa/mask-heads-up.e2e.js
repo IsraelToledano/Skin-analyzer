@@ -23,9 +23,9 @@ ok(/Clay mask tonight/.test(txt)&&/Clay\/Pore Cleansing Mask/.test(txt),'it name
 ok(/5–10 minutes/.test(txt),'it gives the mask\'s own time');ok(/early/.test(txt),'it suggests doing the evening early');
 const box=await note.boundingBox(),am=await page.locator('text=Morning Routine').first().boundingBox();ok(box&&am&&box.y<am.y,'it sits above the morning routine');
 await page.screenshot({path:'mask-heads-up.png'});
-const row=name=>page.locator('div[style*="flex-wrap"]',{has:page.locator(`span:has-text("${name}")`)}).last();
-if(!(await page.getByText('Clay/Pore Cleansing Mask').count())||!(await row('Clay/Pore Cleansing Mask').isVisible())){await page.locator('span',{hasText:'Evening Routine'}).first().click();await page.waitForTimeout(300);}
-await row('Clay/Pore Cleansing Mask').locator('span',{hasText:'Clay/Pore Cleansing Mask'}).first().click();await page.waitForTimeout(300);
+const row=name=>page.locator('[data-testid=step-card]',{has:page.locator(`[data-name*="${name}" i],[data-brand*="${name}" i]`)}).last();
+if(!(await row('Clay/Pore Cleansing Mask').count())||!(await row('Clay/Pore Cleansing Mask').isVisible())){await page.locator('span',{hasText:'Evening Routine'}).first().click();await page.waitForTimeout(300);}
+await row('Clay/Pore Cleansing Mask').locator('[data-testid=step-check]').click();await page.waitForTimeout(300);
 ok(await note.count()===0,'ticking the mask done removes the heads-up');
 await page.locator('[aria-label="Next day"]').click();await page.waitForTimeout(150);
 ok(await note.count()===0,'no heads-up on a day without a clay mask');

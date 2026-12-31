@@ -222,7 +222,7 @@ try { if (typeof window !== "undefined" && typeof document !== "undefined" && ty
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2026-12-31.1";
+const APP_VERSION = "2026-12-31.2";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -821,29 +821,6 @@ const sortForDay = (prods, profile, ds, session) => {
   });
   return out;
 };
-// One distinct color per category, used for the category tag pill and the
-// row's leading dot. Kept separate from RANK_STYLE's palette (green/blue/
-// red) so category color never gets confused with a Best/Good/Bad rank.
-const CATEGORY_COLORS = {
-  // muted, dusty tones (2026-12-17): they still tell the steps apart, but
-  // quietly, like ink swatches rather than candy
-  "Cleansers": "#6F8291",
-  "Toners": "#6E8E8B",
-  "Essences": "#857C98",
-  "Vitamin C": "#B08A4E",
-  "Niacinamide": "#6F8F7D",
-  "Exfoliants": "#97738C",
-  "Retinoids": "#A9805F",
-  "Serums": "#5F8572",
-  "Eye Care": "#7A889E",
-  "Masks": "#9E7262",
-  "Face Oils": "#9E8A4A",
-  "Moisturizers": "#9A8F82",
-  "Lip Care": "#A57D88",
-  "Self-Tan": "#97704E",
-  "SPF": "#A68C46",
-  "Other": "#8A837D"
-};
 
 // ─── PRODUCT PHOTOS (2026-12-17) ──────────────────────────────────────────────
 // Israel: "when I open the details of a product I should have a picture of
@@ -1333,7 +1310,7 @@ const inciStatusOf = rank => {
 const INCI_DEFAULT_ASK = "This review leans on what the maker says about the product. Send Claude a photo of the ingredient list on the back of the pack to check it.";
 // Key ingredients + whether the ingredient list was checked. Shared by the
 // step's "About this product" panel and the Products-tab detail sheet.
-const IngredientFacts = ({ rank, fontSize }) => {
+const IngredientFacts = ({ rank, fontSize, bare }) => {
   const h = React.createElement;
   const font = "'Jost','Assistant',-apple-system,sans-serif";
   const fs = fontSize || 12.5;
@@ -1343,7 +1320,7 @@ const IngredientFacts = ({ rank, fontSize }) => {
   const label = (text, color) => h("div", { style: { fontSize: 10, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: color || T.muted, marginBottom: 3, fontFamily: font } }, text);
   return h("div", { "data-testid": "ingredient-facts", "data-inci": status },
     actives.length > 0 && h("div", { style: { marginBottom: 6 } },
-      label("Key ingredients", null),
+      !bare && label("Key ingredients", null),
       actives.map((a, i) => h("div", { key: i, "data-testid": "active-ingredient", style: { display: "flex", gap: 6, fontSize: fs, lineHeight: 1.5, color: T.text, fontFamily: font, marginBottom: i === actives.length - 1 ? 0 : 2 } },
         h("span", { style: { color: T.muted, flexShrink: 0, fontWeight: 600 } }, "·"), h("span", { style: { flex: 1, minWidth: 0 } }, a.trim())))),
     status !== "none"
@@ -1651,7 +1628,7 @@ const explainAddStepBumps = (newProduct, bumpIds, prods) => (bumpIds || []).map(
   if (!p || !newProduct) return null;
   const sameRole = classifySingletonGroups(p).some(g => classifySingletonGroups(newProduct).includes(g));
   const why = productsConflict(newProduct, p) ? "shouldn't be used the same session" : sameRole ? "same role — one per session" : "makes room under the step cap";
-  return { id, name: p.genericName, why };
+  return { id, name: productNames(p).title, why };
 }).filter(Boolean);
 
 // ─── ADD-STEP IRRITATION CHECK ───────────────────────────────────────────
@@ -6982,6 +6959,120 @@ const nextDateText = (p, nextDates) => {
   const slot = nextDates[String(p.id)];
   return slot ? `Next: ${nextDateLabel(slot, todayStr())}` : "No date in the next 5 months";
 };
+// ─── HOW A PRODUCT IS NAMED ON SCREEN (2026-12-31) ───────────────────────────
+// Israel: "it should be the product's name; what it is goes on the line below;
+// the maker in capitals". The stored fields mix the three ("water gel
+// moisturizer" / "Beauty of Joseon Red Bean Water Gel"), and the engine and
+// the reviews match on them, so they stay as they are and only the display is
+// taken apart: { maker, title, sub }.
+const MAKERS = ["Beauty of Joseon", "Some By Mi", "COSRX", "SKIN1004", "La Roche-Posay", "Dermalogica", "St. Tropez", "Caudalie", "Petitf\u00e9e", "The Ordinary", "Aztec Secret", "Anua", "Purito Seoul", "Purito", "Trader Joe's", "Tan-Luxe", "Paula's Choice", "SR Cosmetics", "Cetaphil", "Dr.Melaxin", "Yeouth", "PanOxyl", "Jason", "CeraVe", "Eucerin", "Bioderma", "Av\u00e8ne", "Vichy", "Neutrogena"];
+const PRODUCT_WORDS = /\b(cream|cr\u00e8me|serum|gel|mask|masque|toner|oil|cleanser|wash|lotion|solution|essence|moisturi[sz]er|balm|peel|sunscreen|ampoule)\b/i;
+const SMALL_WORDS = /^(of|and|with|by|for|the|a|in|to|on)$/i;
+const capWords = t => String(t || "").split(/(\s+)/).map((w, i) => i && SMALL_WORDS.test(w) ? w : w.replace(/^([("'\/]*)([a-z\u00e0-\u00fe])/, (m, a, b) => a + b.toUpperCase())).join("");
+const dropAsides = t => String(t || "").replace(/\s*\([^)]*\)/g, "").replace(/\s+/g, " ").trim();
+const productNames = p => {
+  const generic = String(p && p.genericName || "").trim(), brand = String(p && p.brandName || "").trim();
+  const what = capWords(dropAsides(generic) || generic);
+  if (!brand) return { maker: "", title: what, sub: "" };
+  const full = dropAsides(brand) || brand, low = full.toLowerCase();
+  let maker = MAKERS.find(m => low === m.toLowerCase() || low.startsWith(m.toLowerCase() + " ")) || "";
+  let title = maker ? full.slice(maker.length).trim() : full;
+  if (!maker) {
+    const aside = (brand.match(/\(([^)]*)\)/) || [])[1];
+    maker = MAKERS.find(m => aside && aside.toLowerCase() === m.toLowerCase()) || "";
+    // a short brand that isn't itself the name of a product is the maker
+    if (!maker && generic && full.split(/\s+/).length <= 2 && !PRODUCT_WORDS.test(full) && !/^ret-avit$/i.test(full)) { maker = full; title = ""; }
+  }
+  // "Tan-Luxe THE FACE" + "Illuminating Self-Tan Drops": a line, not a name
+  if (title && maker && generic && !PRODUCT_WORDS.test(title) && title.split(/\s+/).length <= 2) title = `${title} ${what}`;
+  if (!title) return { maker, title: what, sub: "" };
+  title = capWords(title);
+  const words = t => t.toLowerCase().split(/[^a-z0-9%\u00e0-\u00fe]+/).filter(Boolean);
+  const has = new Set(words(title));
+  const adds = words(what).some(w => !has.has(w) && !SMALL_WORDS.test(w));
+  return { maker, title, sub: adds ? what : "" };
+};
+const ProductName = ({ p, size = 16, muted = false, struck = false, testid }) => {
+  const h = React.createElement, n = productNames(p), font = "'Jost','Assistant',-apple-system,sans-serif";
+  return h("div", { "data-testid": testid, "data-name": p.genericName, "data-brand": p.brandName || "", style: { fontFamily: font, overflowWrap: "anywhere" } },
+    n.maker && h("div", { "data-testid": "name-maker", style: { fontSize: 11, fontWeight: 500, letterSpacing: "0.12em", textTransform: "uppercase", color: T.muted, lineHeight: 1.35, marginBottom: 1 } }, n.maker),
+    h("div", { "data-testid": "name-title", style: { fontSize: size, fontWeight: 500, lineHeight: 1.3, color: muted ? T.muted : T.text, textDecoration: struck ? "line-through" : "none" } }, n.title),
+    n.sub && h("div", { "data-testid": "name-sub", style: { fontSize: size - 2.5, lineHeight: 1.35, color: T.muted, marginTop: 1 } }, n.sub));
+};
+// ─── HOW OFTEN, IN PLAIN WORDS (2026-12-31) ──────────────────────────────────
+// Israel: "I'm doing it now, I don't need it to say Thursday — just once every
+// other week". Counted off the real schedule of the next 12 weeks (three turns
+// of his 4-week month), so the words match what he gets; the frequency he set
+// speaks for what comes up too rarely to count.
+const FREQ_WORDS = { daily: "Daily", "three-weekly": "3\u00d7 a week", "twice-weekly": "Twice a week", weekly: "Once a week", "bi-weekly": "Once every 2 weeks", monthly: "Once every 4 weeks", "6-weekly": "Once every 6 weeks", "8-weekly": "Once every 8 weeks", "12-weekly": "Once every 12 weeks", "16-weekly": "Once every 16 weeks" };
+const FREQ_COUNT_DAYS = 84;
+const frequencyWords = (p, days) => {
+  const rule = FREQ_WORDS[p && p.frequency] || "";
+  if (!Number.isFinite(days) || days === 0 || days <= 2 && /^(monthly|\d+-weekly)$/.test(p.frequency || "")) return rule;
+  if (days >= 80) return "Daily";
+  if (days === 1) return "Once every 12 weeks";
+  if (days === 2) return "Once every 6 weeks";
+  const n = Math.max(1, Math.round(days / 3)); // in 4 weeks
+  if (n % 4 === 0) return n === 4 ? "Once a week" : n === 8 ? "Twice a week" : `${n / 4}\u00d7 a week`;
+  if (n === 1) return "Once every 4 weeks";
+  if (n === 2) return "Once every 2 weeks";
+  return n % 2 === 0 ? `${n / 2}\u00d7 every 2 weeks` : `${n}\u00d7 every 4 weeks`;
+};
+const daysAheadIn = (profile, session, todayDs, into) => {
+  const prods = profile.products || [], to = addDaysStr(todayDs, FREQ_COUNT_DAYS);
+  const sched = buildSessionSchedule(prods, (profile.logs || []).filter(Boolean), session, computeEpoch(prods, session), to, SESSION_CAP, profile.pins || [], profile.procedures || []);
+  Object.keys(sched).filter(d => d > todayDs && d <= to).forEach(d => (sched[d] || []).forEach(e => { const k = String(e.productId); (into[k] = into[k] || new Set()).add(d); }));
+  return into;
+};
+// Counting twelve weeks takes a second or two on a phone, so it happens after
+// the screen has drawn, one session at a time, and is kept on the phone until
+// the products or the plan change (or four weeks pass). Ticks don't change how
+// often a product runs, so ticking a step never starts it again.
+const FREQ_STORE = "skinritual_often";
+let frequencyCache = null;
+const keptFrequencies = (profile, todayDs) => {
+  try {
+    const k = JSON.parse(localStorage.getItem(FREQ_STORE) || "null");
+    return k && k.v === APP_VERSION && k.stamp === profileStamp({ products: profile.products, procedures: profile.procedures }) && isDs(k.on) && Math.abs(daysBetween(k.on, todayDs)) < 28 && k.days && typeof k.days === "object" ? k.days : null;
+  } catch (e) { return null; }
+};
+// One count at a time, however many cards are on screen: they all wait for it.
+let frequencyJob = null;
+const sameKey = (a, b) => !!a && a.every((k, i) => k === b[i]);
+const startFrequencyCount = (profile, key) => {
+  if (frequencyJob && sameKey(frequencyJob.key, key)) return frequencyJob;
+  if (frequencyJob) clearTimeout(frequencyJob.timer);
+  const job = frequencyJob = { key, waiting: new Set(), timer: null }, into = {};
+  const step = left => {
+    try { daysAheadIn(profile, left[0], key[2], into); } catch (e) {}
+    if (left.length > 1) { job.timer = setTimeout(() => step(left.slice(1)), 60); return; }
+    frequencyCache = { key, days: Object.fromEntries(Object.entries(into).map(([k, v]) => [k, v.size])) };
+    try { localStorage.setItem(FREQ_STORE, JSON.stringify({ v: APP_VERSION, stamp: profileStamp({ products: profile.products, procedures: profile.procedures }), on: key[2], days: frequencyCache.days })); } catch (e) {}
+    frequencyJob = null;
+    job.waiting.forEach(f => f());
+  };
+  job.timer = setTimeout(() => step(["am", "pm"]), 400);
+  return job;
+};
+const useFrequencies = profile => {
+  const key = [profile && profile.products, profile && profile.procedures, todayStr()];
+  const hit = frequencyCache && sameKey(frequencyCache.key, key) ? frequencyCache.days : null;
+  const [, setReady] = useState(0);
+  useEffect(() => {
+    if (hit || !profile) return;
+    const ready = () => setReady(n => n + 1);
+    if (frequencyCache && sameKey(frequencyCache.key, key)) { ready(); return; }
+    const kept = keptFrequencies(profile, key[2]);
+    if (kept) { frequencyCache = { key, days: kept }; ready(); return; }
+    const job = startFrequencyCount(profile, key);
+    job.waiting.add(ready);
+    return () => { job.waiting.delete(ready); };
+  }, key);
+  return hit;
+};
+// "" while it's being counted
+const frequencyText = (p, days) => !days ? "" : frequencyWords(p, p.scheduled === false ? undefined : days[String(p.id)]);
+const SESSION_NAME = { am: "Morning", pm: "Evening", both: "Morning & evening" };
 const fmtUsageDate = d => {
   const dt = parseDate(d);
   return `${DAYS[dt.getDay()]} ${dt.getDate()}`;
@@ -6999,8 +7090,8 @@ const ProductUsagePanel = ({ profile, p }) => {
   const u = useMemo(() => productUsage(profile, p.id, todayDs), [profile.products, profile.logs, profile.pins, profile.procedures, p.id, todayDs]);
   const expected = FREQ_DAYS[p.frequency] || 1;
   const behind = u.lastApplied ? u.daysSinceApplied > Math.max(3, expected * 2) : u.last30.scheduled > 0;
-  const row = (label, value, color) => h("div", { style: { display: "flex", gap: 10, padding: "4px 0", fontSize: 13, fontFamily: "'Jost','Assistant',-apple-system,sans-serif", lineHeight: 1.4 } },
-    h("div", { style: { width: 86, flexShrink: 0, color: T.muted } }, label),
+  const row = (label, value, color) => h("div", { style: { display: "flex", gap: 10, padding: "4px 0", fontSize: 14.5, fontFamily: "'Jost','Assistant',-apple-system,sans-serif", lineHeight: 1.4 } },
+    h("div", { style: { width: 100, flexShrink: 0, color: T.muted } }, label),
     h("div", { style: { flex: 1, color: color || T.text, fontWeight: 500 } }, value));
   // Only shown when the last time it came up wasn't actually used — the
   // "scheduled vs applied" distinction only matters when the two differ.
@@ -7009,7 +7100,7 @@ const ProductUsagePanel = ({ profile, p }) => {
     "data-testid": "usage-panel",
     className: "sr-expand",
     onClick: e => e.stopPropagation(),
-    style: { flexBasis: "100%", width: "100%", boxSizing: "border-box", margin: "8px 0 2px", padding: "12px 0 0", borderTop: `1px solid ${T.border}` }
+    style: { flexBasis: "100%", width: "100%", boxSizing: "border-box", margin: 0, padding: "14px 0 0", borderTop: `1px solid ${T.border}` }
   },
     // The product's photo heads its details (2026-12-17)
     h(ProductImage, { p, height: 270, caption: true, style: { margin: "0 0 12px", width: "100%" } }),
@@ -7017,17 +7108,17 @@ const ProductUsagePanel = ({ profile, p }) => {
     // first so it's the thing you see when you open the step mid-routine.
     typeof p.waitInstruction === "string" && p.waitInstruction.trim() && h("div", {
       "data-testid": "wait-note",
-      style: { display: "flex", gap: 8, alignItems: "flex-start", margin: "0 0 8px", padding: "8px 10px", borderRadius: 12, background: T.accentSoft, color: T.text, fontSize: 13, lineHeight: 1.45, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
+      style: { display: "flex", gap: 8, alignItems: "flex-start", margin: "0 0 8px", padding: "8px 10px", borderRadius: 12, background: T.accentSoft, color: T.text, fontSize: 14.5, lineHeight: 1.5, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
     }, h("span", { "aria-hidden": "true", style: { flexShrink: 0 } }, "\u23f1"), h("span", { style: { flex: 1, minWidth: 0 } }, p.waitInstruction.trim())),
     typeof p.howTo === "string" && p.howTo.trim() && h("div", {
       "data-testid": "how-to",
-      style: { display: "flex", gap: 8, alignItems: "flex-start", margin: "0 0 8px", padding: "8px 10px", borderRadius: 12, background: T.faint, color: T.text, fontSize: 13, lineHeight: 1.45, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
+      style: { display: "flex", gap: 8, alignItems: "flex-start", margin: "0 0 8px", padding: "8px 10px", borderRadius: 12, background: T.faint, color: T.text, fontSize: 14.5, lineHeight: 1.5, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
     }, h("span", { style: { flexShrink: 0, fontWeight: 600, fontSize: 11, color: T.muted, paddingTop: 1 } }, "HOW TO"), h("span", { style: { flex: 1, minWidth: 0 } }, p.howTo.trim())),
     row("Last used", u.lastApplied ? usagePhrase(u.lastApplied, todayDs) : "Never", u.lastApplied ? null : T.red),
     missed && row(missed.outcome === "skipped" ? "Skipped" : "Missed", usagePhrase(missed, todayDs), T.muted),
     row("Next", u.nextScheduled ? usagePhrase(u.nextScheduled, todayDs) : "Not scheduled"),
     row("Last 30 days", u.last30.scheduled ? `Used ${u.last30.applied} of ${u.last30.scheduled} times` : "Never came up"),
-    behind && h("div", { style: { marginTop: 6, fontSize: 12, fontWeight: 500, color: T.red, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" } }, u.lastApplied ? `${u.daysSinceApplied} days since you used this.` : "Comes up in your routine, but you've never marked it used."),
+    behind && h("div", { style: { marginTop: 6, fontSize: 13.5, fontWeight: 500, color: T.red, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" } }, u.lastApplied ? `${u.daysSinceApplied} days since you used this.` : "Comes up in your routine, but you've never marked it used."),
     // Product insight, right under the usage facts: what the product is, why
     // its step sits where it does, and — from the product review, which was
     // written against this skin (combination, blackheads, pores, scarring) —
@@ -7146,27 +7237,35 @@ const ProductInsight = ({ p }) => {
   const cons = rank.cons || [];
   const better = (rank.alternatives || []).find(a => a.relation === "better");
   const font = "'Jost','Assistant',-apple-system,sans-serif";
-  const label = (text, color) => h("div", { style: { fontSize: 10, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: color || T.muted, marginBottom: 3, fontFamily: font } }, text);
-  const body = { fontSize: 12.5, lineHeight: 1.5, color: T.text, fontFamily: font };
-  const list = (items, mark, markColor) => items.map((t, i) => h("div", { key: i, style: { ...body, display: "flex", gap: 6, marginBottom: i === items.length - 1 ? 0 : 3 } },
+  // Most useful first (2026-12-31, his order): why it works for him and what
+  // to watch out for, open; what it is, why it sits here and the ingredients
+  // are one tap away.
+  const label = (text, color) => h("div", { style: { fontSize: 11.5, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: color || T.muted, marginBottom: 5, fontFamily: font } }, text);
+  const body = { fontSize: 14.5, lineHeight: 1.5, color: T.text, fontFamily: font };
+  const list = (items, mark, markColor) => items.map((t, i) => h("div", { key: i, style: { ...body, display: "flex", gap: 8, marginBottom: i === items.length - 1 ? 0 : 5 } },
     h("span", { style: { color: markColor, flexShrink: 0, fontWeight: 600 } }, mark), h("span", { style: { flex: 1, minWidth: 0 } }, t)));
-  const block = (key, node) => h("div", { key, style: { marginTop: 10 } }, node);
-  const blocks = [];
+  const block = (key, node) => h("div", { key, "data-testid": `insight-${key}`, style: { marginTop: 14 } }, node);
   const about = rank.general || rank.reason;
+  const blocks = [], more = [];
+  if (pros.length) blocks.push(block("pros", [h(React.Fragment, { key: "l" }, label("Why it works for you", T.green)), list(pros, "+", T.green)]));
+  if (cons.length) blocks.push(block("cons", [h(React.Fragment, { key: "l" }, label("Watch out for", T.red)), list(cons, "!", T.red)]));
   if (rebuyVerdict(p, myProducts)) blocks.push(h(RebuyNote, { key: "rebuy", p, products: myProducts }));
-  if (about) blocks.push(block("about", [label("What it is", null), h("div", { style: body }, about)]));
-  blocks.push(block("ingredients", h(IngredientFacts, { rank })));
-  if (stepInfo) blocks.push(block("step", [label(`Why it sits here \u2014 ${stepInfo.name}`, null), h("div", { style: body }, stepInfo.desc)]));
-  if (pros.length) blocks.push(block("pros", [label("Why it works for you", T.green), list(pros, "+", T.green)]));
-  if (cons.length) blocks.push(block("cons", [label("Watch for", T.red), list(cons, "!", T.red)]));
-  if (better) blocks.push(block("alt", [label("Better option", T.blue), h(AltComparison, { alt: better, compact: true })]));
-  if (!blocks.length) return null;
-  const rs = RANK_STYLE[rank.tag];
-  return h("div", { "data-testid": "product-insight", style: { marginTop: 12, paddingTop: 10, borderTop: `1px solid ${T.border}` } },
-    h("div", { style: { display: "flex", alignItems: "center", gap: 6 } },
-      label("About this product", null),
-      rs && h("span", { style: { fontSize: 10, fontWeight: 600, background: rs.bg, color: rs.color, border: `1px solid ${rs.color}44`, borderRadius: 999, padding: "1px 7px", marginBottom: 3, fontFamily: font } }, rs.label)),
-    blocks);
+  if (better) blocks.push(block("alt", [h(React.Fragment, { key: "l" }, label("Better option", T.blue)), h(AltComparison, { key: "a", alt: better, compact: true })]));
+  if (about) more.push(["about", "What it is", h("div", { style: body }, about)]);
+  if (stepInfo) more.push(["step", "Why it sits here", h("div", { style: body }, stepInfo.desc)]);
+  more.push(["ingredients", "Key ingredients", h(IngredientFacts, { rank, fontSize: 14.5, bare: true })]);
+  return h("div", { "data-testid": "product-insight", style: { marginTop: 14, paddingTop: 2, borderTop: `1px solid ${T.border}` } },
+    blocks,
+    h("div", { style: { marginTop: 14 } }, more.map(([key, title, node]) => h(MoreRow, { key, id: key, title }, node))));
+};
+// A line that opens: a full-width, finger-sized target.
+const MoreRow = ({ id, title, children }) => {
+  const h = React.createElement;
+  const [open, setOpen] = useState(false);
+  return h("div", { style: { borderTop: `1px solid ${T.border}` } },
+    h("button", { "data-testid": `more-${id}`, "aria-expanded": open, onClick: () => setOpen(o => !o), style: { display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", minHeight: 46, padding: 0, border: "none", background: "transparent", color: T.text, fontSize: 14.5, fontWeight: 500, textAlign: "left", cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif" } },
+      title, h("span", { "aria-hidden": "true", style: { color: T.muted, fontSize: 11 } }, open ? "\u25b4" : "\u25be")),
+    open && h("div", { style: { paddingBottom: 14 } }, children));
 };
 // Why a product in the library isn't in the routine. Mirrors the real
 // gates: isBulkSchedulable (Auto-Schedule skips flagged products) and the
@@ -7510,7 +7609,7 @@ const stepTip = (done, next) => {
   if (!done || !next) return null;
   const dt = detectType(done), nt = detectType(next);
   const hay = p => [p.genericName, p.brandName].filter(Boolean).join(" ").toLowerCase();
-  const nn = next.genericName;
+  const nn = productNames(next).title;
   const lines = [];
   let endText = "";
   // after the step just done
@@ -7691,7 +7790,7 @@ const IrritationWarning = ({ product, risks, sessionLabel, onAddAnyway, onCancel
     style: { background: T.card, borderRadius: 18, maxWidth: 400, width: "100%", maxHeight: "85vh", overflowY: "auto", padding: "18px 18px 14px", boxShadow: "0 10px 40px rgba(44,36,32,0.25)", fontFamily: font }
   },
     h("div", { style: { fontSize: 16, fontWeight: 600, color: T.text } }, "⚠️ This may irritate your skin"),
-    h("div", { style: { fontSize: 13, color: T.muted, marginTop: 4 } }, "Adding ", h("b", { style: { color: T.text } }, product.genericName), " ", sessionLabel, ":"),
+    h("div", { style: { fontSize: 13, color: T.muted, marginTop: 4 } }, "Adding ", h("b", { style: { color: T.text } }, productNames(product).title), " ", sessionLabel, ":"),
     h("div", { style: { marginTop: 10 } }, risks.map((r, i) => h("div", {
       key: i,
       "data-testid": "risk-reason",
@@ -7762,7 +7861,7 @@ const SwapPickerModal = ({
     },
       h("div", { style: { width: 8, height: 8, borderRadius: "50%", background: col.border, flexShrink: 0 } }),
       h("div", { style: { flex: 1, minWidth: 0 } },
-        h("div", { style: { fontSize: 13, fontWeight: 500, color: T.text } }, p.genericName, p.brandName && h("span", { style: { color: T.muted, fontWeight: 400, fontSize: 12 } }, " · ", p.brandName)),
+        h(ProductName, { p, size: 15, testid: "picker-name" }),
         showCat && h("div", { style: { fontSize: 11, color: T.muted, marginTop: 1 } }, productCategoryGroup(p)),
         note && h("div", { "data-testid": "picker-note", style: { fontSize: 11, color: T.muted, marginTop: 2, lineHeight: 1.4 } }, note)),
       // Rank verdict stays: you can see you're swapping to a lower-ranked
@@ -7792,7 +7891,7 @@ const SwapPickerModal = ({
         h("div", { style: { width: 40, height: 4, background: T.border, borderRadius: 999, margin: "0 auto 10px" } }),
         h("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between" } },
           h("div", null,
-            h("div", { style: { fontWeight: 500, color: T.text, fontSize: 18, fontFamily: "'Libre Bodoni','Frank Ruhl Libre',serif" } }, mode === "swap" ? `Swap "${excludeProduct?.genericName || ""}"` : "Add a step"),
+            h("div", { style: { fontWeight: 500, color: T.text, fontSize: 18, fontFamily: "'Libre Bodoni','Frank Ruhl Libre',serif" } }, mode === "swap" ? `Swap ${excludeProduct ? productNames(excludeProduct).title : ""}` : "Add a step"),
             mode === "swap" && category && h("div", { style: { fontSize: 11, color: T.muted, fontFamily: "'Jost','Assistant',-apple-system,sans-serif", marginTop: 1 } }, `Showing ${category} first`)),
           h("button", { onClick: onClose, style: { background: T.faint, border: "none", borderRadius: "50%", width: 28, height: 28, cursor: "pointer", fontSize: 14, color: T.muted } }, "×")),
         h("input", {
@@ -7825,7 +7924,7 @@ const SwapPickerModal = ({
             onClick: () => onSelect(p),
             style: { padding: "10px 12px", borderBottom: i === riskyCandidates.length - 1 ? "none" : `1px solid ${T.border}`, cursor: "pointer", background: T.card, opacity: 0.85 }
           },
-            h("div", { style: { fontSize: 13, fontWeight: 500, color: T.text } }, p.genericName, p.brandName && h("span", { style: { color: T.muted, fontWeight: 400, fontSize: 12 } }, " \u00b7 ", p.brandName)),
+            h(ProductName, { p, size: 15, testid: "picker-name" }),
             h("div", { style: { fontSize: 11.5, color: T.red, marginTop: 2, lineHeight: 1.4 } }, risksById.get(p.id)[0].text)))),
         alreadyIn.length > 0 && h("div", {
           "data-testid": "already-in-block",
@@ -7841,7 +7940,7 @@ const SwapPickerModal = ({
           },
             h("div", { style: { width: 8, height: 8, borderRadius: "50%", background: pcolor(p).border, flexShrink: 0 } }),
             h("div", { style: { flex: 1, minWidth: 0 } },
-              h("div", { style: { fontSize: 13, fontWeight: 500, color: T.text } }, p.genericName, p.brandName && h("span", { style: { color: T.muted, fontWeight: 400, fontSize: 12 } }, " \u00b7 ", p.brandName)),
+              h(ProductName, { p, size: 15, testid: "picker-name" }),
               h("div", { style: { fontSize: 11, color: T.muted, marginTop: 1 } }, productCategoryGroup(p)))))))));
 };
 // PM-only strip for logging treatments (microneedling / red-light LED) on a
@@ -7985,7 +8084,6 @@ const RoutineBlock = ({
   const allDone = prods.length > 0 && prods.every(p => isHandled(p.id));
   const [collapsed, setCollapsed] = useState(() => sessionDefaultCollapsed(session, date || appToday(), allDone));
   const [picker, setPicker] = useState(null); // { mode: "swap"|"add", excludeProduct } | null
-  const [detailProduct, setDetailProduct] = useState(null); // rank badge tap → "why this step" modal
   const [usageOpen, setUsageOpen] = useState({}); // productId → true while its "last used" panel is expanded
 
   // ── Drag-to-reorder ──────────────────────────────────────────────────
@@ -8004,6 +8102,7 @@ const RoutineBlock = ({
   const [riskPrompt, setRiskPrompt] = useState(null); // { product, risks } — irritation warning before an add/swap goes in
   const [stepTipShown, setStepTipShown] = useState(null); // { key, title, lines } after ticking a step done
   const rowRefs = useRef({});
+  const freqDays = useFrequencies(profile);
   const dragOrderRef = useRef(dragOrder);
   const dragIdRef = useRef(dragId);
   useEffect(() => {
@@ -8198,7 +8297,7 @@ const RoutineBlock = ({
       } : pr);
     }
     const tomorrow = session === "pm" ? nextMorningRemovals(profile, newPins, ds) : [];
-    if (mode === "add" || tomorrow.length) setAddNotice({ added: newProduct.genericName, removed: mode === "add" ? explainAddStepBumps(newProduct, bumpIds, prods) : [], tomorrow });
+    if (mode === "add" || tomorrow.length) setAddNotice({ added: productNames(newProduct).title, removed: mode === "add" ? explainAddStepBumps(newProduct, bumpIds, prods) : [], tomorrow });
     onUpdate(patch);
     setPicker(null);
   };
@@ -8385,344 +8484,66 @@ const RoutineBlock = ({
     const log = logs.find(l => l.productId === p.id && l.session === session);
     const done = log?.done || false;
     const skipped = log?.skipped && !done;
-    const col = pcolor(p);
     const cat = productCategoryGroup(p);
-    const catColor = CATEGORY_COLORS[cat] || T.muted;
     const rank = getProductRank(p);
-    return /*#__PURE__*/React.createElement("div", {
+    const h = React.createElement;
+    const open = !!usageOpen[p.id];
+    const chip = (key, text, style, attrs) => h("span", { key, ...attrs, style: { fontSize: 10.5, fontWeight: 500, letterSpacing: "0.08em", textTransform: "uppercase", background: T.faint, color: T.muted, borderRadius: 999, padding: "3px 8px", whiteSpace: "nowrap", flexShrink: 0, ...style } }, text);
+    const often = frequencyText(p, freqDays);
+    const act = (key, text, onClick, attrs, style) => h("button", { key, onClick, ...attrs, style: { flex: 1, minWidth: 0, height: 44, padding: 0, border: "none", borderRadius: 0, background: "transparent", color: T.text, fontSize: 11, fontWeight: 500, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif", ...style } }, text);
+    const rule = key => h("span", { key, "aria-hidden": "true", style: { width: 1, height: 18, background: T.border, flexShrink: 0 } });
+    // 2026-12-31 (Israel, wet hands: "I keep missing the tick"): the whole top
+    // of the card ticks the step, the circle is bigger, and Details, Swap and
+    // Skip are three wide buttons along the bottom. The number and the drag
+    // handle stand in the margin, out of the way of the name.
+    return h("div", {
       key: p.id,
-      ref: el => {
-        rowRefs.current[p.id] = el;
+      "data-testid": "step-row",
+      ref: el => { rowRefs.current[p.id] = el; },
+      style: { display: "flex", alignItems: "stretch", margin: "0 0 10px -10px", opacity: dragId === p.id ? 0.45 : 1 }
+    },
+      h("div", {
+        "data-testid": "step-margin",
+        onPointerDown: e => handleDragPointerDown(p.id, e),
+        title: "Drag to reorder",
+        style: { width: 26, flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 8, paddingTop: 18, color: T.muted, cursor: "grab", touchAction: "none", userSelect: "none", WebkitUserSelect: "none" }
       },
-      style: {
-        display: "flex",
-        alignItems: "center",
-        gap: 8,
-        flexWrap: "wrap",
-        // Compact by default: the card had grown tall enough that a
-        // five-step evening no longer fit on one phone screen. Vertical
-        // space now comes off padding, the chip row and the name wrap —
-        // not off tap targets, which stay at their full size.
-        padding: "16px 12px",
-        minHeight: 84,
-        margin: "0 0 8px",
-        borderRadius: 18,
-        // One background declaration, not two: an earlier edit left a second
-        // `background` key after this one, which silently won and made every
-        // step row transparent regardless of state.
-        background: dragId === p.id ? T.faint : done ? "transparent" : T.card,
-        border: `1px solid ${T.border}`,
-        boxShadow: "none",
-        transition: "background-color .18s ease, border-color .18s ease, box-shadow .18s ease",
-        opacity: dragId === p.id ? 0.45 : 1
-      }
-    }, /*#__PURE__*/React.createElement("div", {
-      onPointerDown: e => handleDragPointerDown(p.id, e),
-      title: "Drag to reorder",
-      style: {
-        width: 14,
-        flexShrink: 0,
-        textAlign: "center",
-        color: T.muted,
-        fontSize: 13,
-        cursor: "grab",
-        touchAction: "none",
-        userSelect: "none"
-      }
-    }, "⠿"), /*#__PURE__*/React.createElement("div", {
-      onClick: () => toggleDone(p.id, session),
-      style: {
-        width: 20,
-        height: 20,
-        borderRadius: "50%",
-        border: `1px solid ${done ? T.text : skipped ? T.border : T.text}`,
-        background: done ? T.text : "transparent",
-        flexShrink: 0,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        cursor: "pointer",
-        transition: "all 0.15s"
-      }
-    }, done && /*#__PURE__*/React.createElement("span", {
-      style: {
-        color: T.bg,
-        fontSize: 10,
-        fontWeight: 500
-      }
-    }, "✓")), /*#__PURE__*/React.createElement("div", {
-      style: {
-        flex: 1,
-        minWidth: 0,
-        cursor: "pointer"
+        h("span", { "data-testid": "step-number", style: { fontSize: 13, fontWeight: 500, fontVariantNumeric: "tabular-nums", lineHeight: 1 } }, i + 1),
+        h("span", { "aria-hidden": "true", style: { fontSize: 13, lineHeight: 1 } }, "\u283f")),
+      h("div", {
+        "data-testid": "step-card",
+        style: { flex: 1, minWidth: 0, display: "flex", flexWrap: "wrap", borderRadius: 18, overflow: "hidden", background: dragId === p.id ? T.faint : done ? "transparent" : T.card, border: `1px solid ${T.border}`, transition: "background-color .18s ease" }
       },
-      onClick: () => toggleDone(p.id, session)
-    }, /*#__PURE__*/React.createElement("span", {
-      "data-testid": "step-name",
-      style: {
-        color: done ? T.muted : skipped ? T.muted : T.text,
-        fontSize: 14,
-        fontWeight: 500,
-        textDecoration: done ? "line-through" : "none",
-        // A long name used to wrap to three lines and set the card's height
-        // on its own. Capped at two tight lines: short names give a uniform
-        // compact card, and a long one grows by a single line instead of
-        // pushing the step below off the screen. Truncating to one line was
-        // shorter still, but "Gentle Gel Clean…" hides the part of the name
-        // that tells two similar products apart.
-        // Full name always visible (the 2-line clamp used to cut long
-        // product/brand names off with an ellipsis); the card grows instead.
-        display: "block",
-        overflowWrap: "anywhere",
-        lineHeight: 1.3
-      }
-    }, /*#__PURE__*/React.createElement("span", {
-      style: {
-        color: T.muted,
-        fontSize: 12,
-        fontWeight: 500,
-        marginRight: 7,
-        fontVariantNumeric: "tabular-nums",
-        letterSpacing: "0.06em"
-      }
-    }, String(i + 1).padStart(2, "0")), p.genericName, p.brandName && /*#__PURE__*/React.createElement("span", {
-      style: {
-        color: T.muted,
-        fontWeight: 400,
-        fontSize: 12
-      }
-    }, " · ", p.brandName)), /*#__PURE__*/React.createElement("div", {
-      style: {
-        display: "flex",
-        gap: 4,
-        marginTop: 4,
-        flexWrap: "wrap",
-        alignItems: "center"
-      }
-      // Category pill (Cleanser/Toner/Exfoliant/Serum/etc.) is shown first
-      // in this chip row on every step, in every session view, so the
-      // routine itself doubles as a visual guide to correct layering
-      // order — not just a category label for its own sake. Reuses the
-      // same productCategoryGroup()/CATEGORY_COLORS pairing as the
-      // Products tab's Categories list so a product's tag is identical
-      // everywhere it appears in the app.
-    }, /*#__PURE__*/React.createElement("span", {
-      style: {
-        fontSize: 10,
-        fontWeight: 500,
-        letterSpacing: "0.1em",
-        textTransform: "uppercase",
-        background: `${catColor}17`,
-        color: catColor,
-        border: "1px solid transparent",
-        borderRadius: 999,
-        padding: "2px 6px",
-        whiteSpace: "nowrap",
-        flexShrink: 0
-      }
-    }, cat), p.frequency !== "daily" && FREQS[p.frequency] && /*#__PURE__*/React.createElement("span", {
-      style: {
-        fontSize: 10,
-        fontWeight: 500,
-        letterSpacing: "0.08em",
-        textTransform: "uppercase",
-        background: T.faint,
-        color: T.muted,
-        border: "1px solid transparent",
-        borderRadius: 999,
-        padding: "2px 6px",
-        whiteSpace: "nowrap",
-        flexShrink: 0
-      }
-    }, hasFixedDays(p) ? fixedDaysLabel(p) : FREQS[p.frequency]), p.carried && !done && /*#__PURE__*/React.createElement("span", {
-      style: {
-        fontSize: 10,
-        background: T.faint,
-        color: T.muted,
-        border: `1px solid ${T.border}`,
-        borderRadius: 999,
-        padding: "1px 6px",
-        whiteSpace: "nowrap",
-        flexShrink: 0
-      }
-    }, "carried"), skipped && /*#__PURE__*/React.createElement("span", {
-      style: {
-        fontSize: 10,
-        background: T.faint,
-        color: T.muted,
-        border: `1px solid ${T.border}`,
-        borderRadius: 999,
-        padding: "1px 7px"
-      }
-    }, rotationRoleFor(p) ? "skipped \u00b7 back next turn" : "skipped \u00b7 tomorrow"), p.pinned && !done && /*#__PURE__*/React.createElement("span", {
-      style: {
-        fontSize: 10,
-        background: T.accentSoft,
-        color: T.accent,
-        borderRadius: 999,
-        padding: "1px 7px"
-      }
-    }, "added today"), /*#__PURE__*/React.createElement("span", {
-      onClick: e => {
-        e.stopPropagation();
-        setDetailProduct(p);
-      },
-      title: "Tap for why",
-      style: {
-        fontSize: 10,
-        letterSpacing: "0.1em",
-        textTransform: "uppercase",
-        background: `${RANK_STYLE[rank.tag].color}17`,
-        color: RANK_STYLE[rank.tag].color,
-        border: "1px solid transparent",
-        borderRadius: 999,
-        padding: "2px 7px",
-        fontWeight: 500,
-        cursor: "pointer"
-      }
-      // Surfaces the rank verdict right where the routine is actually used
-      // day to day, not just in the Products tab where it's easy to never
-      // see again once a product is scheduled. Shown for every tag now, not
-      // just "bad" — Best/Good context is just as useful at a glance as the
-      // warning, and tapping any badge opens the full "why" (step rationale
-      // + product verdict) via ProductDetailModal instead of relying on a
-      // hover-only title, which doesn't work on mobile touch. This does NOT
-      // auto-remove anything; it's a visible flag, not enforcement, so a
-      // product kept scheduled on purpose (e.g. to finish out a bottle)
-      // still shows up normally — just with an honest label attached.
-    }, rank.tag === "bad" ? "⚠ " : "", RANK_STYLE[rank.tag].label))),
-    // Actions, laid out to take a thin strip instead of half the card:
-    // Swap and Skip are stacked in one narrow column (they're the two
-    // actions you reach for), and the Last used chevron sits alone at the
-    // card's far right edge. Each keeps a full-width tap row even though
-    // the column is only ~50px wide.
-    /*#__PURE__*/React.createElement("div", {
-      "data-testid": "step-actions",
-      style: {
-        display: "flex",
-        flexDirection: "column",
-        gap: 5,
-        width: 52,
-        flexShrink: 0
-      }
-    }, p.pinned ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
-      onClick: () => setPicker({
-        mode: "swap",
-        excludeProduct: p
-      }),
-      "data-testid": "swap-pinned",
-      title: "Swap this step",
-      style: {
-        height: 25,
-        padding: 0,
-        borderRadius: 999,
-        border: `1px solid ${T.border}`,
-        background: "transparent",
-        color: T.text,
-        fontSize: 10,
-        fontWeight: 500,
-        letterSpacing: "0.14em",
-        textTransform: "uppercase",
-        cursor: "pointer",
-        fontFamily: "'Jost','Assistant',-apple-system,sans-serif"
-      }
-    }, "Swap"), /*#__PURE__*/React.createElement("button", {
-      onClick: () => removePin(p.id),
-      style: {
-        height: 24,
-        borderRadius: 999,
-        border: `1px solid ${T.border}`,
-        background: "transparent",
-        color: T.text,
-        fontSize: 10,
-        fontWeight: 500,
-        letterSpacing: "0.14em",
-        textTransform: "uppercase",
-        cursor: "pointer",
-        fontFamily: "'Jost','Assistant',-apple-system,sans-serif",
-        padding: 0
-      }
-    }, "Remove")) : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
-      onClick: () => setPicker({
-        mode: "swap",
-        excludeProduct: p
-      }),
-      title: "Swap this step",
-      style: {
-        height: 25,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 3,
-        padding: 0,
-        borderRadius: 999,
-        border: `1px solid ${T.border}`,
-        background: "transparent",
-        color: T.text,
-        fontSize: 10,
-        fontWeight: 500,
-        letterSpacing: "0.14em",
-        textTransform: "uppercase",
-        cursor: "pointer",
-        fontFamily: "'Jost','Assistant',-apple-system,sans-serif"
-      }
-    }, "Swap"), /*#__PURE__*/React.createElement("button", {
-      onClick: () => toggleSkip(p.id, session),
-      style: {
-        height: 25,
-        padding: 0,
-        borderRadius: 999,
-        border: `1px solid ${skipped ? T.text : T.border}`,
-        background: skipped ? T.text : "transparent",
-        color: skipped ? T.bg : T.text,
-        fontSize: 10,
-        fontWeight: 500,
-        letterSpacing: "0.14em",
-        textTransform: "uppercase",
-        cursor: "pointer",
-        fontFamily: "'Jost','Assistant',-apple-system,sans-serif"
-      }
-    }, skipped ? "Skipped" : "Skip"))), /*#__PURE__*/React.createElement("button", {
-      onClick: e => {
-        e.stopPropagation();
-        setUsageOpen(o => ({ ...o, [p.id]: !o[p.id] }));
-      },
-      "data-testid": "usage-toggle",
-      title: "Last used",
-      "aria-label": "Last used",
-      "aria-expanded": !!usageOpen[p.id],
-      style: {
-        width: 24,
-        alignSelf: "stretch",
-        minHeight: 40,
-        // Bleeds to the card's right edge (the card has 10px/9px padding) so
-        // the whole strip is the tap target. When the panel is open it stops
-        // at the first line instead of overlapping the panel below it.
-        margin: usageOpen[p.id] ? "-16px -12px 0 -2px" : "-16px -12px -16px -2px",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        border: "none",
-        borderRadius: 0,
-        background: "transparent",
-        color: usageOpen[p.id] ? T.accent : T.muted,
-        fontSize: 10,
-        lineHeight: 1,
-        cursor: "pointer",
-        fontFamily: "'Jost','Assistant',-apple-system,sans-serif",
-        flexShrink: 0,
-        padding: 0
-      }
-    }, /*#__PURE__*/React.createElement("span", {
-      style: {
-        display: "block",
-        transition: "transform .18s ease",
-        transform: usageOpen[p.id] ? "rotate(180deg)" : "none"
-      }
-    }, "\u25be")), usageOpen[p.id] && /*#__PURE__*/React.createElement(ProductUsagePanel, {
-      profile: profile,
-      p: p
-    }));
+        h("div", {
+          "data-testid": "step-check",
+          role: "checkbox",
+          "aria-checked": done,
+          "aria-label": `Done: ${productNames(p).title}`,
+          onClick: () => toggleDone(p.id, session),
+          style: { flex: "1 0 100%", maxWidth: "100%", boxSizing: "border-box", display: "flex", alignItems: "center", minHeight: 84, padding: "14px 14px 14px 0", cursor: "pointer" }
+        },
+          h("div", { style: { width: 62, flexShrink: 0, alignSelf: "stretch", display: "flex", alignItems: "center", justifyContent: "center" } },
+            h("div", { "data-testid": "step-circle", style: { width: 34, height: 34, borderRadius: "50%", boxSizing: "border-box", border: `1.5px solid ${skipped ? T.border : T.text}`, background: done ? T.text : "transparent", display: "flex", alignItems: "center", justifyContent: "center", color: T.bg, fontSize: 16, fontWeight: 500, transition: "background-color 0.15s" } }, done && "\u2713")),
+          h("div", { style: { flex: 1, minWidth: 0 } },
+            h(ProductName, { p, testid: "step-name", muted: done || skipped, struck: done }),
+            h("div", { "data-testid": "step-chips", style: { display: "flex", gap: 6, marginTop: 8, flexWrap: "wrap", alignItems: "center" } },
+              // one quiet tone for the kind of product: colour is kept for the
+              // verdict (Best / Good / Bad), so the two can't be mixed up
+              chip("cat", cat, null, { "data-testid": "step-category" }),
+              chip("rank", (rank.tag === "bad" ? "\u26a0 " : "") + RANK_STYLE[rank.tag].label, { background: `${RANK_STYLE[rank.tag].color}1f`, color: RANK_STYLE[rank.tag].color, fontWeight: 600 }, { "data-testid": "step-rank" }),
+              p.carried && !done && chip("carried", "carried"),
+              skipped && chip("skipped", rotationRoleFor(p) ? "skipped \u00b7 back next turn" : "skipped \u00b7 tomorrow"),
+              p.pinned && !done && chip("pinned", "added today", { background: T.accentSoft, color: T.accent }),
+              often && h("span", { key: "often", "data-testid": "step-frequency", style: { fontSize: 12.5, color: T.muted, whiteSpace: "nowrap" } }, often)))),
+        h("div", { "data-testid": "step-actions", style: { flex: "1 0 100%", display: "flex", alignItems: "center", borderTop: `1px solid ${T.border}` } },
+          act("open", [open ? "Close" : "Details", h("span", { key: "v", "aria-hidden": "true", style: { marginLeft: 6, fontSize: 10 } }, open ? "\u25b4" : "\u25be")], () => setUsageOpen(o => ({ ...o, [p.id]: !o[p.id] })), { "data-testid": "usage-toggle", "aria-label": "Details", "aria-expanded": open }),
+          rule("r1"),
+          act("swap", "Swap", () => setPicker({ mode: "swap", excludeProduct: p }), { title: "Swap this step", ...(p.pinned ? { "data-testid": "swap-pinned" } : {}) }),
+          rule("r2"),
+          p.pinned
+            ? act("remove", "Remove", () => removePin(p.id))
+            : act("skip", skipped ? "Skipped" : "Skip", () => toggleSkip(p.id, session), null, skipped ? { background: T.text, color: T.bg } : null)),
+        open && h("div", { style: { flex: "1 0 100%", maxWidth: "100%", boxSizing: "border-box", padding: "0 14px 14px" } }, h(ProductUsagePanel, { profile, p }))));
   }), /*#__PURE__*/React.createElement(RoutineHealthCheck, {
     prods: prods.filter(p => {
       const log = logs.find(l => l.productId === p.id && l.session === session);
@@ -8803,10 +8624,6 @@ const RoutineBlock = ({
     sessionLabel: sessionWhen(ds, session, todayStr()),
     onAddAnyway: () => { const p = riskPrompt.product; setRiskPrompt(null); applySwap(p); },
     onCancel: () => { setRiskPrompt(null); setPicker(null); }
-  }), detailProduct && /*#__PURE__*/React.createElement(ProductDetailModal, {
-    product: detailProduct,
-    profile: profile,
-    onClose: () => setDetailProduct(null)
   }));
 };
 
@@ -9411,6 +9228,7 @@ const ProductRow = ({
   p,
   isLast,
   nextDates,
+  freqDays,
   rowKey,
   editId,
   setEditId,
@@ -9484,19 +9302,7 @@ const ProductRow = ({
       minWidth: 0,
       cursor: onSelect ? "pointer" : undefined
     }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontWeight: 500,
-      color: T.text,
-      fontSize: 13
-    }
-  }, p.genericName, p.brandName && /*#__PURE__*/React.createElement("span", {
-    style: {
-      color: T.muted,
-      fontWeight: 400,
-      fontSize: 12
-    }
-  }, " · ", p.brandName)), rank && rank.id == null && /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(ProductName, { p, size: 15.5, testid: "row-name" }), rank && rank.id == null && /*#__PURE__*/React.createElement("div", {
     "data-testid": "not-reviewed",
     style: { fontSize: 11, color: T.muted, marginTop: 3 }
   }, "Not reviewed yet"), rank && rank.id != null && /*#__PURE__*/React.createElement("span", {
@@ -9521,15 +9327,9 @@ const ProductRow = ({
       flexWrap: "wrap"
     }
   }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      background: T.faint,
-      color: T.muted,
-      borderRadius: 999,
-      padding: "1px 8px",
-      fontSize: 11,
-      fontWeight: 500
-    }
-  }, hasFixedDays(p) ? fixedDaysLabel(p) : `${p.session === "both" ? "AM+PM" : p.session?.toUpperCase()} · ${FREQS[p.frequency] || p.frequency}`), /*#__PURE__*/React.createElement("span", {
+    "data-testid": "row-frequency",
+    style: { color: T.muted, fontSize: 13, lineHeight: 1.35, marginTop: 3, flexBasis: "100%" }
+  }, [SESSION_NAME[p.session], frequencyText(p, freqDays)].filter(Boolean).join(" · ")), /*#__PURE__*/React.createElement("span", {
     "data-testid": "next-date",
     style: { color: T.text, padding: "1px 0", fontSize: 12, fontWeight: 500, flexBasis: "100%" }
   }, nextDateText(p, nextDates)), isDs(p.activeFrom) && p.activeFrom > todayStr() && /*#__PURE__*/React.createElement("span", {
@@ -9606,7 +9406,7 @@ const ProductRow = ({
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: { fontSize: 12, color: T.text, fontFamily: "'Jost','Assistant',-apple-system,sans-serif", marginBottom: 8 }
-  }, "Delete ", /*#__PURE__*/React.createElement("b", null, p.genericName), "? You can restore it from Recently deleted."), /*#__PURE__*/React.createElement("div", {
+  }, "Delete ", /*#__PURE__*/React.createElement("b", null, productNames(p).title), "? You can restore it from Recently deleted."), /*#__PURE__*/React.createElement("div", {
     style: { display: "flex", gap: 8 }
   }, /*#__PURE__*/React.createElement("button", {
     onClick: () => {
@@ -9780,7 +9580,7 @@ const ProductRow = ({
 
 // Renders a flat array of [header, row, row, ..., header, row, ...] for a
 // list of {label, items} groups.
-const renderProductGroups = (groups, nextDates, editId, setEditId, updateSchedule, removeProduct, onSelect, allProducts, profile) => groups.flatMap((g, gi) => [/*#__PURE__*/React.createElement("div", {
+const renderProductGroups = (groups, nextDates, editId, setEditId, updateSchedule, removeProduct, onSelect, allProducts, profile, freqDays) => groups.flatMap((g, gi) => [/*#__PURE__*/React.createElement("div", {
   key: `grp-${gi}`,
   "data-testid": "product-group",
   style: {
@@ -9797,6 +9597,7 @@ const renderProductGroups = (groups, nextDates, editId, setEditId, updateSchedul
   p: p,
   isLast: i === g.items.length - 1,
   nextDates: nextDates,
+  freqDays: freqDays,
   rowKey: p.id,
   editId: editId,
   setEditId: setEditId,
@@ -9816,10 +9617,11 @@ const renderProductGroups = (groups, nextDates, editId, setEditId, updateSchedul
 // for a genuine upgrade (typically shown for "good"/"bad"-tagged ones).
 const ProductDetailModal = ({ product, profile, onClose }) => {
   const nextDates = useNextDates(profile);
+  const freqDays = useFrequencies(profile);
   if (!product) return null;
   const rank = getProductRank(product);
   const cat = productCategoryGroup(product);
-  const catColor = CATEGORY_COLORS[cat] || T.muted;
+  const names = productNames(product);
   const alternatives = rank.alternatives || [];
   const pros = rank.pros || [];
   const cons = rank.cons || [];
@@ -9845,11 +9647,13 @@ const ProductDetailModal = ({ product, profile, onClose }) => {
     style: { position: "absolute", top: 10, right: 10, width: 34, height: 34, background: T.card, border: `1px solid ${T.border}`, borderRadius: "50%", cursor: "pointer", color: T.text, fontSize: 18, lineHeight: 1, padding: 0 }
   }, "×"), /*#__PURE__*/React.createElement("div", {
     style: { padding: "18px 20px 0", textAlign: "center" }
-  }, product.brandName && /*#__PURE__*/React.createElement("div", {
-    style: { fontSize: 10.5, color: T.muted, letterSpacing: "0.2em", textTransform: "uppercase", marginBottom: 8 }
-  }, product.brandName), /*#__PURE__*/React.createElement("div", {
+  }, names.maker && /*#__PURE__*/React.createElement("div", {
+    style: { fontSize: 11, color: T.muted, letterSpacing: "0.2em", textTransform: "uppercase", marginBottom: 8 }
+  }, names.maker), /*#__PURE__*/React.createElement("div", {
     style: { fontWeight: 500, fontSize: 21, color: T.text, fontFamily: "'Libre Bodoni','Frank Ruhl Libre',serif", lineHeight: 1.25 }
-  }, product.genericName)));
+  }, names.title), names.sub && /*#__PURE__*/React.createElement("div", {
+    style: { fontSize: 14, color: T.muted, marginTop: 4 }
+  }, names.sub)));
 
   const badges = /*#__PURE__*/React.createElement("div", {
     style: { display: "flex", gap: 6, marginBottom: 18, flexWrap: "wrap", justifyContent: "center" }
@@ -9860,12 +9664,11 @@ const ProductDetailModal = ({ product, profile, onClose }) => {
     }
   }, RANK_STYLE[rank.tag].label), /*#__PURE__*/React.createElement("span", {
     style: {
-      fontSize: 11, fontWeight: 600, background: `${catColor}18`, color: catColor,
-      border: `1px solid ${catColor}44`, borderRadius: 999, padding: "2px 9px"
+      fontSize: 11, fontWeight: 500, background: T.faint, color: T.muted, borderRadius: 999, padding: "2px 9px"
     }
   }, cat), product.scheduled && /*#__PURE__*/React.createElement("span", {
     style: { fontSize: 11, fontWeight: 500, background: T.faint, color: T.muted, borderRadius: 999, padding: "2px 9px" }
-  }, hasFixedDays(product) ? fixedDaysLabel(product) : `${product.session === "both" ? "AM+PM" : product.session?.toUpperCase()} · ${FREQS[product.frequency] || product.frequency}`), product.scheduled && profile && /*#__PURE__*/React.createElement("span", {
+  }, [SESSION_NAME[product.session], frequencyText(product, freqDays)].filter(Boolean).join(" · ")), product.scheduled && profile && /*#__PURE__*/React.createElement("span", {
     "data-testid": "detail-next-date",
     style: { fontSize: 12, fontWeight: 500, color: T.text, padding: "2px 0", flexBasis: "100%", textAlign: "center" }
   }, nextDateText(product, nextDates)));
@@ -9875,17 +9678,17 @@ const ProductDetailModal = ({ product, profile, onClose }) => {
     // Explains the STAGE this product sits in (layering logic) — distinct
     // from the pros/cons below, which are about this specific PRODUCT.
     // Answers "why is this step here" separately from "why this product".
-  }, /*#__PURE__*/React.createElement(Lbl, { style: { fontSize: 10, marginBottom: 4 } }, "Why this step \u2014 ", stepInfo.name),
-  /*#__PURE__*/React.createElement("div", { style: { fontSize: 13, color: T.text, lineHeight: 1.5 } }, stepInfo.desc));
+  }, /*#__PURE__*/React.createElement(Lbl, { style: { fontSize: 11.5, marginBottom: 4 } }, "Why this step \u2014 ", stepInfo.name),
+  /*#__PURE__*/React.createElement("div", { style: { fontSize: 14.5, color: T.text, lineHeight: 1.5 } }, stepInfo.desc));
 
   const generalSection = rank.general && /*#__PURE__*/React.createElement("div", {
     style: { marginBottom: 14 }
-  }, /*#__PURE__*/React.createElement(Lbl, { style: { fontSize: 10, marginBottom: 4 } }, "In general"),
-  /*#__PURE__*/React.createElement("div", { style: { fontSize: 13, color: T.text, lineHeight: 1.5 } }, rank.general));
+  }, /*#__PURE__*/React.createElement(Lbl, { style: { fontSize: 11.5, marginBottom: 4 } }, "What it is"),
+  /*#__PURE__*/React.createElement("div", { style: { fontSize: 14.5, color: T.text, lineHeight: 1.5 } }, rank.general));
 
   const ingredientSection = /*#__PURE__*/React.createElement("div", {
     style: { marginBottom: 14 }
-  }, /*#__PURE__*/React.createElement(IngredientFacts, { rank, fontSize: 13 }));
+  }, /*#__PURE__*/React.createElement(IngredientFacts, { rank, fontSize: 14.5 }));
 
   // Explicit, separated good/bad — replaces a single blended "for you"
   // paragraph that mixed praise and caveats together in prose. Always show
@@ -9895,18 +9698,18 @@ const ProductDetailModal = ({ product, profile, onClose }) => {
   // forced into existence just to fill the section.
   const prosSection = pros.length > 0 && /*#__PURE__*/React.createElement("div", {
     style: { marginBottom: 10 }
-  }, /*#__PURE__*/React.createElement(Lbl, { style: { fontSize: 10, marginBottom: 4, color: T.green } }, "What's good"),
+  }, /*#__PURE__*/React.createElement(Lbl, { style: { fontSize: 11.5, marginBottom: 4, color: T.green } }, "Why it works for you"),
   pros.map((p, i) => /*#__PURE__*/React.createElement("div", {
     key: i,
-    style: { fontSize: 13, color: T.text, lineHeight: 1.5, marginBottom: i === pros.length - 1 ? 0 : 3 }
+    style: { fontSize: 14.5, color: T.text, lineHeight: 1.5, marginBottom: i === pros.length - 1 ? 0 : 3 }
   }, "\u2022 ", p)));
 
   const consSection = cons.length > 0 && /*#__PURE__*/React.createElement("div", {
-    style: { marginBottom: alternatives.length ? 14 : 0 }
-  }, /*#__PURE__*/React.createElement(Lbl, { style: { fontSize: 10, marginBottom: 4, color: T.red || "#C0392B" } }, "What's not"),
+    style: { marginBottom: 14 }
+  }, /*#__PURE__*/React.createElement(Lbl, { style: { fontSize: 11.5, marginBottom: 4, color: T.red || "#C0392B" } }, "Watch out for"),
   cons.map((c, i) => /*#__PURE__*/React.createElement("div", {
     key: i,
-    style: { fontSize: 13, color: T.text, lineHeight: 1.5, marginBottom: i === cons.length - 1 ? 0 : 3 }
+    style: { fontSize: 14.5, color: T.text, lineHeight: 1.5, marginBottom: i === cons.length - 1 ? 0 : 3 }
   }, "\u2022 ", c)));
 
   const altCards = alternatives.map((alt, i) => {
@@ -9925,7 +9728,7 @@ const ProductDetailModal = ({ product, profile, onClose }) => {
   });
 
   const altSection = alternatives.length > 0 && /*#__PURE__*/React.createElement("div", null,
-    /*#__PURE__*/React.createElement(Lbl, { style: { fontSize: 10, marginBottom: 6 } }, "Alternatives"),
+    /*#__PURE__*/React.createElement(Lbl, { style: { fontSize: 11.5, marginBottom: 6 } }, "Alternatives"),
     altCards);
 
   return /*#__PURE__*/React.createElement("div", {
@@ -9951,7 +9754,7 @@ const ProductDetailModal = ({ product, profile, onClose }) => {
       overflowY: "auto",
       boxShadow: T.shadowMd
     }
-  }, header, badges, /*#__PURE__*/React.createElement(RebuyNote, { p: product, products: myProducts }), stepSection, generalSection, ingredientSection, prosSection, consSection, altSection));
+  }, header, badges, /*#__PURE__*/React.createElement(RebuyNote, { p: product, products: myProducts }), prosSection, consSection, generalSection, stepSection, ingredientSection, altSection));
 };
 
 // A camera shot is several MB and localStorage holds about 5 in all, so a
@@ -10002,6 +9805,7 @@ const ProductsTab = ({
   const [editId, setEditId] = useState(null); // product currently being scheduled
   const [search, setSearch] = useState(""); // filters the list below
   const nextDates = useNextDates(profile);
+  const freqDays = useFrequencies(profile);
   const [detailId, setDetailId] = useState(null); // product shown in the detail modal, if any
 
   const onNameChange = v => {
@@ -10297,7 +10101,7 @@ const ProductsTab = ({
       fontSize: 12,
       color: T.muted
     }
-  }, profile.products.length, " product", profile.products.length !== 1 ? "s" : "", " · ", profile.products.filter(p => p.scheduled).length, " scheduled")), ...renderProductGroups(categoryGroups, nextDates, editId, setEditId, updateSchedule, removeProduct, setDetailId, profile.products, profile))], profile.products.length === 0 && !showAdd && /*#__PURE__*/React.createElement("div", {
+  }, profile.products.length, " product", profile.products.length !== 1 ? "s" : "", " · ", profile.products.filter(p => p.scheduled).length, " scheduled")), ...renderProductGroups(categoryGroups, nextDates, editId, setEditId, updateSchedule, removeProduct, setDetailId, profile.products, profile, freqDays))], profile.products.length === 0 && !showAdd && /*#__PURE__*/React.createElement("div", {
     style: {
       textAlign: "center",
       padding: 48
@@ -10586,43 +10390,43 @@ const BackupPanel = ({ profile }) => {
       on && h("button", { "data-testid": "backup-now", disabled: busy, onClick: now, style: { padding: "7px 14px", borderRadius: 999, border: `1.5px solid ${T.accent}55`, background: T.accentSoft, color: T.accent, fontSize: 12.5, fontWeight: 600, cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif" } }, busy ? "Backing up\u2026" : "Back up now"),
       on && h("button", { "data-testid": "backup-off", onClick: off, style: { padding: "7px 14px", borderRadius: 999, border: `1.5px solid ${T.border}`, background: "transparent", color: T.muted, fontSize: 12.5, fontWeight: 500, cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif" } }, "Turn off")));
 };
-// Idea "ui-header" (2026-11-30): Sync and "load the latest version" are
-// rare, so they live behind ⋯ rather than taking the header.
-const HeaderMenu = ({ onSync, onRefresh, refreshing, newerVersion, themePref = "auto", isDark = false, onTheme }) => {
+// Settings (2026-12-31, Israel: "I can't get out of the profile" and "make it
+// Settings, with the profile part of it, and put sync, backup, appearance and
+// load in there"). One screen behind the gear; ✕ goes back to where he was.
+// It took over from the face button and the ⋯ menu.
+const GearIcon = () => {
   const h = React.createElement;
-  const [open, setOpen] = useState(false);
-  const item = { display: "flex", alignItems: "center", gap: 10, width: "100%", padding: "11px 14px", background: "transparent", border: "none", color: T.text, fontSize: 13, fontWeight: 500, textAlign: "left", cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif", whiteSpace: "nowrap" };
-  return h("div", { style: { position: "relative" } },
-    h("button", {
-      "data-testid": "header-menu",
-      "aria-label": "More",
-      "aria-expanded": open ? "true" : "false",
-      onClick: () => setOpen(o => !o),
-      style: { position: "relative", zIndex: open ? 902 : "auto", width: 34, height: 32, borderRadius: 999, border: `1.5px solid ${T.border}`, background: "transparent", color: T.muted, fontSize: 17, lineHeight: 1, padding: 0, cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
-    }, "\u22ef", newerVersion && h("span", { "data-testid": "header-menu-dot", style: { position: "absolute", top: -2, right: -2, width: 9, height: 9, borderRadius: "50%", background: T.accent, border: `2px solid ${T.card}` } })),
-    open && h("div", { onClick: () => setOpen(false), style: { position: "fixed", inset: 0, zIndex: 900 } }),
-    open && h("div", {
-      "data-testid": "header-menu-list",
-      style: { position: "absolute", right: 0, top: 38, zIndex: 901, background: T.card, border: `1px solid ${T.border}`, borderRadius: 16, boxShadow: T.shadowMd, overflow: "hidden", minWidth: 210 }
-    },
-      h("button", { "data-testid": "menu-sync", style: item, onClick: () => { setOpen(false); onSync(); } }, "\u21c4 Sync & backup"),
-      h("div", { style: { height: 1, background: T.border } }),
-      h("button", {
-        "data-testid": "menu-theme",
-        "data-pref": themePref,
-        style: item,
-        onClick: () => { if (onTheme) onTheme(); }
-      }, isDark ? "\u263e" : "\u2600", " Appearance: ", h("span", { style: { color: T.accent } }, themePref === "auto" ? `Auto (${isDark ? "dark now" : "light now"})` : themePref === "dark" ? "Dark" : "Light")),
-      h("div", { style: { height: 1, background: T.border } }),
-      h("button", {
-        "data-testid": "refresh-app",
-        title: "Load the latest version",
-        "aria-label": "Load the latest version",
-        style: { ...item, color: newerVersion ? T.accent : T.text },
-        onClick: () => { onRefresh(); }
-      }, h("span", { style: { display: "inline-block", animation: refreshing ? "spin 0.8s linear infinite" : "none" } }, "\u27f3"), newerVersion ? `Update to v${newerVersion}` : "Load the latest version")));
+  return h("svg", { width: 22, height: 22, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.25, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true },
+    h("circle", { cx: 12, cy: 12, r: 3 }),
+    h("path", { d: "M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.8 1.17V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-2.9-1.1l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0-1.17-2.8H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.1-2.9l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 2.8-1.17V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 2.9 1.1l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0 1.17 2.8H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" }));
 };
-const ReportButton = ({ profile, tabName, inBar, purpose, label }) => {
+const SettingsScreen = ({ view, onView, onClose, person, onSync, onRefresh, refreshing, newerVersion, themePref = "auto", isDark = false, onTheme, children }) => {
+  const h = React.createElement, font = "'Jost','Assistant',-apple-system,sans-serif";
+  const inProfile = view === "profile";
+  const row = { display: "flex", alignItems: "center", gap: 12, width: "100%", minHeight: 60, padding: "10px 16px", background: "transparent", border: "none", color: T.text, fontSize: 15.5, fontWeight: 500, textAlign: "left", cursor: "pointer", fontFamily: font };
+  const text = (title, note) => h("span", { style: { flex: 1, minWidth: 0 } }, title, note && h("span", { style: { display: "block", fontSize: 13, fontWeight: 400, color: T.muted, marginTop: 1 } }, note));
+  const go = h("span", { "aria-hidden": "true", style: { color: T.muted, fontSize: 20, fontWeight: 300 } }, "\u203a");
+  const group = (...kids) => h("div", { style: { background: T.card, border: `1px solid ${T.border}`, borderRadius: 18, overflow: "hidden", marginBottom: 14 } }, ...kids);
+  const line = h("div", { style: { height: 1, background: T.border, margin: "0 16px" } });
+  return h("div", { "data-testid": "settings" },
+    h("div", { style: { display: "flex", alignItems: "center", gap: 4, marginBottom: 16, minHeight: 44 } },
+      inProfile && h("button", { "data-testid": "settings-back", "aria-label": "Back to settings", onClick: () => onView("menu"), style: { width: 44, height: 44, marginLeft: -12, border: "none", background: "transparent", color: T.text, fontSize: 28, fontWeight: 300, lineHeight: 1, padding: 0, cursor: "pointer", fontFamily: font } }, "\u2039"),
+      h("div", { style: { flex: 1, fontFamily: "'Libre Bodoni','Frank Ruhl Libre',serif", fontSize: 24, fontWeight: 500, color: T.text } }, inProfile ? "Profile" : "Settings"),
+      h("button", { "data-testid": "settings-close", "aria-label": "Close settings", onClick: onClose, style: { width: 44, height: 44, borderRadius: "50%", border: `1px solid ${T.line}`, background: T.card, color: T.text, fontSize: 16, lineHeight: 1, padding: 0, cursor: "pointer", fontFamily: font } }, "\u2715")),
+    inProfile ? children : h(React.Fragment, null,
+      group(h("button", { "data-testid": "menu-profile", style: row, onClick: () => onView("profile") }, h(FaceIcon), text("Profile", `${person} \u00b7 skin, breakouts, photos`), go)),
+      group(
+        h("div", { style: { ...row, cursor: "default", flexWrap: "wrap" } }, text("Appearance", themePref === "auto" ? `Auto: ${isDark ? "dark" : "light"} now` : null),
+          h("div", { "data-testid": "menu-theme", "data-pref": themePref, style: { display: "flex", border: `1px solid ${T.line}`, borderRadius: 999, padding: 2 } },
+            [["auto", "Auto"], ["light", "Light"], ["dark", "Dark"]].map(([k, l]) => h("button", { key: k, "data-testid": `theme-${k}`, "aria-pressed": themePref === k, onClick: () => onTheme(k), style: { height: 36, padding: "0 13px", border: "none", borderRadius: 999, background: themePref === k ? T.text : "transparent", color: themePref === k ? T.bg : T.text, fontSize: 13, fontWeight: 500, cursor: "pointer", fontFamily: font } }, l))))),
+      group(
+        h("button", { "data-testid": "menu-sync", style: row, onClick: onSync }, text("Sync & backup", "Copy your data, or bring it to another device"), go),
+        line,
+        h("button", { "data-testid": "refresh-app", "aria-label": "Load the latest version", style: { ...row, color: newerVersion ? T.accent : T.text }, onClick: onRefresh },
+          text(newerVersion ? `Update to v${newerVersion}` : "Load the latest version", `This is v${APP_VERSION}`),
+          h("span", { "aria-hidden": "true", style: { display: "inline-block", color: T.muted, animation: refreshing ? "spin 0.8s linear infinite" : "none" } }, "\u27f3")))));
+};
+const ReportButton = ({ profile, tabName, purpose, label }) => {
   const h = React.createElement;
   const [status, setStatus] = useState("idle"); // idle | working | ready
   const [msg, setMsg] = useState("");
@@ -10677,16 +10481,13 @@ const ReportButton = ({ profile, tabName, inBar, purpose, label }) => {
     const files = await prepareReportFiles(profile, meta);
     return handle(await shareReport(files), files);
   };
-  // Israel, 2026-11-30 (idea "ui-header"): it no longer floats over the
-  // routine — it sits at the end of the sticky tab bar, so it's one tap away
-  // at any scroll and the screenshot shows what he was looking at.
+  // Israel, 2026-12-31: at the bottom of the screen, out of the tab bar (where
+  // it had sat since 2026-11-30). Below the modals.
   return h("div", {
     "data-report-ui": "1",
     style: label
       ? { display: "inline-flex", alignItems: "center", gap: 8 }
-      : inBar
-      ? { position: "sticky", right: 0, marginLeft: "auto", flexShrink: 0, display: "flex", alignItems: "center", padding: "0 2px 0 8px", background: T.bg, zIndex: 1 }
-      : { position: "fixed", left: 10, bottom: "calc(14px + env(safe-area-inset-bottom))", zIndex: 1000, display: "flex", alignItems: "center", gap: 8, pointerEvents: "none" }
+      : { position: "fixed", right: 14, bottom: "calc(14px + env(safe-area-inset-bottom))", zIndex: 60, display: "flex", pointerEvents: "none" }
   },
     h("button", {
       onClick: onTap,
@@ -10695,15 +10496,14 @@ const ReportButton = ({ profile, tabName, inBar, purpose, label }) => {
       title: "Ask Claude — sends a screenshot and your data",
       style: {
         pointerEvents: "auto",
-        height: label ? 36 : inBar ? 32 : 38,
-        minWidth: inBar ? 32 : 38,
+        height: label ? 36 : 46,
+        minWidth: label ? 38 : 46,
         padding: status === "ready" ? "0 12px" : 0,
         borderRadius: 999,
         border: `1px solid ${T.accent}`,
-        background: status === "ready" ? T.accent : inBar ? "transparent" : T.card,
+        background: status === "ready" ? T.accent : T.card,
         color: status === "ready" ? "#fff" : T.accent,
-        boxShadow: inBar ? "none" : "0 2px 10px rgba(44,36,32,0.15)",
-        fontSize: status === "ready" ? 12 : inBar ? 15 : 17,
+        fontSize: status === "ready" ? 13 : 17,
         whiteSpace: "nowrap",
         fontWeight: 600,
         cursor: "pointer",
@@ -10714,9 +10514,7 @@ const ReportButton = ({ profile, tabName, inBar, purpose, label }) => {
     }, status === "working" ? "…" : status === "ready" ? "Tap to send" : label || h(AiSparkIcon, null)),
     msg && h("div", {
       "data-testid": "report-msg",
-      style: inBar || label
-        ? { position: "fixed", left: 0, right: 0, margin: "0 auto", width: "max-content", bottom: "calc(18px + env(safe-area-inset-bottom))", zIndex: 1000, background: T.toastBg, color: "#fff", fontSize: 12, padding: "8px 12px", borderRadius: 12, maxWidth: 280, fontFamily: "'Jost','Assistant',-apple-system,sans-serif", boxShadow: T.shadowMd }
-        : { pointerEvents: "auto", background: T.text, color: "#fff", fontSize: 12, padding: "7px 11px", borderRadius: 12, maxWidth: 240, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
+      style: { position: "fixed", left: 0, right: 0, margin: "0 auto", width: "max-content", bottom: "calc(72px + env(safe-area-inset-bottom))", zIndex: 1000, background: T.toastBg, color: "#fff", fontSize: 12, padding: "8px 12px", borderRadius: 12, maxWidth: 280, fontFamily: "'Jost','Assistant',-apple-system,sans-serif", boxShadow: T.shadowMd }
     }, msg));
 };
 // Israel, 2026-11-11: Claude's proposals (UX, UI, the monthly check-up)
@@ -10981,8 +10779,7 @@ function App() {
     document.addEventListener("visibilitychange", onHide);
     return () => document.removeEventListener("visibilitychange", onHide);
   }, []);
-  const cycleTheme = () => {
-    const nextPref = themePref === "auto" ? "dark" : themePref === "dark" ? "light" : "auto";
+  const chooseTheme = nextPref => {
     try { if (nextPref === "auto") localStorage.removeItem(THEME_KEY); else localStorage.setItem(THEME_KEY, nextPref); } catch (e) {}
     setThemePref(nextPref);
   };
@@ -11014,9 +10811,13 @@ function App() {
     } catch (e) {}
     return 0;
   });
+  const [settingsView, setSettingsView] = useState(() => activeTab === 1 ? "profile" : "menu");
+  const beforeSettings = useRef(0);
+  const openSettings = () => { beforeSettings.current = activeTab; setSettingsView("menu"); setActiveTab(1); window.scrollTo(0, 0); };
+  const closeSettings = () => { setActiveTab(beforeSettings.current); setSettingsView("menu"); window.scrollTo(0, 0); };
   const [, setNameTick] = useState(0);
   const activeName = personName(readPeople(), ACTIVE_ID);
-  const TABS = ["Routine", "Profile", "Products", "Insights"];
+  const TABS = ["Routine", "Settings", "Products", "Insights"];
   const [imgLoading, setImgLoading] = useState(false);
   const [imgError, setImgError] = useState("");
   // Meta cache-control tags are advisory — iOS's standalone home-screen
@@ -11147,7 +10948,16 @@ function App() {
           onUpdate: update
         });
       case 1:
-        return /*#__PURE__*/React.createElement("div", {
+        return /*#__PURE__*/React.createElement(SettingsScreen, {
+          view: settingsView,
+          onView: v => { setSettingsView(v); window.scrollTo(0, 0); },
+          onClose: closeSettings,
+          person: activeName,
+          onSync: () => { setShowData(true); setDataMsg(""); setImportText(""); },
+          onRefresh: hardRefresh,
+          refreshing, newerVersion, themePref, isDark,
+          onTheme: chooseTheme
+        }, settingsView === "profile" && /*#__PURE__*/React.createElement("div", {
           style: {
             display: "flex",
             flexDirection: "column",
@@ -11344,7 +11154,7 @@ function App() {
             padding: "10px 12px",
             borderRadius: 12
           }
-        }, "⚠️ ", imgError)));
+        }, "⚠️ ", imgError))));
       case 2:
         return /*#__PURE__*/React.createElement(ProductsTab, {
           profile: profile,
@@ -11412,18 +11222,18 @@ function App() {
       marginLeft: 8
     }
   }, "v", APP_VERSION))), /*#__PURE__*/React.createElement("button", {
-    "data-testid": "face-button",
-    "aria-label": "Profiles",
+    "data-testid": "settings-button",
+    "aria-label": "Settings",
     "aria-pressed": activeTab === 1,
-    onClick: () => setActiveTab(1),
+    onClick: () => activeTab === 1 ? closeSettings() : openSettings(),
     style: {
       position: "absolute",
-      left: 14,
+      left: 10,
       top: 0,
       bottom: 0,
       margin: "auto 0",
-      width: 34,
-      height: 34,
+      width: 44,
+      height: 44,
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
@@ -11434,10 +11244,8 @@ function App() {
       color: T.text,
       cursor: "pointer"
     }
-  }, /*#__PURE__*/React.createElement(FaceIcon, null)), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(GearIcon, null), newerVersion && /*#__PURE__*/React.createElement("span", { "data-testid": "settings-dot", style: { position: "absolute", top: 1, right: 1, width: 10, height: 10, boxSizing: "border-box", borderRadius: "50%", background: T.accent, border: `2px solid ${T.bg}` } })), /*#__PURE__*/React.createElement("div", {
     style: {
-      // no transform here: it would make the menu's full-screen tap-catcher
-      // (position: fixed) only as big as this box
       position: "absolute",
       right: 14,
       top: 0,
@@ -11452,19 +11260,7 @@ function App() {
       color: T.green,
       fontWeight: 500
     }
-  }, "✓ Saved"), /*#__PURE__*/React.createElement(HeaderMenu, {
-    onSync: () => {
-      setShowData(true);
-      setDataMsg("");
-      setImportText("");
-    },
-    onRefresh: hardRefresh,
-    refreshing: refreshing,
-    newerVersion: newerVersion,
-    themePref: themePref,
-    isDark: isDark,
-    onTheme: cycleTheme
-  }))), newerVersion && /*#__PURE__*/React.createElement("div", {
+  }, "✓ Saved"))), newerVersion && /*#__PURE__*/React.createElement("div", {
     onClick: hardRefresh,
     style: {
       background: T.accent,
@@ -11494,23 +11290,25 @@ function App() {
       zIndex: 50
     }
   }, /*#__PURE__*/React.createElement("div", {
-    // Centred on the screen, not on what the ✦ leaves: the left padding
-    // stands for its width (Israel, 2026-12-30).
+    // The three share the whole width (Israel, 2026-12-31); the ✦ moved to
+    // the bottom of the screen.
     "data-testid": "tabs",
-    style: { flex: "1 0 auto", display: "flex", justifyContent: "center", paddingLeft: 42 }
+    style: { flex: 1, minWidth: 0, display: "flex" }
   }, TABS.map((tab, i) => i === 1 || i === 3 && ACTIVE_ID !== ME ? null : /*#__PURE__*/React.createElement("button", {
     key: tab,
     onClick: () => setActiveTab(i),
     style: {
-      padding: "14px 9px 12px",
+      flex: 1,
+      minWidth: 0,
+      padding: "17px 0 15px",
       background: "none",
       border: "none",
       whiteSpace: "nowrap",
       borderBottom: `1.5px solid ${activeTab === i ? T.accent : "transparent"}`,
       color: activeTab === i ? T.text : T.muted,
       fontWeight: activeTab === i ? 600 : 500,
-      fontSize: 10.5,
-      letterSpacing: "0.16em",
+      fontSize: "clamp(12.5px, 3.8vw, 15px)",
+      letterSpacing: "0.1em",
       textTransform: "uppercase",
       cursor: "pointer",
       fontFamily: "'Jost','Assistant',-apple-system,sans-serif",
@@ -11527,15 +11325,14 @@ function App() {
       fontSize: 10,
       fontWeight: 600
     }
-  }, suggestionSummary(profile).open)))), /*#__PURE__*/React.createElement(ReportButton, {
+  }, suggestionSummary(profile).open))))), /*#__PURE__*/React.createElement(ReportButton, {
     profile: profile,
-    tabName: TABS[activeTab],
-    inBar: true
-  })), /*#__PURE__*/React.createElement("div", {
+    tabName: TABS[activeTab]
+  }), /*#__PURE__*/React.createElement("div", {
     style: {
       maxWidth: 860,
       margin: "0 auto",
-      padding: "20px 16px 80px"
+      padding: "20px 16px 96px"
     }
   }, renderTab()), showData && /*#__PURE__*/React.createElement("div", {
     onClick: () => setShowData(false),

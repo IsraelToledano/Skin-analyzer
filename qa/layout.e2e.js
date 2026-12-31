@@ -22,17 +22,17 @@ const LONG='Extremely Long Hydrating Rice Water Brightening Toner Essence Deluxe
     page.on('console',m=>{if(m.type()==='error'&&!m.text().includes('Failed to load resource'))errors.push(m.text())});
     await page.goto('http://localhost:8140/');await page.waitForSelector('[data-testid=usage-toggle]');
     const m=await page.evaluate(()=>{
-      const cards=[...document.querySelectorAll('[data-testid=usage-toggle]')].map(x=>x.closest('div[style*="flex-wrap"]')).filter(Boolean);
+      const cards=[...document.querySelectorAll('[data-testid=usage-toggle]')].map(x=>x.closest('[data-testid=step-card]')).filter(Boolean);
       return cards.map(c=>{
         const nameSpan=c.querySelector('[data-testid=step-name]');
         const cr=c.getBoundingClientRect();
-        const act=c.querySelector('[data-testid=step-actions]').getBoundingClientRect();
-        const chev=c.querySelector('[data-testid=usage-toggle]').getBoundingClientRect();
-        const btns=[...c.querySelectorAll('[data-testid=step-actions] button')].map(x=>x.getBoundingClientRect().height);
+        const box=e=>e.getBoundingClientRect(),q=k=>c.querySelector(`[data-testid=${k}]`);
+        const check=box(q('step-check')),circle=box(q('step-circle')),btns=[...c.querySelectorAll('[data-testid=step-actions] button')].map(box);
+        const num=box(c.parentElement.querySelector('[data-testid=step-number]'));
         return {h:Math.round(cr.height),name:nameSpan.innerText.replace(/\s+/g,' ').trim(),
-          clipped:nameSpan.scrollHeight>nameSpan.clientHeight+1||nameSpan.scrollWidth>nameSpan.clientWidth+1||getComputedStyle(nameSpan).textOverflow==='ellipsis'&&nameSpan.scrollWidth>nameSpan.clientWidth,
-          inCard:nameSpan.getBoundingClientRect().bottom<=cr.bottom+1&&nameSpan.getBoundingClientRect().top>=cr.top-1,
-          share:(act.width+chev.width)/cr.width,chevRight:Math.round(cr.right-chev.right),chevH:Math.round(chev.height),minBtn:Math.min(...btns)};
+          clipped:nameSpan.scrollHeight>nameSpan.clientHeight+1||nameSpan.scrollWidth>nameSpan.clientWidth+1,
+          inCard:box(nameSpan).bottom<=cr.bottom+1&&box(nameSpan).top>=cr.top-1,
+          check:check.width>=cr.width-3&&check.height>=84,circle:circle.width,btnH:Math.min(...btns.map(b=>b.height)),btnW:Math.min(...btns.map(b=>b.width)),numOut:num.right<=cr.left&&num.left>=0};
       });
     });
     console.log(`  ${width}px card heights: ${m.map(x=>x.h).join(', ')}`);
@@ -40,11 +40,10 @@ const LONG='Extremely Long Hydrating Rice Water Brightening Toner Essence Deluxe
     ok(m.every(x=>!x.clipped),`${width}px: no product name is truncated`);
     ok(long&&long.name.includes('Deluxe Edition'),`${width}px: the longest name renders in full`);
     ok(m.every(x=>x.inCard),`${width}px: every name stays inside its card`);
-    ok(Math.min(...m.map(x=>x.h))>=82,`${width}px: cards are taller (shortest ${Math.min(...m.map(x=>x.h))}px, was 77)`);
-    ok(m.every(x=>x.chevH>=x.h-2),`${width}px: expand strip still spans the full card height`);
-    ok(m.every(x=>Math.abs(x.chevRight)<=2),`${width}px: expand strip sits on the right edge`);
-    ok(m.every(x=>x.minBtn>=24),`${width}px: Swap/Skip tap targets intact`);
-    ok(m.every(x=>x.share<=0.3),`${width}px: actions stay a thin strip (max ${Math.round(Math.max(...m.map(x=>x.share))*100)}%)`);
+    // 2026-12-31: wet hands. The whole top of the card ticks the step
+    ok(m.every(x=>x.check&&x.circle>=32),`${width}px: the tick area is the full width, at least 84px tall, circle ${m[0].circle}px`);
+    ok(m.every(x=>x.btnH>=44&&x.btnW>=80),`${width}px: Details, Swap and Skip are finger-sized (${Math.round(m[0].btnW)}×${m[0].btnH})`);
+    ok(m.every(x=>x.numOut),`${width}px: the step number stands in the margin`);
     ok(await page.evaluate(()=>document.documentElement.scrollWidth)<=width,`${width}px: no sideways scroll`);
     const hdr=await page.evaluate(()=>{const c=document.querySelector('[data-testid=calendar-controls]');
       const mids=[...c.children].map(k=>{const r=k.getBoundingClientRect();return (r.top+r.bottom)/2});return Math.max(...mids)-Math.min(...mids)});

@@ -15,7 +15,7 @@ t('YOUR CASE: adding a clay mask on a tretinoin night removes the tretinoin',()=
   const bumps=A.computeAddStepBumps(clay,'add',null,[cl,ess,tret,mo],ctx);assert.deepStrictEqual(bumps,[4]);
 });
 t('and the reason given is the clash',()=>{
-  const r=A.explainAddStepBumps(clay,[4],[cl,ess,tret,mo]);assert.strictEqual(r[0].name,'Topical Retinoid Cream 0.05%');assert.ok(/same session/.test(r[0].why));
+  const r=A.explainAddStepBumps(clay,[4],[cl,ess,tret,mo]);assert.strictEqual(r[0].name,'Ret-Avit');assert.ok(/same session/.test(r[0].why));
 });
 t('adding a retinoid on a clay night removes the clay mask instead',()=>assert.deepStrictEqual(A.computeAddStepBumps(tret,'add',null,[cl,clay,ess,mo],ctx),[23]));
 t('the rebuilt schedule drops the tretinoin from that night',()=>{

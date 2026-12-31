@@ -60,11 +60,11 @@ ink (#14110E), no shadows. Softened 12-29 (his word: the hard lines become
 gentle round ones, clean but balanced against information): cards and steps
 radius 18–20, inner boxes 12–16, buttons and chips pills; outlined buttons in
 `T.line` (#CBBFAB), never black; category and rank chips are soft tints with
-no outline; one level of frames only — no box around the step cards, and an
+no outline (12-31, his word: colour is for the verdict only — Best / Good /
+Bad; the kind of product is one neutral chip); one level of frames only — no box around the step cards, and an
 opened step shows its details under a divider.  Dark mode is the same restraint
 inverted, black with one champagne note. Colours only through `T` /
-`THEME_DARK`; category colours (`CATEGORY_COLORS`) are dusted-down tones,
-statuses muted. Type: Libre Bodoni (the Bodoni cut for reading sizes —
+`THEME_DARK`; statuses muted. Type: Libre Bodoni (the Bodoni cut for reading sizes —
 Bodoni Moda's hairlines vanished on his phone) at 500 for titles, dates
 and names; Jost, loaded as the variable font, at 450 for body text and
 500–600 for emphasis — never lighter. Labels, chips and buttons in small
@@ -75,6 +75,15 @@ with ‹ › and Today (12-30: no list view; the tabs are Routine, Products and
 Insights, centred on the screen); the routine comes first, and the weekly "How's your
 skin" check-in sits at the foot of the day, as "How often each active
 runs" does at the foot of the Products tab.
+**Step cards** (12-31, his word: wet hands miss the tick, too much text): the
+whole top of a card ticks it, with a 34px circle; Details · Swap · Skip are
+three 44px buttons along the bottom; number and drag handle stand in the
+margin. Names go through `productNames` / `ProductName`: maker in capitals,
+the product's name, what it is on the line below — never a stored field raw,
+never an aside in brackets. How often = `frequencyWords`, counted off the real
+schedule ("Once every 2 weeks"), never weekdays. An opened product leads with
+why it works for him and what to watch out for; the rest folds (`MoreRow`).
+The tabs fill the width; ✦ floats at the bottom right.
 Products tab (12-29, his word): one list by type, each product once, its rank
 on the row, best first; photo 144×184; the next scheduled date under the
 frequency (`nextDatesIn`, read off the real schedule).
@@ -117,10 +126,11 @@ these hosts, so screenshots here show the initial — `qa/shots.js` (with
 `qa/fontroute.js` serving the real fonts from /tmp/fonts) is for checking
 the look.
 
-## Profiles (2026-12-30, his word: a face in the header)
+## Settings and profiles (2026-12-31, his word: he couldn't get out of the profile)
 
-The face button opens the profiles and each one's skin attributes (the Profile
-tab is gone). "me" is Israel: `skinritual_v4`, migrations, backup, Insights.
+The gear opens Settings (`SettingsScreen`): Profile (the profiles and each
+one's skin attributes), Appearance, Sync & backup, Load the latest version.
+✕ or the gear goes back to the tab he was on. No face button, no ⋯ menu. "me" is Israel: `skinritual_v4`, migrations, backup, Insights.
 Other profiles live in `skinritual_v4:<id>`, start blank and get none of
 these; switching reloads the app. The routine's rules and product reviews were
 written for his skin. `qa/profiles.e2e.js`.

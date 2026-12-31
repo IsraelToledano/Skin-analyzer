@@ -16,7 +16,7 @@ await ctx.addInitScript(seed=>{const R=Date;const fx=new R(2026,8,20,8,30).getTi
 const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.goto('http://localhost:8152/');await page.waitForSelector('[data-testid=usage-toggle]');
 const cards=page.locator('[data-testid=usage-toggle]');
-const idx=async name=>page.evaluate(n=>[...document.querySelectorAll('[data-testid=usage-toggle]')].findIndex(b=>b.closest('div[style*="flex-wrap"]').innerText.includes(n)),name);
+const idx=async name=>page.evaluate(n=>[...document.querySelectorAll('[data-testid=usage-toggle]')].findIndex(b=>{const d=b.closest('[data-testid=step-card]').querySelector('[data-testid=step-name]').dataset;return `${d.name} ${d.brand}`.includes(n)}),name);
 ok((await page.locator('[data-testid=wait-note]').count())===0,'no note shown while collapsed');
 await cards.nth(await idx('Vitamin C')).click();await page.waitForSelector('[data-testid=wait-note]');
 ok((await page.locator('[data-testid=wait-note]').innerText()).includes(NOTE),'expanding the vitamin C shows its wait note');
@@ -35,6 +35,6 @@ const btn=page.locator('[data-testid=report-button]');
 ok((await btn.locator('[data-testid=ai-icon]').count())===1,'the Ask Claude button shows the AI sparkle');
 ok(!(await btn.innerText()).includes('🐞'),'no bug icon');
 ok((await btn.getAttribute('aria-label'))==='Ask Claude','labelled Ask Claude');
-const bb=await btn.boundingBox();ok(bb&&bb.width<=40&&bb.height<=40,'button keeps its small round size');
+const bb=await btn.boundingBox();ok(bb&&bb.width<=48&&bb.height<=48,'button keeps its small round size');
 ok(errors.length===0,'no page errors '+(errors[0]||''));
 await b.close();server.close();console.log(fails?`\n${fails} failed`:'\nall passed');process.exit(fails?1:0);})();

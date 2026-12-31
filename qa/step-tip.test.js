@@ -26,7 +26,7 @@ t('the next product\'s own how-to is added last',()=>{const r=tip(cl,{...ret,how
 t('a how-to alone is enough for a tip (toner → niacinamide)',()=>{const r=tip(ton,P(9,'Niacinamide 10% + Zinc 1%','am','daily',{howTo:'A few drops.'}));assert.deepStrictEqual(r.lines,['A few drops.']);});
 t('a blank how-to adds nothing',()=>assert.strictEqual(tip(ton,{...snail,howTo:'  '}),null));
 t('nothing worth saying → null (toner → essence, essence → moisturizer, moisturizer → lip)',()=>{assert.strictEqual(tip(ton,snail),null);assert.strictEqual(tip(snail,mo),null);assert.strictEqual(tip(mo,lip),null);});
-t('the title names the next step',()=>assert.strictEqual(tip(cl,ret).title,'Before Topical Retinoid Cream 0.05%'));
+t('the title names the next step',()=>assert.strictEqual(tip(cl,ret).title,'Before Ret-Avit'));
 t('a product\'s own note is used for types with no built-in tip',()=>assert.ok(/pea-sized/.test(L(ton,P(50,'Eye Cream','pm','daily',{waitInstruction:'Use a pea-sized amount'})))));
 t('no next step or missing input → null, never throws',()=>{assert.strictEqual(tip(mo,null),null);assert.strictEqual(tip(null,mo),null);tip({id:1},{id:2});});
 t('his real week: every tip is short (≤ 3 lines, each under 240 chars)',()=>{const pl=plan(get,seedProfile(get),14);
