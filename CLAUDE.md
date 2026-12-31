@@ -131,7 +131,8 @@ the look.
 puts both products in the same session (`clashesIn`). A Bad product, or one
 that would push out his tretinoin, is never a "fit" in the picker
 (`pickerDrawbacks`), and the second asks first. Edit shows the card's frequency
-(`frequencyOptions`); days pinned by the plan aren't editable there. An import
+(`frequencyOptions`), and its check runs the real plan with the product in it
+(`editCheckIn`); days pinned by the plan aren't editable there. An import
 shows both sides, asks, and keeps the earlier data for "Bring it back".
 `qa/trust-fixes.*`.
 

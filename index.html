@@ -222,7 +222,7 @@ try { if (typeof window !== "undefined" && typeof document !== "undefined" && ty
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2026-12-31.4";
+const APP_VERSION = "2026-12-31.5";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -1880,12 +1880,12 @@ const pcolor = p => {
 // day, listed 59 "conflicts" the plan already keeps apart). `sched` is what
 // buildSessionSchedule returns; one entry per pair, with its first date and
 // how many times it comes up.
-const clashesIn = (sched, products, session, fromDs) => {
+const clashesIn = (sched, products, session, fromDs, meets = productsConflict) => {
   const byId = new Map((products || []).filter(Boolean).map(p => [String(p.id), p])), out = new Map();
   Object.keys(sched || {}).filter(d => d >= fromDs).sort().forEach(d => {
     const on = [...new Set((sched[d] || []).map(e => String(e.productId)))].map(id => byId.get(id)).filter(Boolean);
     on.forEach((a, i) => on.slice(i + 1).forEach(b => {
-      if (!productsConflict(a, b)) return;
+      if (!meets(a, b)) return;
       const k = [String(a.id), String(b.id)].sort().join("|");
       const hit = out.get(k);
       if (hit) hit.times++; else out.set(k, { p1: a, p2: b, date: d, session, times: 1 });
@@ -6941,6 +6941,56 @@ const productUsage = (profile, productId, todayDs) => {
 // same schedule the Day view draws. `ahead` reaches past the 12-weekly masks
 // and peels. Returns { [productId]: { date, session } } for one session.
 const NEXT_DATES_AHEAD = 150;
+// The Edit form's check, off the real plan with this product in it as the form
+// stands (2026-12-31: it compared every product of the same session whatever
+// its day, so each cleanser "duplicated" the other two). A linked pair (the
+// oil cleanse and its wash) is meant to run together.
+const sharedRole = (a, b) => {
+  if (a.linkGroup && a.linkGroup === b.linkGroup) return null;
+  const mine = classifySingletonGroups(a);
+  const g = classifySingletonGroups(b).find(x => mine.includes(x));
+  return g ? g.replace(/^layer:/, "") : null;
+};
+const editCheckIn = (profile, p, session, todayDs) => {
+  const draft = { ...p, scheduled: true, nextDate: p.nextDate || todayDs };
+  const products = (profile.products || []).map(o => o && o.id === p.id ? draft : o);
+  let found = [];
+  const next = nextDatesIn({ ...profile, products }, session, todayDs, NEXT_DATES_AHEAD, plan => {
+    found = clashesIn(plan, products, session, todayDs, (a, b) => (a.id === p.id || b.id === p.id) && (productsConflict(a, b) || !!sharedRole(a, b)));
+  });
+  return { runs: !!next[String(p.id)], clashes: found.map(c => {
+    const other = c.p1.id === p.id ? c.p2 : c.p1;
+    return { ...c, other, role: productsConflict(draft, other) ? null : sharedRole(draft, other) };
+  }) };
+};
+const clashWhen = c => `same ${SESSION_WORD[c.session]}, ${parseDate(c.date).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}${c.times > 1 ? ` (${c.times} times)` : ""}`;
+const EditCheck = ({ p, profile }) => {
+  const todayDs = todayStr();
+  const [res, setRes] = useState(null);
+  useEffect(() => {
+    let live = true, timer = null;
+    setRes(null);
+    const sessions = p.session === "both" ? ["pm", "am"] : [p.session], parts = [];
+    // one session at a time, after the form has drawn
+    const step = i => {
+      if (!live) return;
+      try { parts.push(editCheckIn(profile, p, sessions[i], todayDs)); } catch (e) { setRes("failed"); return; }
+      if (i + 1 < sessions.length) { timer = setTimeout(() => step(i + 1), 30); return; }
+      setRes({ runs: parts.some(x => x.runs), clashes: parts.flatMap(x => x.clashes).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0) });
+    };
+    timer = setTimeout(() => step(0), 60);
+    return () => { live = false; clearTimeout(timer); };
+  }, [p, profile.products, profile.logs, profile.pins, profile.procedures, todayDs]);
+  const h = React.createElement;
+  const line = (state, color, text) => h("div", { "data-testid": "edit-check", "data-state": state, style: { fontSize: 12, color, lineHeight: 1.45 } }, text);
+  if (res === "failed") return null;
+  if (!res) return line("checking", T.muted, "Checking your coming routines\u2026");
+  if (res.clashes.length) return h("div", { "data-testid": "edit-check", "data-state": "clash", style: { background: T.redSoft, border: `1px solid ${T.red}33`, borderRadius: 12, padding: "8px 10px" } },
+    res.clashes.map((c, i) => h("div", { key: `${c.other.id}-${c.session}`, style: { fontSize: 12, color: T.text, lineHeight: 1.45, marginTop: i ? 4 : 0 } },
+      `${c.role ? `Does the same job (${c.role}) as` : "Clashes with"} ${productNames(c.other).title} \u2014 ${clashWhen(c)}`)));
+  if (!res.runs) return line("none", T.muted, "No free day for it in the next 5 months.");
+  return line("clear", T.green, "\u2713 No clashes in your coming routines");
+};
 const nextDatesIn = (profile, session, todayDs, ahead = NEXT_DATES_AHEAD, onPlan) => {
   const prods = profile.products || [];
   const logs = (profile.logs || []).filter(Boolean);
@@ -9330,31 +9380,6 @@ const ProductRow = ({
   const [showWhy, setShowWhy] = useState(false);
   const planned = !!p.scheduled && hasFixedDays(p);
   const rank = getProductRank(p);
-  // Live pre-save check: as soon as session+frequency are picked (even
-  // before hitting Save Schedule), compare against every other product
-  // already scheduled in the same session — the same category-conflict
-  // and singleton-group checks the day-view health check runs, surfaced
-  // here at the moment the addition is actually being made, not after the
-  // fact. Only runs once both fields are chosen, since a conflict check
-  // against an incomplete schedule (no session yet) isn't meaningful.
-  const liveCheck = isEditing && p.session && p.frequency ? (() => {
-    const others = (allProducts || []).filter(o => o.id !== p.id && o.scheduled && (o.session === p.session || o.session === "both" || p.session === "both"));
-    const issues = [];
-    others.forEach(o => {
-      if (productsConflict(p, o)) {
-        issues.push(`Conflicts with ${o.genericName} \u2014 shouldn't be used the same session`);
-      }
-    });
-    const pGroups = classifySingletonGroups(p);
-    others.forEach(o => {
-      if (o.linkGroup && o.linkGroup === p.linkGroup) return;
-      const shared = classifySingletonGroups(o).filter(g => pGroups.includes(g));
-      if (shared.length) {
-        issues.push(`Duplicates ${o.genericName} \u2014 same ${shared[0].replace(/^layer:/, "")} role already scheduled`);
-      }
-    });
-    return issues;
-  })() : null;
   return /*#__PURE__*/React.createElement("div", {
     "data-testid": "product-row",
     style: {
@@ -9610,33 +9635,7 @@ const ProductRow = ({
       stepOrder: parseInt(e.target.value) || 1
     }),
     style: selSty
-  }))), liveCheck && liveCheck.length > 0 && /*#__PURE__*/React.createElement("div", {
-    style: {
-      background: "#D95F5F12",
-      border: "1px solid #D95F5F33",
-      borderRadius: 12,
-      padding: 8
-    }
-  }, liveCheck.map((msg, i) => /*#__PURE__*/React.createElement("div", {
-    key: i,
-    style: {
-      fontSize: 11,
-      color: T.text,
-      display: "flex",
-      gap: 5,
-      marginBottom: i === liveCheck.length - 1 ? 0 : 3
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: { color: "#D95F5F", flexShrink: 0 }
-  }, "\u26a0"), msg))), liveCheck && liveCheck.length === 0 && /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 11,
-      color: "#5BAA82",
-      display: "flex",
-      alignItems: "center",
-      gap: 5
-    }
-  }, "\u2713 No conflicts with the rest of your ", p.session === "both" ? "AM or PM" : p.session.toUpperCase(), " routine"), /*#__PURE__*/React.createElement(Btn, {
+  }))), p.session && p.frequency && profile && /*#__PURE__*/React.createElement(EditCheck, { p, profile }), /*#__PURE__*/React.createElement(Btn, {
     onClick: () => {
       const ready = p.session && p.frequency;
       updateSchedule(p.id, {
@@ -10231,7 +10230,7 @@ const ProductsTab = ({
     key: `${c.p1.id}-${c.p2.id}-${c.session}`,
     "data-testid": "clash-row",
     style: { color: T.text, fontSize: 12, lineHeight: 1.5, marginTop: 4 }
-  }, productNames(c.p1).title, " + ", productNames(c.p2).title, " \u2014 same ", SESSION_WORD[c.session], ", ", parseDate(c.date).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }), c.times > 1 ? ` (${c.times} times)` : ""))), (profile.removedProducts || []).length > 0 && /*#__PURE__*/React.createElement(Card, {
+  }, productNames(c.p1).title, " + ", productNames(c.p2).title, " \u2014 ", clashWhen(c)))), (profile.removedProducts || []).length > 0 && /*#__PURE__*/React.createElement(Card, {
     key: "trash-card"
   }, /*#__PURE__*/React.createElement("div", {
     style: { display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }
