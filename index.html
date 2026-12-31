@@ -222,7 +222,7 @@ try { if (typeof window !== "undefined" && typeof document !== "undefined" && ty
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2026-12-31.2";
+const APP_VERSION = "2026-12-31.3";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -8119,9 +8119,27 @@ const RoutineBlock = ({
   prods.forEach(p => {
     if (!orderedProds.find(x => x.id === p.id)) orderedProds.push(p);
   });
+  const dragHold = useRef(null);
+  useEffect(() => () => { if (dragHold.current) dragHold.current(); }, []);
   const handleDragPointerDown = (id, e) => {
     e.preventDefault();
-    setDragId(id);
+    if (e.pointerType === "mouse") { setDragId(id); return; }
+    // a finger rests on the handle first; a brush past it, or a scroll that
+    // starts there, moves nothing
+    if (dragHold.current) dragHold.current();
+    const y = e.clientY, moved = m => { if (Math.abs(m.clientY - y) > 8) stop(); };
+    const stop = () => {
+      clearTimeout(timer);
+      window.removeEventListener("pointermove", moved);
+      window.removeEventListener("pointerup", stop);
+      window.removeEventListener("pointercancel", stop);
+      dragHold.current = null;
+    };
+    const timer = setTimeout(() => { stop(); setDragId(id); }, 220);
+    window.addEventListener("pointermove", moved);
+    window.addEventListener("pointerup", stop);
+    window.addEventListener("pointercancel", stop);
+    dragHold.current = stop;
   };
   // Window-level listeners (rather than pointer capture on the handle
   // itself) so the drag reliably tracks and completes even as rows
@@ -8136,17 +8154,13 @@ const RoutineBlock = ({
       const curId = dragIdRef.current;
       const idx = ids.indexOf(curId);
       if (idx === -1) return;
-      let targetIdx = ids.length - 1;
-      for (let i = 0; i < ids.length; i++) {
-        const el = rowRefs.current[ids[i]];
-        if (!el) continue;
-        const rect = el.getBoundingClientRect();
-        const mid = rect.top + rect.height / 2;
-        if (y < mid) {
-          targetIdx = i;
-          break;
-        }
-      }
+      // Past the middle of the next step down, or of the one above: its own row
+      // doesn't count (2026-12-31: with cards of different heights the step
+      // jumped two places instead of one).
+      const mid = i => { const el = rowRefs.current[ids[i]]; if (!el) return null; const r = el.getBoundingClientRect(); return r.top + r.height / 2; };
+      let targetIdx = idx;
+      while (targetIdx < ids.length - 1 && mid(targetIdx + 1) != null && y > mid(targetIdx + 1)) targetIdx++;
+      if (targetIdx === idx) while (targetIdx > 0 && mid(targetIdx - 1) != null && y < mid(targetIdx - 1)) targetIdx--;
       if (targetIdx !== idx) {
         const newIds = [...ids];
         newIds.splice(idx, 1);
@@ -8382,18 +8396,18 @@ const RoutineBlock = ({
   };
   const doneCount = prods.filter(p => isHandled(p.id)).length;
   return /*#__PURE__*/React.createElement("div", {
+    // One box holds the routine's title and its steps (Israel, 2026-12-31)
+    "data-testid": `routine-box-${session}`,
     style: {
-      background: "transparent",
-      marginBottom: 18,
-      boxShadow: "none"
+      background: T.card,
+      border: `1px solid ${T.border}`,
+      borderRadius: 20,
+      marginBottom: 18
     }
   }, /*#__PURE__*/React.createElement("div", {
     onClick: () => setCollapsed(c => !c),
     style: {
-      background: T.card,
       padding: "16px 16px",
-      border: `1px solid ${T.border}`,
-      borderRadius: 20,
       display: "flex",
       alignItems: "center",
       justifyContent: "space-between",
@@ -8471,7 +8485,7 @@ const RoutineBlock = ({
     }
   }, allDone ? "✓ All Done" : "Mark All Done")), !collapsed && /*#__PURE__*/React.createElement("div", {
     style: {
-      padding: "8px 0 0"
+      padding: "0 8px 12px"
     }
   }, prods.length === 0 && /*#__PURE__*/React.createElement("div", {
     style: {
@@ -8494,36 +8508,35 @@ const RoutineBlock = ({
     const rule = key => h("span", { key, "aria-hidden": "true", style: { width: 1, height: 18, background: T.border, flexShrink: 0 } });
     // 2026-12-31 (Israel, wet hands: "I keep missing the tick"): the whole top
     // of the card ticks the step, the circle is bigger, and Details, Swap and
-    // Skip are three wide buttons along the bottom. The number and the drag
-    // handle stand in the margin, out of the way of the name.
+    // Skip are three wide buttons along the bottom. The number stands in the
+    // margin; the drag handle is on the right, far from the circle, and a
+    // finger has to rest on it for a moment before the step moves (later that
+    // day: "it's too easy to swap the order when I tap the circle").
     return h("div", {
       key: p.id,
       "data-testid": "step-row",
       ref: el => { rowRefs.current[p.id] = el; },
-      style: { display: "flex", alignItems: "stretch", margin: "0 0 10px -10px", opacity: dragId === p.id ? 0.45 : 1 }
+      style: { display: "flex", alignItems: "stretch", marginBottom: 8, opacity: dragId === p.id ? 0.45 : 1 }
     },
       h("div", {
         "data-testid": "step-margin",
-        onPointerDown: e => handleDragPointerDown(p.id, e),
-        title: "Drag to reorder",
-        style: { width: 26, flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 8, paddingTop: 18, color: T.muted, cursor: "grab", touchAction: "none", userSelect: "none", WebkitUserSelect: "none" }
+        style: { width: 22, flexShrink: 0, paddingTop: 16, textAlign: "center", color: T.muted }
       },
-        h("span", { "data-testid": "step-number", style: { fontSize: 13, fontWeight: 500, fontVariantNumeric: "tabular-nums", lineHeight: 1 } }, i + 1),
-        h("span", { "aria-hidden": "true", style: { fontSize: 13, lineHeight: 1 } }, "\u283f")),
+        h("span", { "data-testid": "step-number", style: { fontSize: 13, fontWeight: 500, fontVariantNumeric: "tabular-nums", lineHeight: 1 } }, i + 1)),
       h("div", {
         "data-testid": "step-card",
-        style: { flex: 1, minWidth: 0, display: "flex", flexWrap: "wrap", borderRadius: 18, overflow: "hidden", background: dragId === p.id ? T.faint : done ? "transparent" : T.card, border: `1px solid ${T.border}`, transition: "background-color .18s ease" }
+        style: { flex: 1, minWidth: 0, display: "flex", flexWrap: "wrap", borderRadius: 16, overflow: "hidden", background: dragId === p.id ? T.faint : done ? "transparent" : T.bg, border: `1px solid ${T.border}`, transition: "background-color .18s ease" }
       },
-        h("div", {
+        h("div", { style: { flex: "1 0 100%", maxWidth: "100%", display: "flex", alignItems: "stretch" } }, h("div", {
           "data-testid": "step-check",
           role: "checkbox",
           "aria-checked": done,
           "aria-label": `Done: ${productNames(p).title}`,
           onClick: () => toggleDone(p.id, session),
-          style: { flex: "1 0 100%", maxWidth: "100%", boxSizing: "border-box", display: "flex", alignItems: "center", minHeight: 84, padding: "14px 14px 14px 0", cursor: "pointer" }
+          style: { flex: 1, minWidth: 0, boxSizing: "border-box", display: "flex", alignItems: "center", minHeight: 84, padding: "14px 0", cursor: "pointer" }
         },
-          h("div", { style: { width: 62, flexShrink: 0, alignSelf: "stretch", display: "flex", alignItems: "center", justifyContent: "center" } },
-            h("div", { "data-testid": "step-circle", style: { width: 34, height: 34, borderRadius: "50%", boxSizing: "border-box", border: `1.5px solid ${skipped ? T.border : T.text}`, background: done ? T.text : "transparent", display: "flex", alignItems: "center", justifyContent: "center", color: T.bg, fontSize: 16, fontWeight: 500, transition: "background-color 0.15s" } }, done && "\u2713")),
+          h("div", { style: { width: 54, flexShrink: 0, alignSelf: "stretch", display: "flex", alignItems: "center", justifyContent: "center" } },
+            h("div", { "data-testid": "step-circle", style: { width: 28, height: 28, borderRadius: "50%", boxSizing: "border-box", border: `1.5px solid ${skipped ? T.border : T.text}`, background: done ? T.text : "transparent", display: "flex", alignItems: "center", justifyContent: "center", color: T.bg, fontSize: 14, fontWeight: 500, transition: "background-color 0.15s" } }, done && "\u2713")),
           h("div", { style: { flex: 1, minWidth: 0 } },
             h(ProductName, { p, testid: "step-name", muted: done || skipped, struck: done }),
             h("div", { "data-testid": "step-chips", style: { display: "flex", gap: 6, marginTop: 8, flexWrap: "wrap", alignItems: "center" } },
@@ -8535,6 +8548,14 @@ const RoutineBlock = ({
               skipped && chip("skipped", rotationRoleFor(p) ? "skipped \u00b7 back next turn" : "skipped \u00b7 tomorrow"),
               p.pinned && !done && chip("pinned", "added today", { background: T.accentSoft, color: T.accent }),
               often && h("span", { key: "often", "data-testid": "step-frequency", style: { fontSize: 12.5, color: T.muted, whiteSpace: "nowrap" } }, often)))),
+          h("div", {
+            "data-testid": "step-drag",
+            onPointerDown: e => handleDragPointerDown(p.id, e),
+            onContextMenu: e => e.preventDefault(),
+            title: "Hold and drag to reorder",
+            "aria-label": "Hold and drag to reorder",
+            style: { width: 38, height: 56, flexShrink: 0, alignSelf: "center", display: "flex", alignItems: "center", justifyContent: "center", color: T.muted, fontSize: 16, cursor: "grab", touchAction: "none", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none" }
+          }, h("span", { "aria-hidden": "true" }, "\u283f"))),
         h("div", { "data-testid": "step-actions", style: { flex: "1 0 100%", display: "flex", alignItems: "center", borderTop: `1px solid ${T.border}` } },
           act("open", [open ? "Close" : "Details", h("span", { key: "v", "aria-hidden": "true", style: { marginLeft: 6, fontSize: 10 } }, open ? "\u25b4" : "\u25be")], () => setUsageOpen(o => ({ ...o, [p.id]: !o[p.id] })), { "data-testid": "usage-toggle", "aria-label": "Details", "aria-expanded": open }),
           rule("r1"),
@@ -10525,6 +10546,8 @@ const ReportButton = ({ profile, tabName, purpose, label }) => {
 // a built or withdrawn card is removed from the list, its decision stays.
 const IDEA_GROUPS = [["ux", "חוויית שימוש"], ["ui", "עיצוב"], ["mech", "בדיקה חודשית"]];
 const IDEAS = [
+  { id: "use-purito", group: "mech", title: "לסיים את ה־Purito בערבי טרטינואין", body: "ה־Mighty Bamboo Panthenol Cream במקום ה־Red Bean Water Gel בערבי הטרטינואין, תשעה בארבעה שבועות. נשארים שלושה שלבים, וקרם שיקום עם 10% פנתנול מתאים אחרי טרטינואין. כשייגמר, חוזרים ל־Red Bean." },
+  { id: "use-marine", group: "mech", title: "לסיים את ה־Marine בערבי המנוחה", body: "Marine Hyaluronics אחרי הטונר בערבי המנוחה הקצרים: 9.1, 21.1, 22.1 ו־24.1. הוא רק מוסיף לחות, בלי חומצה ובלי רטינואיד. כשייגמר, לא לקנות שוב." },
   { id: "ux-compact-rows", group: "ux", title: "שורות קצרות ברוטינה", body: "כל שלב בשורה אחת. Swap ו־Skip נפתחים בלחיצה על השלב במקום לתפוס מקום בכל שורה. היום חמישה שלבים לא נכנסים במסך אחד." },
   { id: "ux-finished", group: "ux", title: "כפתור \"נגמר\" למוצר", body: "לחיצה אחת כשמוצר נגמר: הוא יוצא מהרוטינה, החלופה שמחכה על המדף נכנסת במקומו, ו־Claude רואה את זה בדוח הבא." },
   { id: "ux-brand-first", group: "ux", title: "שם המוצר קודם", body: "להציג \"Red Bean Water Gel\" במקום \"water gel moisturizer · Beauty of Joseon Red Bean Water Gel\". שמות קצרים שמזהים את הבקבוק מהר." },
@@ -10608,11 +10631,11 @@ const insightsOf = (profile, today = todayStr()) => {
   const to = addDaysStr(today, INSIGHT_DAYS);
   const plan = buildSessionSchedule(products, profile.logs || [], "pm", computeEpoch(products, "pm"), to, SESSION_CAP, profile.pins || [], profile.procedures || []);
   const strongNext = Object.keys(plan).filter(d => d > today && d <= to && plan[d].some(e => isStrongEveningStep(byId.get(e.productId)))).length;
-  if (strongNext >= strongDone + 4) out.push({ id: "load-up", title: "העומס עומד לעלות", body: `סימנת ${strongDone} ערבים עם רטינואיד או חומצה ב־28 הימים האחרונים. ב־28 הבאים מתוכננים ${strongNext}. אם העור מתייבש או צורב, דלג על ערב כזה.` });
+  if (strongNext >= strongDone + 4) out.push({ id: "load-up", title: "העומס עומד לעלות", body: `סימנת ${strongDone} ערבים עם רטינואיד או חומצה ב־28 הימים האחרונים. ב־28 הבאים מתוכננים ${strongNext}. אם העור מתייבש או צורב, דלג על ערב כזה.`, act: { kind: "ask", label: "הקל על התוכנית" } });
   else if (strongDone >= strongNext + 4) out.push({ id: "load-down", title: "תקופה רגועה יותר", body: `ב־28 הימים הבאים מתוכננים ${strongNext} ערבים עם רטינואיד או חומצה, לעומת ${strongDone} שסימנת ב־28 האחרונים.` });
   const spf = new Set(done.filter(l => l.session === "am" && detectType(byId.get(l.productId)) === "spf").map(l => l.date)).size;
   if (mornings.size >= 7) out.push(spf / mornings.size < 0.8
-    ? { id: "spf", title: "קרם הגנה", body: `סומן ב־${spf} מתוך ${mornings.size} הבקרים שסימנת בהם משהו. אם מרחת ולא סימנת, הכול בסדר. אם לא מרחת, זה הדבר הראשון לתקן, כי רטינואיד וחומצות עושים את העור רגיש יותר לשמש.` }
+    ? { id: "spf", title: "קרם הגנה", body: `סומן ב־${spf} מתוך ${mornings.size} הבקרים שסימנת בהם משהו. אם מרחת ולא סימנת, הכול בסדר. אם לא מרחת, זה הדבר הראשון לתקן, כי רטינואיד וחומצות עושים את העור רגיש יותר לשמש.`, dismiss: "אני מורח, לא תמיד מסמן" }
     : { id: "spf", title: "קרם הגנה", body: `סומן ב־${spf} מתוך ${mornings.size} הבקרים שסימנת בהם משהו.` });
   // a strong acid and vitamin C in one morning (what came before October's redness)
   const clash = [...mornings].filter(d => { const ps = done.filter(l => l.date === d && l.session === "am").map(l => byId.get(l.productId)); return ps.some(isAcidEveningStep) && ps.some(p => detectType(p) === "vitc"); }).sort();
@@ -10620,11 +10643,11 @@ const insightsOf = (profile, today = todayStr()) => {
   // what he keeps adding by hand: the plan may not fit him
   const added = new Map();
   (profile.pins || []).forEach(x => { if (x && within(x.date) && byId.has(x.productId) && done.some(l => l.date === x.date && l.session === x.session && l.productId === x.productId)) added.set(x.productId, (added.get(x.productId) || 0) + 1); });
-  [...added].filter(([, n]) => n >= 3).sort((a, b) => b[1] - a[1]).slice(0, 2).forEach(([id, n]) => out.push({ id: `added-${id}`, title: "אתה מוסיף אותו בעצמך", body: `${name(byId.get(id))}: ${n} פעמים. אולי כדאי לתת לו מקום קבוע יותר בתוכנית.` }));
+  [...added].filter(([, n]) => n >= 3).sort((a, b) => b[1] - a[1]).slice(0, 2).forEach(([id, n]) => out.push({ id: `added-${id}`, title: "אתה מוסיף אותו בעצמך", body: `${name(byId.get(id))}: ${n} פעמים. אולי כדאי לתת לו מקום קבוע יותר בתוכנית.`, act: { kind: "ask", label: "תן לו מקום קבוע" } }));
   // what he keeps passing on
   products.filter(p => p.scheduled).map(p => ({ p, d: done.filter(l => l.productId === p.id).length, k: logs.filter(l => l.productId === p.id && l.skipped && !l.done).length }))
     .filter(x => x.k >= 3 && x.k >= x.d).sort((a, b) => b.k - a.k).slice(0, 2)
-    .forEach(({ p, d, k }) => out.push({ id: `skipped-${p.id}`, title: "אתה נוטה לדלג עליו", body: `${name(p)}: ${k} דילוגים מול ${d} שימושים. אם הוא לא מתאים לך, אפשר להוציא אותו מהשגרה.` }));
+    .forEach(({ p, d, k }) => out.push({ id: `skipped-${p.id}`, title: "אתה נוטה לדלג עליו", body: `${name(p)}: ${k} דילוגים מול ${d} שימושים. אם הוא לא מתאים לך, אפשר להוציא אותו מהשגרה.`, act: { kind: "unschedule", label: "הוצא מהשגרה", productId: p.id } }));
   // the skin itself
   const LABEL = { good: "טוב", dry: "יבש", irritated: "מגורה", oily: "שמנוני" };
   const checks = (Array.isArray(profile.skinCheckins) ? profile.skinCheckins : []).filter(c => c && isDs(c.date) && c.date >= from && c.date <= today && LABEL[c.answer]).sort((a, b) => a.date < b.date ? -1 : 1);
@@ -10634,6 +10657,31 @@ const insightsOf = (profile, today = todayStr()) => {
     out.push({ id: "skin", title: "איך העור מרגיש", body: checks.map(c => `${day(c.date)} ${LABEL[c.answer]}`).join(" · ") + "." + (before.length ? ` בערב שלפני הגירוי השתמשת ב־${before.join(", ")}. פעם אחת לא מוכיחה קשר, אבל שווה לשים לב אם זה חוזר.` : "") });
   }
   return { mornings: mornings.size, evenings: evenings.size, items: out };
+};
+// What he decided about an insight (Israel, 2026-12-31: "there are insights I
+// agree with, and no place to take action"): profile.insightDecisions[id] =
+// { decision: "ask" | "dismiss" | "done", at, title, body, label, undo }.
+// "ask" waits for Claude and travels in the report; "done" the app did itself.
+// Each holds for 28 days; after that the insight speaks again if it's still so.
+const insightDecisionOf = (profile, id, today = todayStr()) => {
+  const x = (profile && profile.insightDecisions || {})[id];
+  return x && isDs(x.at) && daysBetween(x.at, today) < INSIGHT_DAYS ? x : null;
+};
+const decideInsight = (profile, x, decision, today = todayStr()) => {
+  const cur = { ...(profile && profile.insightDecisions || {}) };
+  const was = cur[x.id];
+  if (!decision) {
+    delete cur[x.id];
+    if (!was || was.decision !== "done" || !was.undo) return { insightDecisions: cur };
+    return { insightDecisions: cur, products: (profile.products || []).map(p => p && p.id === was.undo.id ? { ...p, ...was.undo.was } : p) };
+  }
+  const entry = { decision, at: today, title: x.title, body: String(x.body || "").replace(/[\u2068\u2069]/g, ""), ...(x.act ? { label: x.act.label } : {}) };
+  if (decision !== "done") return { insightDecisions: { ...cur, [x.id]: entry } };
+  const p = (profile.products || []).find(q => q && q.id === x.act.productId);
+  if (!p) return { insightDecisions: cur };
+  entry.name = productNames(p).title;
+  entry.undo = { id: p.id, was: { scheduled: p.scheduled, nextDate: p.nextDate || "", fixedDays: p.fixedDays || [] } };
+  return { insightDecisions: { ...cur, [x.id]: entry }, products: profile.products.map(q => q === p ? { ...q, scheduled: false, nextDate: "", fixedDays: [] } : q) };
 };
 const SuggestionsTab = ({ profile, onUpdate }) => {
   const h = React.createElement;
@@ -10647,31 +10695,49 @@ const SuggestionsTab = ({ profile, onUpdate }) => {
   }, label);
   // a card he turned down leaves the page the day after (undo until then)
   const shown = IDEAS.filter(s => !(d[s.id] && d[s.id].decision === "reject" && d[s.id].at !== todayStr()));
+  const cs = checkupStatus();
+  const fmt = ds => { const [y, m, dd] = ds.split("-").map(Number); return `${dd}.${m}`; };
+  const undoBtn = (onClick, testid) => h("button", { onClick, "data-testid": testid, style: { background: "none", border: "none", color: T.muted, fontSize: 13, padding: "8px 4px", textDecoration: "underline", cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif" } }, "בטל");
+  const decided = x => insightDecisionOf(profile, x.id);
+  const items = insights.items.filter(x => { const k = decided(x); return !(k && k.decision === "dismiss" && k.at !== todayStr()); });
+  // out of the list by his own tap today: say so, with a way back
+  const doneToday = Object.entries(profile.insightDecisions || {}).filter(([, k]) => k && k.decision === "done" && k.at === todayStr());
+  const asked = insights.items.filter(x => (decided(x) || {}).decision === "ask").length + sum.accepted;
+  const insightActions = x => {
+    const k = decided(x), row = (...kids) => h("div", { style: { display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: 12 } }, ...kids);
+    if (k && k.decision !== "done") return row(
+      h("span", { style: { fontSize: 13, fontWeight: 600, color: k.decision === "ask" ? T.green : T.muted } }, k.decision === "ask" ? `✓ ${k.label || "אושר"}` : "הבנתי"),
+      undoBtn(() => onUpdate(decideInsight(profile, x, null)), `insight-undo-${x.id}`));
+    return row(
+      x.act && btn(x.act.label, T.green, T.greenSoft, () => onUpdate(decideInsight(profile, x, x.act.kind === "unschedule" ? "done" : "ask")), `insight-do-${x.id}`),
+      btn(x.dismiss || (x.act ? "לא עכשיו" : "הבנתי"), T.muted, T.faint, () => onUpdate(decideInsight(profile, x, "dismiss")), `insight-dismiss-${x.id}`));
+  };
   const checkup = () => {
-      const cs = checkupStatus();
-      const fmt = ds => { const [y, m, dd] = ds.split("-").map(Number); return `${dd}.${m}`; };
       return h("div", {
-        "data-testid": "checkup-card", "data-due": cs.due ? "1" : "0",
-        style: { background: cs.due ? T.accentSoft : T.card, border: `1px solid ${cs.due ? T.accent + "66" : T.border}`, borderRadius: 18, padding: "14px 16px" }
+        "data-testid": "checkup-card", "data-due": "1",
+        style: { background: T.accentSoft, border: `1px solid ${T.accent}66`, borderRadius: 18, padding: "14px 16px" }
       },
-        h("div", { style: { fontSize: 15, fontWeight: 600, color: T.text, marginBottom: 4 } }, cs.due ? "הגיע הזמן לבדיקה החודשית" : "בדיקה חודשית"),
-        h("div", { style: { fontSize: 13, color: T.muted, lineHeight: 1.5 } }, cs.due
-          ? `הבדיקה האחרונה הייתה ב־${fmt(cs.last)}. שלח דוח, או פשוט שאל את Claude משהו: בפנייה הראשונה אחרי 30 יום הוא בודק את הרוטינה, את מה שסימנת מול מה שתוכנן, ואם יצאו מוצרים טובים יותר.`
-          : `הבאה ב־${fmt(cs.next)} (עוד ${cs.daysLeft} ימים). חוץ מזה, ב־1 בכל חודש רצה בדיקה אוטומטית שמוסיפה כאן הצעות.`),
-        cs.due && h("div", { style: { marginTop: 12 } }, h(ReportButton, { profile, tabName: "Insights", purpose: "monthly-checkup", label: "✦ שלח דוח לבדיקה" })));
+        h("div", { style: { fontSize: 15, fontWeight: 600, color: T.text, marginBottom: 4 } }, "הגיע הזמן לבדיקה החודשית"),
+        h("div", { style: { fontSize: 13, color: T.muted, lineHeight: 1.5 } }, `הבדיקה האחרונה הייתה ב־${fmt(cs.last)}. שלח דוח, או פשוט שאל את Claude משהו: בפנייה הראשונה אחרי 30 יום הוא בודק את הרוטינה, את מה שסימנת מול מה שתוכנן, ואם יצאו מוצרים טובים יותר.`),
+        h("div", { style: { marginTop: 12 } }, h(ReportButton, { profile, tabName: "Insights", purpose: "monthly-checkup", label: "✦ שלח דוח לבדיקה" })));
     };
   return h("div", { dir: "rtl", "data-testid": "suggestions", style: { display: "flex", flexDirection: "column", gap: 14, fontFamily: "'Jost','Assistant',-apple-system,sans-serif", textAlign: "right" } },
-    checkupStatus().due && checkup(),
+    cs.due && checkup(),
     h("div", { "data-testid": "insights", style: { display: "flex", flexDirection: "column", gap: 10 } },
       h("div", { style: { padding: "2px 6px 4px" } },
         h("div", { style: { fontSize: 22, fontWeight: 500, color: T.text, fontFamily: serif } }, "תובנות"),
-        h("div", { "data-testid": "insights-basis", style: { fontSize: 13, color: T.muted, lineHeight: 1.5 } }, insights.items.length ? `לפי מה שסימנת ב־28 הימים האחרונים: ${insights.mornings} בקרים ו־${insights.evenings} ערבים.` : "עוד אין מספיק סימונים מ־28 הימים האחרונים. התובנות יופיעו כאן אחרי כמה ימים.")),
-      insights.items.map(x => h("div", { key: x.id, "data-testid": `insight-${x.id}`, style: { background: T.card, border: `1px solid ${T.border}`, borderRadius: 18, padding: "14px 16px" } },
+        h("div", { "data-testid": "insights-basis", style: { fontSize: 13, color: T.muted, lineHeight: 1.5 } }, insights.items.length ? `לפי מה שסימנת ב־28 הימים האחרונים: ${insights.mornings} בקרים ו־${insights.evenings} ערבים.` : "עוד אין מספיק סימונים מ־28 הימים האחרונים. התובנות יופיעו כאן אחרי כמה ימים."),
+        // when the monthly check-up ran, and the next one: at the top (2026-12-31)
+        !cs.due && h("div", { "data-testid": "checkup-card", "data-due": "0", style: { fontSize: 13, color: T.muted, lineHeight: 1.5 } }, `בדיקה חודשית אחרונה: ${fmt(cs.last)} · הבאה: ${fmt(cs.next)}`)),
+      doneToday.map(([id, k]) => h("div", { key: `done-${id}`, "data-testid": `insight-done-${id}`, style: { display: "flex", alignItems: "center", gap: 10, background: T.greenSoft, borderRadius: 14, padding: "6px 14px", fontSize: 13.5, color: T.text } },
+        h("span", { style: { flex: 1, minWidth: 0 } }, `✓ \u2068${k.name}\u2069 יצא מהשגרה. הוא נשאר ברשימת המוצרים.`), undoBtn(() => onUpdate(decideInsight(profile, { id }, null)), `insight-undo-${id}`))),
+      items.map(x => h("div", { key: x.id, "data-testid": `insight-${x.id}`, style: { background: T.card, border: `1px solid ${T.border}`, borderRadius: 18, padding: "14px 16px" } },
         h("div", { style: { fontSize: 15, fontWeight: 600, color: T.text, marginBottom: 4 } }, x.title),
-        h("div", { style: { fontSize: 13.5, color: T.text, lineHeight: 1.55 } }, x.body)))),
+        h("div", { style: { fontSize: 13.5, color: T.text, lineHeight: 1.55 } }, x.body),
+        insightActions(x)))),
     h("div", { style: { padding: "10px 6px 0" } },
       h("div", { style: { fontSize: 22, fontWeight: 500, color: T.text, fontFamily: serif } }, "הצעות"),
-      h("div", { "data-testid": "suggestions-summary", style: { fontSize: 13, color: T.muted, lineHeight: 1.5 } }, sum.open || sum.accepted ? `${sum.open} ממתינות · ${sum.accepted} אושרו. אשר או דחה, ואז שלח ל־Claude עם ✦.` : "אין הצעות פתוחות כרגע.")),
+      h("div", { "data-testid": "suggestions-summary", style: { fontSize: 13, color: T.muted, lineHeight: 1.5 } }, sum.open || sum.accepted ? `${sum.open} ממתינות · ${sum.accepted} אושרו.` : "אין הצעות פתוחות כרגע.")),
     IDEA_GROUPS.filter(([g]) => shown.some(s => s.group === g)).map(([g, label]) => h("div", { key: g, "data-testid": `idea-group-${g}`, style: { display: "flex", flexDirection: "column", gap: 10 } },
       h("div", { style: { fontSize: 12, fontWeight: 600, color: T.muted, letterSpacing: "0.04em", padding: "4px 6px 0" } }, label),
       shown.filter(s => s.group === g).map(s => {
@@ -10690,7 +10756,9 @@ const SuggestionsTab = ({ profile, onUpdate }) => {
                 btn("✓ אשר", T.green, T.greenSoft, () => onUpdate(decideSuggestion(profile, s.id, "accept")), `accept-${s.id}`),
                 btn("✕ דחה", T.muted, T.faint, () => onUpdate(decideSuggestion(profile, s.id, "reject")), `reject-${s.id}`)));
       }))),
-    !checkupStatus().due && checkup());
+    asked > 0 && h("div", { "data-testid": "send-approved", style: { background: T.card, border: `1px solid ${T.green}66`, borderRadius: 18, padding: "14px 16px" } },
+      h("div", { style: { fontSize: 14.5, color: T.text, lineHeight: 1.5, marginBottom: 10 } }, asked === 1 ? "דבר אחד שאישרת מחכה לביצוע. שלח ל־Claude, והוא יעשה אותו." : `${asked} דברים שאישרת מחכים לביצוע. שלח ל־Claude, והוא יעשה אותם.`),
+      h(ReportButton, { profile, tabName: "Insights", purpose: "implement-approved", label: "✦ שלח ל־Claude" })));
 };
 // A face drawn in one fine line: opens the profiles.
 const FaceIcon = () => {

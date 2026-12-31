@@ -61,7 +61,7 @@ gentle round ones, clean but balanced against information): cards and steps
 radius 18–20, inner boxes 12–16, buttons and chips pills; outlined buttons in
 `T.line` (#CBBFAB), never black; category and rank chips are soft tints with
 no outline (12-31, his word: colour is for the verdict only — Best / Good /
-Bad; the kind of product is one neutral chip); one level of frames only — no box around the step cards, and an
+Bad; the kind of product is one neutral chip); the only frame inside a frame is a step card in its routine's box; an
 opened step shows its details under a divider.  Dark mode is the same restraint
 inverted, black with one champagne note. Colours only through `T` /
 `THEME_DARK`; statuses muted. Type: Libre Bodoni (the Bodoni cut for reading sizes —
@@ -76,9 +76,10 @@ Insights, centred on the screen); the routine comes first, and the weekly "How's
 skin" check-in sits at the foot of the day, as "How often each active
 runs" does at the foot of the Products tab.
 **Step cards** (12-31, his word: wet hands miss the tick, too much text): the
-whole top of a card ticks it, with a 34px circle; Details · Swap · Skip are
-three 44px buttons along the bottom; number and drag handle stand in the
-margin. Names go through `productNames` / `ProductName`: maker in capitals,
+whole top of a card ticks it, with a 28px circle (34 was too big); Details · Swap · Skip are
+three 44px buttons along the bottom; the number stands in the margin, the drag
+handle on the right, away from the circle, and a finger must rest on it 220 ms.
+The routine's box (title + steps, `T.card`) holds the step cards (`T.bg`). Names go through `productNames` / `ProductName`: maker in capitals,
 the product's name, what it is on the line below — never a stored field raw,
 never an aside in brackets. How often = `frequencyWords`, counted off the real
 schedule ("Once every 2 weeks"), never weekdays. An opened product leads with
@@ -141,6 +142,13 @@ Insights and suggestions only — no history of changes; tell him what changed i
 the reply. `insightsOf` works each insight out live from his last 28 days: add
 one there as a rule on his data, never as typed text. Suggestions (`IDEAS`)
 still wait for his yes or no; a rejected one leaves the page the next day.
+Every insight has its actions under it (12-31, his word): the app does what it
+can alone (take a product out, with undo); the rest is recorded in
+`profile.insightDecisions` as "ask" and sent with "✦ שלח ל־Claude"
+(`purpose: "implement-approved"`). On such a report, do every "ask" insight and
+accepted suggestion — his tap is the approval, for that item only — then drop
+the built `IDEAS` cards and clear those decisions in a migration. The last and
+next monthly check-up stand at the top of the page.
 
 ## Deploy
 

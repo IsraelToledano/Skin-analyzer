@@ -1,0 +1,20 @@
+// Acting on insights (2026-12-31): buttons under each, the check-up dates on top.
+const {chromium}=require('playwright-core');const serve=require('./server');const {load,seedProfile}=require('./sim');const g=load([2026,11,31]),add=g('addDaysStr');
+let fails=0;const ok=(c,m)=>{console.log(c?'  ok   ':'  FAIL ',m);if(!c)fails++};
+(async()=>{const seed=seedProfile(g);const wash=seed.products.find(p=>p.scheduled&&g('detectType')(p)==='cleanser'),ess=seed.products.find(p=>p.scheduled&&g('detectType')(p)==='essence');
+seed.logs=[];for(let i=1;i<=20;i++)seed.logs.push({date:add('2026-12-31',-i),session:'am',productId:wash.id,done:true});for(let i=1;i<=4;i++)seed.logs.push({date:add('2026-12-31',-i),session:'am',productId:ess.id,done:false,skipped:true});
+const sv=await serve(8172);const b=await chromium.launch({executablePath:require('./chrome'),args:['--no-sandbox']});const c=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:2});
+await c.addInitScript(p=>{const R=Date,off=new R(2026,11,31,9,0).getTime()-R.now();class D extends R{constructor(...a){if(!a.length)super(R.now()+off);else super(...a)}static now(){return R.now()+off}}window.Date=D;window.__shared=[];navigator.canShare=()=>true;navigator.share=async d=>{window.__shared.push(await Promise.all(d.files.map(async f=>f.type==='text/plain'?await f.text():'')))};if(!localStorage.getItem('skinritual_v4'))localStorage.setItem('skinritual_v4',JSON.stringify({v:4,profile:p}))},seed);
+const p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));await require('./fontroute')(p);const T=k=>p.locator(`[data-testid="${k}"]`);
+const go=async()=>{await p.goto('http://localhost:8172/');await p.click('[data-testid=tab-bar] button:has-text("Insights")');await p.waitForSelector('[data-testid=insights]')};const stored=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('skinritual_v4')).profile);
+await go();const head=await T('checkup-card').innerText();ok(/30\.12/.test(head)&&/29\.1/.test(head),'the last and next check-up: '+head);
+const cy=(await T('checkup-card').boundingBox()).y,first=(await p.locator('[data-testid^=insight-do-],[data-testid^=insight-dismiss-]').first().boundingBox()).y;ok(cy<first,'they stand above the insights');
+const cards=await p.$$eval('[data-testid=insights] > [data-testid^=insight-]',e=>e.map(x=>[x.dataset.testid,x.querySelectorAll('button').length]));ok(cards.length>=3&&cards.every(x=>x[1]>=1),'every insight has something to press '+JSON.stringify(cards));
+ok(await T('send-approved').count()===0,'nothing to send yet');await T('insight-do-load-up').click();ok(/מחכה לביצוע/.test(await T('send-approved').innerText()),'approving one offers to send it');
+await p.screenshot({path:'/tmp/ins1.png',fullPage:true});
+const sk=`skipped-${ess.id}`;await T('insight-do-'+sk).click();await p.waitForTimeout(700);ok((await stored()).products.find(x=>x.id===ess.id).scheduled===false&&await T('insight-done-'+sk).count()===1,'"take it out" does it on the spot, and says so');
+await T('insight-undo-'+sk).click();await p.waitForTimeout(700);ok((await stored()).products.find(x=>x.id===ess.id).scheduled===true&&await T('insight-'+sk).count()===1,'undo brings it back');
+await T('insight-dismiss-spf').click();await p.waitForTimeout(700);await go();const s=await stored();ok(s.insightDecisions['load-up'].decision==='ask'&&s.insightDecisions.spf.decision==='dismiss','decisions survive a reload');
+await T('send-approved').locator('button').click();await p.waitForFunction(()=>window.__shared.length>0,null,{timeout:30000});const r=JSON.parse((await p.evaluate(()=>window.__shared[0])).find(x=>x));
+ok(r.meta.purpose==='implement-approved'&&r.profile.insightDecisions['load-up'].body.length>20,'the report carries what he approved, in words');
+ok(await p.evaluate(()=>document.documentElement.scrollWidth)<=390,'no sideways scroll');ok(!errs.length,'no page errors '+(errs[0]||''));await b.close();sv.close();console.log(fails?`\n${fails} failed`:'\nall passed');process.exit(fails?1:0)})().catch(e=>{console.error('CRASH',e.message);process.exit(2)});

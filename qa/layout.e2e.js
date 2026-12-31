@@ -32,7 +32,7 @@ const LONG='Extremely Long Hydrating Rice Water Brightening Toner Essence Deluxe
         return {h:Math.round(cr.height),name:nameSpan.innerText.replace(/\s+/g,' ').trim(),
           clipped:nameSpan.scrollHeight>nameSpan.clientHeight+1||nameSpan.scrollWidth>nameSpan.clientWidth+1,
           inCard:box(nameSpan).bottom<=cr.bottom+1&&box(nameSpan).top>=cr.top-1,
-          check:check.width>=cr.width-3&&check.height>=84,circle:circle.width,btnH:Math.min(...btns.map(b=>b.height)),btnW:Math.min(...btns.map(b=>b.width)),numOut:num.right<=cr.left&&num.left>=0};
+          check:check.width>=cr.width-42&&check.height>=84,circle:circle.width,drag:(d=>d.left>=check.right-1&&d.right<=cr.right&&d.left-circle.right>=100&&d.width>=36&&d.height>=44)(box(q('step-drag'))),boxed:(o=>o&&box(o).left<cr.left&&box(o).right>cr.right&&box(o).bottom>cr.bottom)(c.closest('[data-testid^=routine-box]')),btnH:Math.min(...btns.map(b=>b.height)),btnW:Math.min(...btns.map(b=>b.width)),numOut:num.right<=cr.left&&num.left>=0};
       });
     });
     console.log(`  ${width}px card heights: ${m.map(x=>x.h).join(', ')}`);
@@ -41,8 +41,9 @@ const LONG='Extremely Long Hydrating Rice Water Brightening Toner Essence Deluxe
     ok(long&&long.name.includes('Deluxe Edition'),`${width}px: the longest name renders in full`);
     ok(m.every(x=>x.inCard),`${width}px: every name stays inside its card`);
     // 2026-12-31: wet hands. The whole top of the card ticks the step
-    ok(m.every(x=>x.check&&x.circle>=32),`${width}px: the tick area is the full width, at least 84px tall, circle ${m[0].circle}px`);
+    ok(m.every(x=>x.check&&x.circle===28),`${width}px: the tick area is the card's width up to the handle, at least 84px tall, circle ${m[0].circle}px`);
     ok(m.every(x=>x.btnH>=44&&x.btnW>=80),`${width}px: Details, Swap and Skip are finger-sized (${Math.round(m[0].btnW)}×${m[0].btnH})`);
+    ok(m.every(x=>x.drag),`${width}px: the drag handle is on the right, away from the circle`);ok(m.every(x=>x.boxed),`${width}px: the routine's box holds its steps`);
     ok(m.every(x=>x.numOut),`${width}px: the step number stands in the margin`);
     ok(await page.evaluate(()=>document.documentElement.scrollWidth)<=width,`${width}px: no sideways scroll`);
     const hdr=await page.evaluate(()=>{const c=document.querySelector('[data-testid=calendar-controls]');
