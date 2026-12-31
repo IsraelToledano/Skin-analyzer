@@ -222,7 +222,7 @@ try { if (typeof window !== "undefined" && typeof document !== "undefined" && ty
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2026-12-31.3";
+const APP_VERSION = "2026-12-31.4";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -1875,13 +1875,23 @@ const pcolor = p => {
   if (g.includes("mask") || g.includes("masque")) return PRODUCT_COLORS.mask;
   return PRODUCT_COLORS.default;
 };
-const findConflicts = products => {
-  const out = [];
-  for (let i = 0; i < products.length; i++) for (let j = i + 1; j < products.length; j++) if (productsConflict(products[i], products[j])) out.push({
-    p1: products[i],
-    p2: products[j]
+// Two products clash only when the plan really puts them on the same skin in
+// the same session (2026-12-31: comparing every scheduled pair, whatever its
+// day, listed 59 "conflicts" the plan already keeps apart). `sched` is what
+// buildSessionSchedule returns; one entry per pair, with its first date and
+// how many times it comes up.
+const clashesIn = (sched, products, session, fromDs) => {
+  const byId = new Map((products || []).filter(Boolean).map(p => [String(p.id), p])), out = new Map();
+  Object.keys(sched || {}).filter(d => d >= fromDs).sort().forEach(d => {
+    const on = [...new Set((sched[d] || []).map(e => String(e.productId)))].map(id => byId.get(id)).filter(Boolean);
+    on.forEach((a, i) => on.slice(i + 1).forEach(b => {
+      if (!productsConflict(a, b)) return;
+      const k = [String(a.id), String(b.id)].sort().join("|");
+      const hit = out.get(k);
+      if (hit) hit.times++; else out.set(k, { p1: a, p2: b, date: d, session, times: 1 });
+    }));
   });
-  return out;
+  return [...out.values()];
 };
 
 // ─── BREAKOUT TRIGGER ANALYSIS ──────────────────────────────────────────────
@@ -2091,6 +2101,26 @@ const parseProfileData = (raw, skinImgs = null) => {
     return null;
   }
 };
+// ─── IMPORT, WITH A WAY BACK (2026-12-31) ─────────────────────────────────────
+// Loading a copy replaces everything on this phone, so it is read first, shown
+// next to what is here now, and what was here is kept until the next import.
+const readImport = text => {
+  try {
+    const data = JSON.parse(decodeURIComponent(escape(atob(String(text || "").replace(/\s+/g, "")))));
+    const list = (data && data.profile || data || {}).products;
+    if (!Array.isArray(list) || !list.every(p => p && typeof p === "object" && !Array.isArray(p))) return null;
+    return parseProfileData(data);
+  } catch (e) { return null; }
+};
+const profileSummary = p => {
+  const done = (p && Array.isArray(p.logs) ? p.logs : []).filter(l => l && l.done);
+  return { products: (p && p.products || []).length, ticks: done.length, last: done.map(l => l.date).filter(isDs).sort().pop() || null, photos: (p && p.skinImgs || []).length };
+};
+const beforeImportKey = id => `skinritual_before_import:${id}`;
+const readBeforeImport = () => {
+  try { const k = JSON.parse(localStorage.getItem(beforeImportKey(ACTIVE_ID)) || "null"); return k && k.profile ? k : null; } catch (e) { return null; }
+};
+const dropBeforeImport = () => { try { localStorage.removeItem(beforeImportKey(ACTIVE_ID)); } catch (e) {} };
 // ─── PROFILES (2026-12-30) ────────────────────────────────────────────────────
 // More than one person can use the app on this phone. The first profile ("me")
 // is Israel's and stays where it always was (STORAGE_KEY), with its migrations,
@@ -4916,14 +4946,19 @@ const applyMigrations = profile => {
   } : next;
 };
 const save = profile => {
+  const write = () => localStorage.setItem(keyFor(ACTIVE_ID), JSON.stringify({
+    v: 4,
+    profile
+  }));
   try {
-    localStorage.setItem(keyFor(ACTIVE_ID), JSON.stringify({
-      v: 4,
-      profile
-    }));
+    write();
     return true;
   } catch (e) {
-    return false;
+    // The phone is full: today's data matters more than the copy kept from
+    // before the last import, so that one goes and the save is tried again.
+    if (!readBeforeImport()) return false;
+    dropBeforeImport();
+    try { write(); return true; } catch (e2) { return false; }
   }
 };
 
@@ -6906,10 +6941,11 @@ const productUsage = (profile, productId, todayDs) => {
 // same schedule the Day view draws. `ahead` reaches past the 12-weekly masks
 // and peels. Returns { [productId]: { date, session } } for one session.
 const NEXT_DATES_AHEAD = 150;
-const nextDatesIn = (profile, session, todayDs, ahead = NEXT_DATES_AHEAD) => {
+const nextDatesIn = (profile, session, todayDs, ahead = NEXT_DATES_AHEAD, onPlan) => {
   const prods = profile.products || [];
   const logs = (profile.logs || []).filter(Boolean);
   const sched = buildSessionSchedule(prods, logs, session, computeEpoch(prods, session), addDaysStr(todayDs, ahead), SESSION_CAP, profile.pins || [], profile.procedures || []);
+  if (onPlan) onPlan(sched);
   const handled = new Set(logs.filter(l => l.date === todayDs && l.session === session && (l.done || l.skipped)).map(l => String(l.productId)));
   const out = {};
   Object.keys(sched).filter(d => d >= todayDs).sort().forEach(d => (sched[d] || []).forEach(e => {
@@ -6938,14 +6974,14 @@ const useNextDates = given => {
   useEffect(() => {
     if (cached || !given) return;
     let live = true, timer = null;
-    const parts = {};
+    const parts = {}, clashes = [];
     const step = sessions => {
       if (!live) return;
-      try { parts[sessions[0]] = nextDatesIn(profile, sessions[0], todayDs); } catch (e) { parts[sessions[0]] = {}; }
+      try { parts[sessions[0]] = nextDatesIn(profile, sessions[0], todayDs, NEXT_DATES_AHEAD, plan => clashes.push(...clashesIn(plan, profile.products, sessions[0], todayDs))); } catch (e) { parts[sessions[0]] = {}; }
       if (sessions.length > 1) { timer = setTimeout(() => step(sessions.slice(1)), 30); return; }
       const map = {};
       new Set([...Object.keys(parts.am), ...Object.keys(parts.pm)]).forEach(id => { map[id] = earlierSlot(parts.am[id], parts.pm[id]); });
-      nextDatesCache = { key, map };
+      nextDatesCache = { key, map, clashes: clashes.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0) };
       setReady(n => n + 1);
     };
     timer = setTimeout(() => step(["pm", "am"]), 60);
@@ -7072,6 +7108,13 @@ const useFrequencies = profile => {
 };
 // "" while it's being counted
 const frequencyText = (p, days) => !days ? "" : frequencyWords(p, p.scheduled === false ? undefined : days[String(p.id)]);
+// The Edit form's choices, in the same words as the card. The one in force
+// reads as what the plan really gives him (2026-12-31: the card said "Once
+// every 2 weeks", the form "Weekly").
+const frequencyOptions = (p, days) => {
+  const now = p && p.scheduled && p.frequency ? frequencyText(p, days) : "";
+  return Object.keys(FREQS).map(k => [k, now && k === p.frequency ? now : FREQ_WORDS[k]]).filter(([k, v]) => !now || k === p.frequency || v !== now);
+};
 const SESSION_NAME = { am: "Morning", pm: "Evening", both: "Morning & evening" };
 const fmtUsageDate = d => {
   const dt = parseDate(d);
@@ -7401,6 +7444,23 @@ const swapFitAdjust = (p, { mode, excludeProduct, otherActiveProducts = [], prof
     }
   }
   return { delta, note: notes.join(" ") };
+};
+// The tretinoin an added step would push out of this session, or null. A swap
+// names what it replaces itself, so only "+ Add step" can do it unnoticed
+// (2026-12-31: A313, rated Bad, was a "Great fit" and took Ret-Avit's place
+// with one tap).
+const tretinoinPushedOut = (newProduct, mode, prods, ctx) => {
+  if (mode !== "add" || !newProduct) return null;
+  const ids = computeAddStepBumps(newProduct, mode, null, prods || [], ctx);
+  return (prods || []).find(p => ids.includes(p.id) && detectType(p) === "retinoid" && rotationRoleFor(p) === "tretinoin") || null;
+};
+// Reasons that keep a product out of the "fit" sections whatever it scores.
+const pickerDrawbacks = (p, mode, prods, ctx) => {
+  const rank = getProductRank(p), out = [];
+  if (rank && rank.tag === "bad") out.push(`Rated Bad${rank.cons && rank.cons[0] ? ` \u2014 ${rank.cons[0].replace(/[.\s]+$/, "")}` : ""}.`);
+  const tret = tretinoinPushedOut(p, mode, prods, ctx);
+  if (tret) out.push(`Would take the place of ${productNames(tret).title}, your tretinoin.`);
+  return out;
 };
 const buildPickerSections = (candidates, excludeProduct) => {
   const category = excludeProduct ? productCategoryGroup(excludeProduct) : null;
@@ -7776,7 +7836,7 @@ const StepTipToast = ({ tip, onClose }) => {
 };
 // Shown before an added/swapped-in step goes in when it clashes with what
 // ran in the last day: why, in plain words, and the two choices.
-const IrritationWarning = ({ product, risks, sessionLabel, onAddAnyway, onCancel }) => {
+const IrritationWarning = ({ product, risks, sessionLabel, title = "\u26a0\ufe0f This may irritate your skin", cancelLabel = "You're right, don't add", onAddAnyway, onCancel }) => {
   const h = React.createElement;
   const font = "'Jost','Assistant',-apple-system,sans-serif";
   return h("div", {
@@ -7789,7 +7849,7 @@ const IrritationWarning = ({ product, risks, sessionLabel, onAddAnyway, onCancel
     onClick: e => e.stopPropagation(),
     style: { background: T.card, borderRadius: 18, maxWidth: 400, width: "100%", maxHeight: "85vh", overflowY: "auto", padding: "18px 18px 14px", boxShadow: "0 10px 40px rgba(44,36,32,0.25)", fontFamily: font }
   },
-    h("div", { style: { fontSize: 16, fontWeight: 600, color: T.text } }, "⚠️ This may irritate your skin"),
+    h("div", { style: { fontSize: 16, fontWeight: 600, color: T.text } }, title),
     h("div", { style: { fontSize: 13, color: T.muted, marginTop: 4 } }, "Adding ", h("b", { style: { color: T.text } }, productNames(product).title), " ", sessionLabel, ":"),
     h("div", { style: { marginTop: 10 } }, risks.map((r, i) => h("div", {
       key: i,
@@ -7801,7 +7861,7 @@ const IrritationWarning = ({ product, risks, sessionLabel, onAddAnyway, onCancel
         "data-testid": "risk-cancel",
         onClick: onCancel,
         style: { flex: 1, padding: "11px 10px", borderRadius: 999, border: "none", background: T.accent, color: "#fff", fontWeight: 600, fontSize: 13, cursor: "pointer", fontFamily: font }
-      }, "You're right, don't add"),
+      }, cancelLabel),
       h("button", {
         "data-testid": "risk-add-anyway",
         onClick: onAddAnyway,
@@ -7830,7 +7890,8 @@ const SwapPickerModal = ({
     // mask that matches every concern still shouldn't read "Great fit" with
     // "you had one yesterday" under it
     const sc = scoreCandidate(p, { session, ds, profile, otherActiveProducts }) + adj.delta;
-    return { p, score: adj.note ? Math.min(sc, 14) : sc, note: adj.note };
+    const note = [adj.note, ...pickerDrawbacks(p, mode, activeProducts, { session, ds, profile })].filter(Boolean).join(" ");
+    return { p, score: note ? Math.min(sc, 14) : sc, note };
   }).sort((a, b) => b.score - a.score);
   // Anything that would set off the irritation warning is never offered as a
   // fit: it moves to its own section at the bottom, with the reason
@@ -8631,7 +8692,9 @@ const RoutineBlock = ({
     activeProducts: prods,
     onSelect: p => {
       const risks = addStepIrritationRisks(profile, p, ds, session);
-      if (risks.length) setRiskPrompt({ product: p, risks });
+      const tret = tretinoinPushedOut(p, picker.mode, prods, { session, ds, profile });
+      const lost = tret ? [{ text: `${productNames(tret).title}, your tretinoin, comes out of this routine to make room for it.` }] : [];
+      if (risks.length || lost.length) setRiskPrompt({ product: p, risks: [...risks, ...lost], ...(risks.length ? {} : { title: "This replaces your tretinoin", cancelLabel: `Keep ${productNames(tret).title}` }) });
       else applySwap(p);
     },
     onClose: () => setPicker(null)
@@ -8642,6 +8705,8 @@ const RoutineBlock = ({
   }), riskPrompt && /*#__PURE__*/React.createElement(IrritationWarning, {
     product: riskPrompt.product,
     risks: riskPrompt.risks,
+    title: riskPrompt.title,
+    cancelLabel: riskPrompt.cancelLabel,
     sessionLabel: sessionWhen(ds, session, todayStr()),
     onAddAnyway: () => { const p = riskPrompt.product; setRiskPrompt(null); applySwap(p); },
     onCancel: () => { setRiskPrompt(null); setPicker(null); }
@@ -9263,6 +9328,7 @@ const ProductRow = ({
   const isEditing = editId === rowKey;
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [showWhy, setShowWhy] = useState(false);
+  const planned = !!p.scheduled && hasFixedDays(p);
   const rank = getProductRank(p);
   // Live pre-save check: as soon as session+frequency are picked (even
   // before hitting Save Schedule), compare against every other product
@@ -9473,7 +9539,7 @@ const ProductRow = ({
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       display: "grid",
-      gridTemplateColumns: "1fr 1fr",
+      gridTemplateColumns: "minmax(0, 1fr)",
       gap: 8
     }
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement(Lbl, {
@@ -9499,17 +9565,23 @@ const ProductRow = ({
       fontSize: 10
     }
   }, "Frequency"), /*#__PURE__*/React.createElement("select", {
+    "data-testid": "edit-frequency",
     value: p.frequency || "",
+    // days pinned by the monthly plan: the engine ignores this field for them
+    disabled: planned,
     onChange: e => updateSchedule(p.id, {
       frequency: e.target.value
     }),
-    style: selSty
+    style: planned ? { ...selSty, color: T.muted, opacity: 1 } : selSty
   }, /*#__PURE__*/React.createElement("option", {
     value: ""
-  }, "Select…"), Object.entries(FREQS).map(([k, v]) => /*#__PURE__*/React.createElement("option", {
+  }, "Select…"), frequencyOptions(p, freqDays).map(([k, v]) => /*#__PURE__*/React.createElement("option", {
     key: k,
     value: k
-  }, v))))), /*#__PURE__*/React.createElement("div", {
+  }, v))))), planned && /*#__PURE__*/React.createElement("div", {
+    "data-testid": "planned-note",
+    style: { fontSize: 12, color: T.muted, lineHeight: 1.45 }
+  }, "Your monthly plan sets its days. To change them, ask Claude with \u2726."), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "grid",
       gridTemplateColumns: "1fr 1fr",
@@ -9938,7 +10010,8 @@ const ProductsTab = ({
     setAutoScheduledFlash(autoSchedulable.length);
     setTimeout(() => setAutoScheduledFlash(0), 3000);
   };
-  const conflicts = findConflicts(profile.products.filter(p => p.scheduled));
+  // worked out with the next dates, off the same plan; none until it is ready
+  const clashes = nextDates && nextDatesCache && nextDatesCache.map === nextDates ? nextDatesCache.clashes || [] : [];
   // Search filters the list by generic name, brand, and notes.
   const searchQ = search.trim().toLowerCase();
   const searchedProducts = searchQ
@@ -10148,27 +10221,17 @@ const ProductsTab = ({
     }
   }, "Cleansers, serums, treatments, masks — anything you use."), /*#__PURE__*/React.createElement(Btn, {
     onClick: () => setShowAdd(true)
-  }, "+ Add First Product")), conflicts.length > 0 && /*#__PURE__*/React.createElement("div", {
-    style: {
-      background: T.redSoft,
-      border: `1px solid ${T.red}33`,
-      borderRadius: 12,
-      padding: "12px 14px"
-    }
+  }, "+ Add First Product")), clashes.length > 0 && /*#__PURE__*/React.createElement("div", {
+    key: "clashes",
+    "data-testid": "clashes",
+    style: { background: T.redSoft, border: `1px solid ${T.red}33`, borderRadius: 16, padding: "12px 14px", marginBottom: 14 }
   }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      color: T.red,
-      fontWeight: 600,
-      fontSize: 13,
-      marginBottom: 6
-    }
-  }, "⚠️ ", conflicts.length, " ingredient conflict", conflicts.length > 1 ? "s" : ""), conflicts.map((c, i) => /*#__PURE__*/React.createElement("div", {
-    key: i,
-    style: {
-      color: T.muted,
-      fontSize: 12
-    }
-  }, "• ", c.p1.genericName, " + ", c.p2.genericName, " — schedule at different sessions or days")), (profile.removedProducts || []).length > 0 && /*#__PURE__*/React.createElement(Card, {
+    style: { color: T.red, fontWeight: 600, fontSize: 13, marginBottom: 4 }
+  }, clashes.length === 1 ? "1 clash in your coming routines" : `${clashes.length} clashes in your coming routines`), clashes.map(c => /*#__PURE__*/React.createElement("div", {
+    key: `${c.p1.id}-${c.p2.id}-${c.session}`,
+    "data-testid": "clash-row",
+    style: { color: T.text, fontSize: 12, lineHeight: 1.5, marginTop: 4 }
+  }, productNames(c.p1).title, " + ", productNames(c.p2).title, " \u2014 same ", SESSION_WORD[c.session], ", ", parseDate(c.date).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }), c.times > 1 ? ` (${c.times} times)` : ""))), (profile.removedProducts || []).length > 0 && /*#__PURE__*/React.createElement(Card, {
     key: "trash-card"
   }, /*#__PURE__*/React.createElement("div", {
     style: { display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }
@@ -10199,7 +10262,7 @@ const ProductsTab = ({
     product: detailProduct,
     profile: profile,
     onClose: () => setDetailId(null)
-  })));
+  }));
 };
 
 // ─── MAIN APP ───────────────────────────────────────────────────────────────────
@@ -10806,6 +10869,23 @@ const ProfilesCard = ({ onRenamed }) => {
       h("input", { "data-testid": "person-new", dir: "auto", value: adding, maxLength: 30, placeholder: "Name", onChange: e => setAdding(e.target.value), onKeyDown: e => { if (e.key === "Enter") create(); }, style: field }),
       h(Btn, { variant: "ghost", disabled: !adding.trim(), onClick: create }, "Add")));
 };
+const ImportConfirm = ({ now, next, onConfirm, onCancel }) => {
+  const h = React.createElement;
+  const day = d => d ? parseDate(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "None";
+  const older = now.last && (!next.last || next.last < now.last);
+  const cell = (t, strong) => h("td", { style: { padding: "5px 0", textAlign: "right", color: T.text, fontWeight: strong ? 600 : 450 } }, t);
+  const row = (name, a, b) => h("tr", { key: name }, h("th", { scope: "row", style: { textAlign: "left", fontWeight: 450, color: T.muted, padding: "5px 0" } }, name), cell(a), cell(b, a !== b));
+  const head = t => h("th", { scope: "col", style: { textAlign: "right", fontSize: 11, fontWeight: 500, color: T.muted, padding: "0 0 4px 8px" } }, t);
+  return h("div", { "data-testid": "import-confirm", style: { border: `1px solid ${T.border}`, borderRadius: 16, padding: "14px 16px", background: T.bg } },
+    h("div", { style: { fontSize: 15, fontWeight: 600, color: T.text } }, "Replace everything on this device?"),
+    h("table", { style: { width: "100%", borderCollapse: "collapse", fontSize: 13, marginTop: 10 } },
+      h("thead", null, h("tr", null, h("td", null), head("Here now"), head("The copy"))),
+      h("tbody", null, row("Products", now.products, next.products), row("Steps ticked", now.ticks, next.ticks), row("Last tick", day(now.last), day(next.last)), row("Photos", now.photos, next.photos))),
+    older && h("div", { "data-testid": "import-older", style: { fontSize: 13, color: T.red, fontWeight: 500, lineHeight: 1.45, marginTop: 8 } }, "The copy is older than what you have here."),
+    h("div", { style: { display: "flex", gap: 8, marginTop: 12 } },
+      h(Btn, { onClick: onCancel, style: { flex: 1, justifyContent: "center" } }, "Cancel"),
+      h(Btn, { onClick: onConfirm, variant: "ghost", style: { flex: 1, justifyContent: "center" } }, "Replace")));
+};
 function App() {
   const [profile, setProfile] = useState(() => {
     const s = load();
@@ -10983,30 +11063,47 @@ function App() {
       setDataMsg("Export failed: " + e.message);
     }
   };
-  const importData = () => {
-    try {
-      const raw = importText.trim();
-      if (!raw) {
-        setDataMsg("Paste your exported data first.");
-        return;
-      }
-      const json = decodeURIComponent(escape(atob(raw)));
-      const parsed = parseProfileData(json);
-      if (!parsed) {
-        setDataMsg("Couldn't read that data. Make sure you copied all of it.");
-        return;
-      }
-      setProfile(parsed);
-      save(parsed);
-      setDataMsg(`✓ Imported ${parsed.products.length} products, ${(parsed.skinImgs || []).length} photos!`);
-      setTimeout(() => {
-        setShowData(false);
-        setDataMsg("");
-        setImportText("");
-      }, 1800);
-    } catch (e) {
-      setDataMsg("Import failed — the data may be incomplete. Try copying it again.");
+  // Load a copy: read it, show both sides, replace only on his yes.
+  const [pendingImport, setPendingImport] = useState(null);
+  const [beforeImport, setBeforeImport] = useState(readBeforeImport);
+  const applyImport = next => {
+    const previous = { at: todayStr(), profile };
+    if (!save(next)) {
+      setDataMsg("There isn't enough room on this device for that copy. Nothing was changed.");
+      setPendingImport(null);
+      return;
     }
+    setProfile(next);
+    setPendingImport(null);
+    setImportText("");
+    // if there's no room to keep the old data, it can still be brought back
+    // until the app closes
+    let kept = true;
+    try { localStorage.setItem(beforeImportKey(ACTIVE_ID), JSON.stringify(previous)); } catch (e) { dropBeforeImport(); kept = false; }
+    setBeforeImport({ ...previous, unsaved: !kept });
+    setDataMsg(`\u2713 Loaded ${next.products.length} products, ${(next.skinImgs || []).length} photos.`);
+  };
+  const importData = () => {
+    if (!importText.trim()) {
+      setDataMsg("Paste your exported data first.");
+      return;
+    }
+    const next = readImport(importText);
+    if (!next) {
+      setDataMsg("Couldn't read that data. Make sure you copied all of it. Nothing was changed.");
+      return;
+    }
+    setDataMsg("");
+    setPendingImport(next);
+  };
+  const undoImport = () => {
+    const back = beforeImport && parseProfileData(beforeImport.profile);
+    if (!back) return;
+    dropBeforeImport(); // frees its room first; still held in memory
+    if (!save(back)) { setDataMsg("Couldn't save the earlier data on this device. Nothing was changed."); return; }
+    setProfile(back);
+    setBeforeImport(null);
+    setDataMsg("\u2713 Your earlier data is back.");
   };
   const renderTab = () => {
     switch (activeTab) {
@@ -11507,7 +11604,7 @@ function App() {
     }
   }, /*#__PURE__*/React.createElement(Lbl, null, "2 · Import data"), /*#__PURE__*/React.createElement("textarea", {
     value: importText,
-    onChange: e => setImportText(e.target.value),
+    onChange: e => { setImportText(e.target.value); setPendingImport(null); },
     placeholder: "Paste exported data here…",
     style: {
       width: "100%",
@@ -11523,14 +11620,24 @@ function App() {
       boxSizing: "border-box",
       marginBottom: 10
     }
-  }), /*#__PURE__*/React.createElement(Btn, {
+  }), !pendingImport && /*#__PURE__*/React.createElement(Btn, {
     onClick: importData,
     variant: "ghost",
     style: {
       width: "100%",
       justifyContent: "center"
     }
-  }, "⬇ Load This Data")), dataMsg && /*#__PURE__*/React.createElement("div", {
+  }, "Load This Data"), pendingImport && /*#__PURE__*/React.createElement(ImportConfirm, {
+    now: profileSummary(profile), next: profileSummary(pendingImport),
+    onConfirm: () => applyImport(pendingImport), onCancel: () => setPendingImport(null)
+  }), beforeImport && !pendingImport && /*#__PURE__*/React.createElement("div", {
+    "data-testid": "import-undo-row",
+    style: { marginTop: 14, fontSize: 13, color: T.muted, lineHeight: 1.5 }
+  }, `The data from before your last import (${parseDate(beforeImport.at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}) is kept${beforeImport.unsaved ? " until you close the app" : ""}. Bringing it back replaces what is here now.`, /*#__PURE__*/React.createElement(Btn, {
+    onClick: undoImport,
+    variant: "ghost",
+    style: { width: "100%", justifyContent: "center", marginTop: 8 }
+  }, "Bring it back"))), dataMsg && /*#__PURE__*/React.createElement("div", {
     style: {
       marginTop: 14,
       fontSize: 13,

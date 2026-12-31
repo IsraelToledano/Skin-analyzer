@@ -127,6 +127,14 @@ these hosts, so screenshots here show the initial — `qa/shots.js` (with
 `qa/fontroute.js` serving the real fonts from /tmp/fonts) is for checking
 the look.
 
+**Warnings he can trust** (12-31): Products lists a clash only when the plan
+puts both products in the same session (`clashesIn`). A Bad product, or one
+that would push out his tretinoin, is never a "fit" in the picker
+(`pickerDrawbacks`), and the second asks first. Edit shows the card's frequency
+(`frequencyOptions`); days pinned by the plan aren't editable there. An import
+shows both sides, asks, and keeps the earlier data for "Bring it back".
+`qa/trust-fixes.*`.
+
 ## Settings and profiles (2026-12-31, his word: he couldn't get out of the profile)
 
 The gear opens Settings (`SettingsScreen`): Profile (the profiles and each
