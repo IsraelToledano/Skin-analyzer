@@ -222,7 +222,7 @@ try { if (typeof window !== "undefined" && typeof document !== "undefined" && ty
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2027-01-01.2";
+const APP_VERSION = "2027-01-02.1";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -790,7 +790,9 @@ const dayOrderFor = (profile, ds, session) => (profile?.dayOrder || {})[dayOrder
 const humectantAfterRetinoid = list => {
   const r = list.map(p => detectType(p)).lastIndexOf("retinoid");
   if (r < 0) return list;
-  const hyd = p => !isWashOffMask(p) && classifySingletonGroups(p).includes("layer:essence");
+  // (beforeRetinoid: a watery essence he asked for on tretinoin evenings goes
+  // on right after the wash and dries in the wait, 2027-01-02)
+  const hyd = p => !p.beforeRetinoid && !isWashOffMask(p) && classifySingletonGroups(p).includes("layer:essence");
   const moving = list.filter((p, i) => i < r && hyd(p));
   if (!moving.length) return list;
   const rest = list.filter(p => !moving.includes(p));
@@ -4954,6 +4956,30 @@ const MIGRATIONS = [{
     const placed = new Set(products.filter(p => p && p.placedOn).map(p => `added-${p.id}`));
     const insightDecisions = Object.fromEntries(Object.entries(profile.insightDecisions || {}).filter(([id, d]) => !(placed.has(id) && d && d.decision === "ask")));
     return { ...profile, products, ...(profile.insightDecisions ? { insightDecisions } : {}) };
+  }
+}, {
+  id: "ginseng_more_v1",
+  // Israel, 2027-01-02: he wants to finish the Ginseng essence — Friday
+  // mornings beside the Tuesdays, and "now and then" on tretinoin and acid
+  // evenings, to see whether the extra step bothers him (it bends the lean
+  // nights on his word, for this product only). Evenings with no niacinamide
+  // or Ginseng that morning or the next: two BHA Wednesdays (Jan 6, 27) and
+  // the tretinoin Sunday Jan 17, every four weeks. Only over our own Tuesday.
+  apply: profile => {
+    const FROM = "2026-12-27", TUE = [{ weekday: 2, session: "am" }];
+    if (!(profile.procedures || []).some(x => x && x.type === "rotation" && x.plan === "month5" && x.date === FROM)) return profile;
+    const eve = (weekday, weekOffset) => ({ weekday, session: "pm", everyWeeks: 4, weekOffset, from: FROM });
+    let changed = false;
+    const all = profile.products || [];
+    if (!all.some(p => p && p.scheduled && /ginseng essence/i.test(`${p.genericName || ""} ${p.brandName || ""}`) && JSON.stringify(fixedDaysOf(p)) === JSON.stringify(TUE))) return profile;
+    const products = all.map(p => {
+      // the essence is now the step after the acid on some of its evenings
+      if (p && /skin perfecting/i.test(p.genericName || "") && /2\u20133 minutes, then the moisturizer\./.test(p.howTo || "")) return { ...p, howTo: p.howTo.replace("2\u20133 minutes, then the moisturizer.", "2\u20133 minutes, until it's dry, then the next step.") };
+      if (!p || !p.scheduled || !/ginseng essence/i.test(`${p.genericName || ""} ${p.brandName || ""}`) || JSON.stringify(fixedDaysOf(p)) !== JSON.stringify(TUE)) return p;
+      changed = true;
+      return { ...p, session: "both", beforeRetinoid: true, fixedDays: [...TUE, { weekday: 5, session: "am" }, eve(3, 1), eve(3, 0), eve(0, 3)], howTo: p.howTo || "A small palmful, patted in with your hands. Morning: after the toner, or once the vitamin C has sunk in. BHA evening: once the acid has dried, before the gel. Tretinoin evening: one thin layer straight after washing, at the start of the 20\u201330 minute wait; the tretinoin goes on completely dry skin. Skip it if your face is red, peeling or stinging." };
+    });
+    return changed ? { ...profile, products } : profile;
   }
 }];
 const applyMigrations = profile => {

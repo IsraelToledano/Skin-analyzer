@@ -36,9 +36,9 @@ function checkDay(get,key,list,add){
     // goes after the retinoid, so it ranks just above it there
     const retNight=types.includes('retinoid');
     const rk=p=>retNight&&!RINSE_OFF(p)&&get('classifySingletonGroups')(p).includes('layer:essence')?3.2:(rank[type(p)]??3.5);
-    for(let i=1;i<leave.length;i++){const a=rk(leave[i-1]),b=rk(leave[i]);if(a>b)add('high',key,`"${nameOf(leave[i])}" (${type(leave[i])}) after "${nameOf(leave[i-1])}" (${type(leave[i-1])})`);}
+    for(let i=1;i<leave.length;i++){const a=rk(leave[i-1]),b=rk(leave[i]);if(a>b&&!(leave[i-1].beforeRetinoid&&type(leave[i])==='retinoid'))add('high',key,`"${nameOf(leave[i])}" (${type(leave[i])}) after "${nameOf(leave[i-1])}" (${type(leave[i-1])})`);}
     // nothing but cleansing before a retinoid
-    if(retNight){const ri=types.indexOf('retinoid');list.slice(0,ri).forEach(p=>{if(!p.pinned&&!['cleanser','cleanser_oil'].includes(type(p)))add('high',key,`"${nameOf(p)}" before the retinoid`)});}
+    if(retNight){const ri=types.indexOf('retinoid');/* beforeRetinoid: the Ginseng, his word 2027-01-02, straight after the wash only */list.slice(0,ri).forEach((p,i)=>{if(!p.pinned&&!(p.beforeRetinoid&&['cleanser','cleanser_oil'].includes(types[i-1]))&&!['cleanser','cleanser_oil'].includes(type(p)))add('high',key,`"${nameOf(p)}" before the retinoid`)});}
     // R6 conflicts on the skin at the same time (leave-on only, plus acid wash + retinoid)
     const has=g=>list.some(p=>get('conflictGroupsFor')(p).includes(g));
     const leaveHas=g=>leave.some(p=>get('conflictGroupsFor')(p).includes(g));
