@@ -76,8 +76,8 @@ Insights, centred on the screen); the routine comes first, and the weekly "How's
 skin" check-in sits at the foot of the day, as "How often each active
 runs" does at the foot of the Products tab.
 **Step cards** (12-31, his word: wet hands miss the tick, too much text): the
-whole top of a card ticks it, with a 28px circle (34 was too big); Details · Swap · Skip are
-three 44px buttons along the bottom; the number stands in the margin, the drag
+whole top of a card ticks it, with a 28px circle (34 was too big); Skip · Swap · Details are
+three 44px icon buttons along the bottom, Details on the right for a right thumb (01-01); the number stands in the margin, the drag
 handle on the right, away from the circle, and a finger must rest on it 220 ms.
 The routine's box (title + steps, `T.card`) holds the step cards (`T.bg`). Names go through `productNames` / `ProductName`: maker in capitals,
 the product's name, what it is on the line below — never a stored field raw,

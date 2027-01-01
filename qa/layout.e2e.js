@@ -42,7 +42,7 @@ const LONG='Extremely Long Hydrating Rice Water Brightening Toner Essence Deluxe
     ok(m.every(x=>x.inCard),`${width}px: every name stays inside its card`);
     // 2026-12-31: wet hands. The whole top of the card ticks the step
     ok(m.every(x=>x.check&&x.circle===28),`${width}px: the tick area is the card's width up to the handle, at least 84px tall, circle ${m[0].circle}px`);
-    ok(m.every(x=>x.btnH>=44&&x.btnW>=80),`${width}px: Details, Swap and Skip are finger-sized (${Math.round(m[0].btnW)}×${m[0].btnH})`);
+    ok(m.every(x=>x.btnH>=44&&x.btnW>=80),`${width}px: Skip, Swap and Details are finger-sized (${Math.round(m[0].btnW)}×${m[0].btnH})`);
     ok(m.every(x=>x.drag),`${width}px: the drag handle is on the right, away from the circle`);ok(m.every(x=>x.boxed),`${width}px: the routine's box holds its steps`);
     ok(m.every(x=>x.numOut),`${width}px: the step number stands in the margin`);
     ok(await page.evaluate(()=>document.documentElement.scrollWidth)<=width,`${width}px: no sideways scroll`);
@@ -66,7 +66,7 @@ const LONG='Extremely Long Hydrating Rice Water Brightening Toner Essence Deluxe
       ok(true,'Swap opens the picker');
       await page.keyboard.press('Escape');await page.locator('button:has-text("×")').first().click().catch(()=>{});
       const before=(await stored()).logs.length;
-      await page.locator('button:has-text("Skip")').first().click();await page.waitForTimeout(150);
+      await page.locator('[data-testid=step-skip]').first().click();await page.waitForTimeout(150);
       ok((await stored()).logs.length===before+1,'Skip still records');
     }
     ok(errors.length===0,`${width}px: no page errors ${errors.length?JSON.stringify(errors.slice(0,2)):''}`);

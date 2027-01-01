@@ -222,7 +222,7 @@ try { if (typeof window !== "undefined" && typeof document !== "undefined" && ty
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2026-12-31.5";
+const APP_VERSION = "2027-01-01.1";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -8615,11 +8615,14 @@ const RoutineBlock = ({
     const open = !!usageOpen[p.id];
     const chip = (key, text, style, attrs) => h("span", { key, ...attrs, style: { fontSize: 10.5, fontWeight: 500, letterSpacing: "0.08em", textTransform: "uppercase", background: T.faint, color: T.muted, borderRadius: 999, padding: "3px 8px", whiteSpace: "nowrap", flexShrink: 0, ...style } }, text);
     const often = frequencyText(p, freqDays);
-    const act = (key, text, onClick, attrs, style) => h("button", { key, onClick, ...attrs, style: { flex: 1, minWidth: 0, height: 44, padding: 0, border: "none", borderRadius: 0, background: "transparent", color: T.text, fontSize: 11, fontWeight: 500, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif", ...style } }, text);
+    // 2027-01-01 (Israel): icons instead of words, Details on the right —
+    // under a right thumb. The words stay as aria-label and title.
+    const icon = (...d) => h("svg", { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", style: { display: "block", margin: "0 auto" } }, d.map((x, k) => h("path", { key: k, d: x })));
+    const act = (key, text, onClick, attrs, style) => h("button", { key, type: "button", onClick, ...attrs, style: { flex: 1, minWidth: 0, height: 44, padding: 0, border: "none", borderRadius: 0, background: "transparent", color: T.text, fontSize: 11, fontWeight: 500, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer", fontFamily: "'Jost','Assistant',-apple-system,sans-serif", ...style } }, text);
     const rule = key => h("span", { key, "aria-hidden": "true", style: { width: 1, height: 18, background: T.border, flexShrink: 0 } });
     // 2026-12-31 (Israel, wet hands: "I keep missing the tick"): the whole top
-    // of the card ticks the step, the circle is bigger, and Details, Swap and
-    // Skip are three wide buttons along the bottom. The number stands in the
+    // of the card ticks the step, the circle is bigger, and Skip, Swap and
+    // Details are three wide buttons along the bottom. The number stands in the
     // margin; the drag handle is on the right, far from the circle, and a
     // finger has to rest on it for a moment before the step moves (later that
     // day: "it's too easy to swap the order when I tap the circle").
@@ -8668,13 +8671,13 @@ const RoutineBlock = ({
             style: { width: 38, height: 56, flexShrink: 0, alignSelf: "center", display: "flex", alignItems: "center", justifyContent: "center", color: T.muted, fontSize: 16, cursor: "grab", touchAction: "none", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none" }
           }, h("span", { "aria-hidden": "true" }, "\u283f"))),
         h("div", { "data-testid": "step-actions", style: { flex: "1 0 100%", display: "flex", alignItems: "center", borderTop: `1px solid ${T.border}` } },
-          act("open", [open ? "Close" : "Details", h("span", { key: "v", "aria-hidden": "true", style: { marginLeft: 6, fontSize: 10 } }, open ? "\u25b4" : "\u25be")], () => setUsageOpen(o => ({ ...o, [p.id]: !o[p.id] })), { "data-testid": "usage-toggle", "aria-label": "Details", "aria-expanded": open }),
-          rule("r1"),
-          act("swap", "Swap", () => setPicker({ mode: "swap", excludeProduct: p }), { title: "Swap this step", ...(p.pinned ? { "data-testid": "swap-pinned" } : {}) }),
-          rule("r2"),
           p.pinned
-            ? act("remove", "Remove", () => removePin(p.id))
-            : act("skip", skipped ? "Skipped" : "Skip", () => toggleSkip(p.id, session), null, skipped ? { background: T.text, color: T.bg } : null)),
+            ? act("remove", icon("M6 6l12 12", "M18 6L6 18"), () => removePin(p.id), { "data-testid": "step-remove", "aria-label": "Remove", title: "Remove this step" })
+            : act("skip", icon("M5 5l10 7-10 7z", "M19 5v14"), () => toggleSkip(p.id, session), { "data-testid": "step-skip", "aria-label": skipped ? "Skipped" : "Skip", "aria-pressed": !!skipped, title: skipped ? "Skipped \u2014 tap to bring it back" : "Skip this step" }, skipped ? { background: T.text, color: T.bg } : null),
+          rule("r1"),
+          act("swap", icon("M4 8h15", "M15 4l4 4-4 4", "M20 16H5", "M9 12l-4 4 4 4"), () => setPicker({ mode: "swap", excludeProduct: p }), { "aria-label": "Swap", title: "Swap this step", ...(p.pinned ? { "data-testid": "swap-pinned" } : {}) }),
+          rule("r2"),
+          act("open", open ? icon("M6 15l6-6 6 6") : icon("M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z", "M12 11v5", "M12 7.6v.1"), () => setUsageOpen(o => ({ ...o, [p.id]: !o[p.id] })), { "data-testid": "usage-toggle", "aria-label": "Details", title: open ? "Close" : "Details", "aria-expanded": open })),
         open && h("div", { style: { flex: "1 0 100%", maxWidth: "100%", boxSizing: "border-box", padding: "0 14px 14px" } }, h(ProductUsagePanel, { profile, p }))));
   }), /*#__PURE__*/React.createElement(RoutineHealthCheck, {
     prods: prods.filter(p => {
