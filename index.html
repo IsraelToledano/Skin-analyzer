@@ -222,7 +222,7 @@ try { if (typeof window !== "undefined" && typeof document !== "undefined" && ty
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2027-01-01.1";
+const APP_VERSION = "2027-01-01.2";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -4927,6 +4927,34 @@ const MIGRATIONS = [{
   // Israel, 2026-12-31: a photo of the tube — the Thai 20% azelaic is Skinoren
   // Cream. Name only; a name he typed himself stays.
   apply: profile => ({ ...profile, products: (profile.products || []).map(p => p && p.brandName === "Azelaic acid 20% (Thai pharmacy pack, Nov 2026 trip)" ? { ...p, brandName: "Skinoren Cream" } : p) })
+}, {
+  id: "fixed_places_v1",
+  // Israel, 2027-01-01, sent from Insights ("תן לו מקום קבוע" on both acid
+  // washes, and "לסיים את ה־Marine" approved): the Cetaphil every Tuesday but
+  // the one after the peel; the Caudalie gel a weekend morning in each of the
+  // same three weeks — never two acid mornings running, never with azelaic,
+  // vitamin C or next to the peel. The Marine joins the four short rest
+  // evenings until it's finished: Jan 21, 22 and 24 come round with the peel
+  // every month; Jan 9 was a rest once (later ones are AHA evenings). Only over days we set ourselves; the three requests are cleared.
+  apply: profile => {
+    const FROM = "2026-12-27";
+    if (!(profile.procedures || []).some(x => x && x.type === "rotation" && x.plan === "month5" && x.date === FROM)) return profile;
+    const on = (weekday, session, ...offsets) => offsets.map(weekOffset => ({ weekday, session, everyWeeks: 4, weekOffset, from: FROM }));
+    const same = (p, want) => JSON.stringify(fixedDaysOf(p)) === JSON.stringify(want);
+    const MARINE_AM = [{ weekday: 4, session: "am", everyWeeks: 2, weekOffset: 1, from: "2026-12-07" }];
+    const JAN9 = { weekday: 6, session: "pm", everyWeeks: 520, weekOffset: 0, from: "2027-01-03" };
+    const products = (profile.products || []).map(p => {
+      if (!p || !p.scheduled) return p;
+      const h = `${p.genericName || ""} ${p.brandName || ""}`;
+      if (/cetaphil/i.test(h) && same(p, [...on(2, "am", 1), ...on(6, "am", 1, 2)])) return { ...p, fixedDays: on(2, "am", 1, 2, 3), placedOn: "2027-01-01" };
+      if (/vinopure purifying gel/i.test(h) && same(p, on(2, "am", 2, 3))) return { ...p, fixedDays: [...on(0, "am", 1), ...on(6, "am", 1, 2)], placedOn: "2027-01-01", ...(/^Saturday mornings and every other Thursday/.test(p.notes || "") ? { notes: "A weekend morning, three weeks in four \u2014 not next to an AHA or a peel. Carries six essential oils plus allergens, so it stays out of the evenings; the Anua is the everyday wash." } : {}) };
+      if (/marine hyaluronics/i.test(h) && same(p, MARINE_AM)) return { ...p, session: "both", fixedDays: [...MARINE_AM, JAN9, ...on(4, "pm", 3), ...on(5, "pm", 3), ...on(0, "pm", 0)] };
+      return p;
+    });
+    const placed = new Set(products.filter(p => p && p.placedOn).map(p => `added-${p.id}`));
+    const insightDecisions = Object.fromEntries(Object.entries(profile.insightDecisions || {}).filter(([id, d]) => !(placed.has(id) && d && d.decision === "ask")));
+    return { ...profile, products, ...(profile.insightDecisions ? { insightDecisions } : {}) };
+  }
 }];
 const applyMigrations = profile => {
   if (!profile) return profile;
@@ -10612,7 +10640,6 @@ const ReportButton = ({ profile, tabName, purpose, label }) => {
 const IDEA_GROUPS = [["ux", "חוויית שימוש"], ["ui", "עיצוב"], ["mech", "בדיקה חודשית"]];
 const IDEAS = [
   { id: "use-purito", group: "mech", title: "לסיים את ה־Purito בערבי טרטינואין", body: "ה־Mighty Bamboo Panthenol Cream במקום ה־Red Bean Water Gel בערבי הטרטינואין, תשעה בארבעה שבועות. נשארים שלושה שלבים, וקרם שיקום עם 10% פנתנול מתאים אחרי טרטינואין. כשייגמר, חוזרים ל־Red Bean." },
-  { id: "use-marine", group: "mech", title: "לסיים את ה־Marine בערבי המנוחה", body: "Marine Hyaluronics אחרי הטונר בערבי המנוחה הקצרים: 9.1, 21.1, 22.1 ו־24.1. הוא רק מוסיף לחות, בלי חומצה ובלי רטינואיד. כשייגמר, לא לקנות שוב." },
   { id: "ux-compact-rows", group: "ux", title: "שורות קצרות ברוטינה", body: "כל שלב בשורה אחת. Swap ו־Skip נפתחים בלחיצה על השלב במקום לתפוס מקום בכל שורה. היום חמישה שלבים לא נכנסים במסך אחד." },
   { id: "ux-finished", group: "ux", title: "כפתור \"נגמר\" למוצר", body: "לחיצה אחת כשמוצר נגמר: הוא יוצא מהרוטינה, החלופה שמחכה על המדף נכנסת במקומו, ו־Claude רואה את זה בדוח הבא." },
   { id: "ux-brand-first", group: "ux", title: "שם המוצר קודם", body: "להציג \"Red Bean Water Gel\" במקום \"water gel moisturizer · Beauty of Joseon Red Bean Water Gel\". שמות קצרים שמזהים את הבקבוק מהר." },
@@ -10705,9 +10732,10 @@ const insightsOf = (profile, today = todayStr()) => {
   // a strong acid and vitamin C in one morning (what came before October's redness)
   const clash = [...mornings].filter(d => { const ps = done.filter(l => l.date === d && l.session === "am").map(l => byId.get(l.productId)); return ps.some(isAcidEveningStep) && ps.some(p => detectType(p) === "vitc"); }).sort();
   if (clash.length) out.push({ id: "acid-vitc", title: "חומצה וויטמין C באותו בוקר", body: `קרה ב־${clash.map(day).join(", ")}. עדיף לא לשלב אותם באותו בוקר.` });
-  // what he keeps adding by hand: the plan may not fit him
+  // what he keeps adding by hand: the plan may not fit him (counted afresh
+  // once he asked for a fixed place and got one — placedOn)
   const added = new Map();
-  (profile.pins || []).forEach(x => { if (x && within(x.date) && byId.has(x.productId) && done.some(l => l.date === x.date && l.session === x.session && l.productId === x.productId)) added.set(x.productId, (added.get(x.productId) || 0) + 1); });
+  (profile.pins || []).forEach(x => { if (x && within(x.date) && byId.has(x.productId) && !(byId.get(x.productId).placedOn >= x.date) && done.some(l => l.date === x.date && l.session === x.session && l.productId === x.productId)) added.set(x.productId, (added.get(x.productId) || 0) + 1); });
   [...added].filter(([, n]) => n >= 3).sort((a, b) => b[1] - a[1]).slice(0, 2).forEach(([id, n]) => out.push({ id: `added-${id}`, title: "אתה מוסיף אותו בעצמך", body: `${name(byId.get(id))}: ${n} פעמים. אולי כדאי לתת לו מקום קבוע יותר בתוכנית.`, act: { kind: "ask", label: "תן לו מקום קבוע" } }));
   // what he keeps passing on
   products.filter(p => p.scheduled).map(p => ({ p, d: done.filter(l => l.productId === p.id).length, k: logs.filter(l => l.productId === p.id && l.skipped && !l.done).length }))

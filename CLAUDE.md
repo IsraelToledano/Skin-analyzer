@@ -100,7 +100,10 @@ reading time (`tipReadSeconds`: ≥ 60 s, 1.5 s a word, ≤ 5 min).
 **The month in force** (12-29, approved day by day): `ROTATION_PLANS.month5` and
 the mornings in `month_plan_v2` + `month_plan_v3` (12-30: Jan 9 rest, no BHA the
 Wednesday before the peel, self-tans out); `qa/month-plan-v2.test.js` holds the table he
-approved to the letter. Any change to a day in it goes to him first. A peel he
+approved to the letter. Since 01-01
+(`fixed_places_v1`, his taps in Insights): Cetaphil the three Tuesdays, the Caudalie
+gel a weekend morning in the same weeks, the Marine on the short rest evenings;
+`qa/fixed-places.test.js`. Any change to a day in it goes to him first. A peel he
 does himself off-plan counts: check the logs before trusting the next peel date.
 
 **Schedule button** (12-29, his word: "should run your analysis"): the app has
