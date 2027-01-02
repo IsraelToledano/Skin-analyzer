@@ -99,7 +99,8 @@ reading time (`tipReadSeconds`: ≥ 60 s, 1.5 s a word, ≤ 5 min). Every
 reminder leaves by itself (01-02, his word): with a timer, when the timer ends;
 otherwise after its reading time; nothing can be pinned. Notices in the page use
 `AutoNotice` (only time in view counts; remembered per day, shown again once in the
-evening) — any new notice goes through it. `qa/notices.e2e.js`.
+evening) — any new notice goes through it. `qa/notices.e2e.js`. What a
+clay mask needs is a line inside the evening's box, not a card (01-02, his word).
 
 **The month in force** (12-29, approved day by day): `ROTATION_PLANS.month5` and
 the mornings in `month_plan_v2` + `month_plan_v3` (12-30: Jan 9 rest, no BHA the
@@ -111,7 +112,10 @@ gel a weekend morning in the same weeks, the Marine on the short rest evenings;
 it): the Ginseng Tuesday and Friday mornings, and every four weeks two BHA
 Wednesdays and one tretinoin Sunday — a trial: on each report look at whether he
 skips it on those evenings (Jan 6, 17, 27 first), and take it off them if he does. No
-azelaic on the Tuesday after the peel (`azelaic_off_after_peel_v1`, his yes 01-02). Any change to a day in it goes to him first. A peel he
+azelaic on the Tuesday after the peel (`azelaic_off_after_peel_v1`, his yes 01-02).
+A skipped step waits for its own day (12-07), except the oil cleanse (01-02, his
+word): it comes up the next evening, clay included, unless that evening has a
+retinoid, an acid or a peel. `qa/oil-carry.test.js`. Any change to a day in it goes to him first. A peel he
 does himself off-plan counts: check the logs before trusting the next peel date.
 
 **Schedule button** (12-29, his word: "should run your analysis"): the app has

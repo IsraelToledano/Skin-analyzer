@@ -19,9 +19,10 @@ await page.goto('http://localhost:8158/');await page.waitForSelector('[data-test
 const note=page.locator('[data-testid=mask-heads-up]');
 ok(await note.count()===1,'the morning shows the clay-mask heads-up');
 const txt=(await note.count())?await note.innerText():'';
-ok(/Clay mask tonight/.test(txt)&&/Clay\/Pore Cleansing Mask/.test(txt),'it names the mask and says tonight');
+ok(/Clay mask tonight/.test(txt),'it says tonight');
 ok(/5–10 minutes/.test(txt),'it gives the mask\'s own time');ok(/early/.test(txt),'it suggests doing the evening early');
-const box=await note.boundingBox(),am=await page.locator('text=Morning Routine').first().boundingBox();ok(box&&am&&box.y<am.y,'it sits above the morning routine');
+ok(await page.locator('[data-testid=routine-box-pm] [data-testid=mask-heads-up]').count()===1,'it is part of the evening routine, not a card of its own (2027-01-02)');
+ok(await note.isVisible(),'and is read from the morning on, with the steps folded');
 await page.screenshot({path:'mask-heads-up.png'});
 const row=name=>page.locator('[data-testid=step-card]',{has:page.locator(`[data-name*="${name}" i],[data-brand*="${name}" i]`)}).last();
 if(!(await row('Clay/Pore Cleansing Mask').count())||!(await row('Clay/Pore Cleansing Mask').isVisible())){await page.locator('span',{hasText:'Evening Routine'}).first().click();await page.waitForTimeout(300);}

@@ -222,7 +222,7 @@ try { if (typeof window !== "undefined" && typeof document !== "undefined" && ty
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2027-01-02.3";
+const APP_VERSION = "2027-01-02.4";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -6931,6 +6931,26 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
         registerPlaced(prod);
       });
     }
+    // The one step that does carry (Israel, 2027-01-02: "I skipped the oil
+    // cleanser yesterday, I'd expect it to move to today"): a skipped oil
+    // cleanse comes up the next evening, clay evenings included, since it has
+    // no active and pushes nothing out. Not under a retinoid, an acid or a
+    // peel, nor with an acid wash: then it waits for its own day. Once only.
+    if (session === "pm" && !tripOn(procedures, ds)) {
+      const on = (id, d) => logs.find(l => l && l.date === d && l.session === "pm" && l.productId === id);
+      const was = id => { const l = on(id, addDaysStr(ds, -1)), b = on(id, addDaysStr(ds, -2)); return !!(l && l.skipped && !l.done && !(b && b.skipped && !b.done)); };
+      const oil = (products || []).find(p => p && p.scheduled && p.session !== "am" && detectType(p) === "cleanser_oil" && !placedIds.has(p.id) && was(p.id));
+      const tonight = [...placedIds].map(id => byId.get(id)).filter(Boolean);
+      const strong = p => detectType(p) === "retinoid" || isPeelProduct(p) || isAcidWash(p) || classifyActiveGroups(p).includes("acid-exfoliant");
+      // nor in the three days after a peel that was done
+      const healing = () => logs.some(l => l && l.done && isDs(l.date) && daysBetween(l.date, ds) >= 1 && daysBetween(l.date, ds) <= 3 && byId.get(l.productId) && isPeelProduct(byId.get(l.productId)));
+      if (oil && !healing() && tonight.some(p => detectType(p) === "cleanser") && !tonight.some(strong)) {
+        dayList.push({ productId: oil.id, carried: true });
+        lastServed[oil.id] = ds;
+        servedCount[oil.id] = (servedCount[oil.id] || 0) + 1;
+        placedIds.add(oil.id);
+      }
+    }
     placedIds.forEach(id => { delete recoveryOwed[id]; (servedDates[id] = servedDates[id] || []).push(ds); });
     dayList.sort((a, b) => {
       const pa = products.find(p => p.id === a.productId);
@@ -6941,7 +6961,8 @@ const buildSessionSchedule = (products, logs, session, epoch, toDate, cap = SESS
     // A skipped step no longer carries to the next day (Israel, 2026-12-07):
     // every step has its own days now, and a carried step broke the spacing —
     // a skipped self-tan came back the next evening and pushed his Sunday
-    // tretinoin out. A skipped step waits for its next regular day.
+    // tretinoin out. A skipped step waits for its next regular day (but for
+    // the oil cleanse, above).
     // (pendingCarry stays empty; step 2 is kept for the record.)
     cur = addDaysStr(cur, 1);
   }
@@ -8291,6 +8312,7 @@ const TreatmentStrip = ({ ds, profile, onUpdate }) => {
 };
 const RoutineBlock = ({
   prods,
+  note,
   session,
   accent,
   label,
@@ -8710,7 +8732,13 @@ const RoutineBlock = ({
       cursor: "pointer",
       fontFamily: "'Jost','Assistant',-apple-system,sans-serif"
     }
-  }, allDone ? "✓ All Done" : "Mark All Done")), !collapsed && /*#__PURE__*/React.createElement("div", {
+  }, allDone ? "✓ All Done" : "Mark All Done")), note && /*#__PURE__*/React.createElement("div", {
+    // the mask is a step of this routine, so what it needs is said here, not on
+    // a card of its own (Israel, 2027-01-02); seen from the morning on, with the
+    // steps folded too, until the mask is done or skipped
+    "data-testid": "mask-heads-up",
+    style: { padding: "0 16px 14px", fontSize: 13.5, lineHeight: 1.45, color: T.text, fontFamily: "'Jost','Assistant',-apple-system,sans-serif" }
+  }, note), !collapsed && /*#__PURE__*/React.createElement("div", {
     style: {
       padding: "0 8px 12px"
     }
@@ -8774,7 +8802,7 @@ const RoutineBlock = ({
               // verdict (Best / Good / Bad), so the two can't be mixed up
               chip("cat", cat, null, { "data-testid": "step-category" }),
               chip("rank", (rank.tag === "bad" ? "\u26a0 " : "") + RANK_STYLE[rank.tag].label, { background: `${RANK_STYLE[rank.tag].color}1f`, color: RANK_STYLE[rank.tag].color, fontWeight: 600 }, { "data-testid": "step-rank" }),
-              p.carried && !done && chip("carried", "carried"),
+              p.carried && !done && chip("carried", "From yesterday"),
               skipped && chip("skipped", rotationRoleFor(p) ? "skipped \u00b7 back next turn" : "skipped \u00b7 tomorrow"),
               p.pinned && !done && chip("pinned", "added today", { background: T.accentSoft, color: T.accent }),
               often && h("span", { key: "often", "data-testid": "step-frequency", style: { fontSize: 12.5, color: T.muted, whiteSpace: "nowrap" } }, often)))),
@@ -9046,7 +9074,7 @@ const DayAgenda = ({
   const clay = clayMaskHeadsUp(pmProds, logs, ds, todayDs);
   const pmFor = d => d === ds ? pmProds : queueFor(pmSchedule, profile.products, parseDate(d));
   const peelSoon = peelHeadsUp(pmFor, ds, todayDs, profile.logs);
-  const clayText = clay && [`It needs ${clay.minutes} on the skin before you rinse, so it's easy to skip at bedtime. `, clay.early ? `There's no retinoid ${ds === todayDs ? "tonight" : "that evening"}, so do the whole evening routine early \u2014 when you get home or before dinner.` : "Start the evening routine a little earlier."].join("");
+  const clayText = clay && `Clay mask ${ds === todayDs ? "tonight" : "this evening"}: ${clay.minutes} before you rinse. ${clay.early ? "No retinoid, so you can do the whole routine early." : "Start a little earlier."}`;
   const tripText = trip && (tripKitText(trip, profile.products) || ["Strong sun, so a light routine: cleanse, hydrate, moisturize, sunscreen. Reapply sunscreen every 2 hours outdoors and after swimming. Tretinoin twice a week at most", dives ? `, none ${short(dives[0])}\u2013${short(dives[dives.length - 1])} (dives)` : "", ". No acids, vitamin C, masks or self-tan until you're home."].join(""));
   const auto = (id, text) => { const k = noticeKey(ds, id); return { key: k, storeKey: k, text }; };
   const peelText = peelSoon && peelHeadsUpText(peelSoon) || retinoidBackHeadsUp(pmFor, ds, todayDs, profile.logs) || microfoliantHeadsUp(pmProds, logs, ds, todayDs) || patchTestHeadsUp(profile.products, profile.logs, ds, todayDs);
@@ -9066,23 +9094,7 @@ const DayAgenda = ({
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: { fontWeight: 600, marginBottom: 2 }
-  }, peelText.title), peelText.body), clay && /*#__PURE__*/React.createElement(AutoNotice, {
-    ...auto("clay", `Clay mask tonight ${clay.product.genericName} ${clayText}`),
-    "data-testid": "mask-heads-up",
-    style: {
-      margin: "0 0 12px",
-      padding: "10px 12px",
-      borderRadius: 12,
-      background: T.blueSoft,
-      border: `1px solid ${T.blue}33`,
-      fontSize: 12.5,
-      lineHeight: 1.45,
-      color: T.text,
-      fontFamily: "'Jost','Assistant',-apple-system,sans-serif"
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: { fontWeight: 600, marginBottom: 2 }
-  }, "\uD83C\uDF19 Clay mask ", ds === todayDs ? "tonight" : "this evening", " \u2014 ", clay.product.genericName), clayText), trip && /*#__PURE__*/React.createElement(AutoNotice, {
+  }, peelText.title), peelText.body), trip && /*#__PURE__*/React.createElement(AutoNotice, {
     ...auto("trip", `Trip routine ${tripText}`),
     "data-testid": "trip-note",
     style: {
@@ -9113,6 +9125,7 @@ const DayAgenda = ({
   }), /*#__PURE__*/React.createElement(RoutineBlock, {
     prods: pmProds,
     session: "pm",
+    note: clayText,
     accent: T.blue,
     label: "Evening Routine",
     icon: /*#__PURE__*/React.createElement("span", { "aria-hidden": "true", style: { color: T.accent, fontSize: 15, fontWeight: 400 } }, "\u263E"),

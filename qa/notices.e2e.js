@@ -28,12 +28,12 @@ await slow(25);for(let i=0;i<10;i++){await page.evaluate(()=>window.__skip(1700)
 ok(await peel.count()===1,'while he is tapping it waits');await slow(4);ok(await peel.count()===0,'a still moment later it goes');
 // tretinoin back after the peel
 await at(26,8);const t=await peel.innerText();console.log('   '+t.replace(/\n/g,' | '));ok(/Ret-Avit is back tonight/.test(t)&&/Only if your skin is calm/.test(t),'Jan 26: the tretinoin is back tonight, if the skin is calm');await page.screenshot({path:'/tmp/n-back.png'});
+await slow(5);const store=await page.evaluate(()=>JSON.parse(localStorage.getItem('skinritual_notices:me')));ok(Object.keys(store).every(k=>k>='2027-01-25'),'only today and yesterday are remembered: '+Object.keys(store).length);
 await at(28,8);ok(await peel.count()===0,'Jan 28: no such notice');
 // clay evening
-await at(30,8);ok(await clay.count()===1,'Jan 30: the clay mask notice');await slow(45);ok(await clay.count()===0,'it leaves by itself too');
+await at(30,8);ok(await page.locator('[data-testid=routine-box-pm] [data-testid=mask-heads-up]').count()===1&&await clay.count()===1,'Jan 30: the clay mask is announced inside the evening routine');
 // notes under the steps
 await at(28,19);await page.getByText('+ Add step').last().click();await page.waitForSelector('[data-testid=picker-row]');await page.locator('[data-testid=picker-row]').first().click();await page.waitForTimeout(300);if(await page.locator('[data-testid=risk-add-anyway]').count())await page.locator('[data-testid=risk-add-anyway]').click();
 const add=page.locator('[data-testid=add-notice]');await add.waitFor();await add.scrollIntoViewIfNeeded();await page.waitForTimeout(300);await page.screenshot({path:'/tmp/n-add.png'});await slow(20);ok(await add.count()===1,'"Added …" is up while he reads');await slow(40);ok(await add.count()===0,'and leaves by itself');
-const store=await page.evaluate(()=>JSON.parse(localStorage.getItem('skinritual_notices:me')));ok(Object.keys(store).every(k=>k>='2027-01-27'),'only today and yesterday are remembered: '+Object.keys(store).length);
 await page.evaluate(()=>localStorage.setItem('skinritual_notices:me','not json'));await at(26,8);ok(await peel.count()===1,'a broken memory just shows the notice');
 ok(!errors.length,'no page errors '+(errors[0]||''));await b.close();server.close();console.log(fails?`\n${fails} failed`:'\nall passed');process.exit(fails?1:0);})().catch(e=>{console.error(e);process.exit(1)});
