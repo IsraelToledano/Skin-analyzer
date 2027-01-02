@@ -22,11 +22,11 @@ await page.goto('http://localhost:8162/');await page.waitForSelector('[data-test
 const row=name=>page.locator('[data-testid=step-card]',{has:page.locator(`[data-name*="${name}" i],[data-brand*="${name}" i]`)}).last();
 const tick=async name=>{await row(name).locator('[data-testid=step-check]').click();await page.waitForTimeout(200);};
 const toast=page.locator('[data-testid=step-tip]');const cd=page.locator('[data-testid=step-tip-countdown]');
-// 1. cleanser → retinoid: "wait about 10 minutes" → a 10:00 countdown
+// 1. cleanser → retinoid: "wait 20 minutes" → a 20:00 countdown
 await tick('Gel Cleanser');
 ok(await toast.count()===1,'ticking the cleanser shows the tip');
-ok((await toast.getAttribute('data-wait'))==='600','the tip carries a 10-minute wait');
-const t0=secs(await cd.innerText());ok(t0>=598&&t0<=600,`the countdown starts at 10:00 (${await cd.innerText()})`);
+ok((await toast.getAttribute('data-wait'))==='1200','the tip carries a 20-minute wait');
+const t0=secs(await cd.innerText());ok(t0>=1198&&t0<=1200,`the countdown starts at 20:00 (${await cd.innerText()})`);
 await page.screenshot({path:'wait-timer.png'});
 await page.waitForTimeout(2300);
 const t1=secs(await cd.innerText());ok(t1<=t0-2&&t1>=t0-3,`it counts down (${t0} → ${t1})`);
@@ -49,7 +49,7 @@ await tick('Topical Retinoid');await tick('Topical Retinoid');await page.evaluat
 await page.evaluate(()=>window.__skip(11*1000));await page.waitForTimeout(500);ok(await toast.count()===0,'the minute is over: gone, whatever the length of the text');
 // 4. leaving and coming back (phone locked) keeps the countdown on the clock
 await tick('Topical Retinoid');await tick('Gel Cleanser');await tick('Gel Cleanser');
-ok((await toast.getAttribute('data-wait'))==='600','with the retinoid open again, the cleanser tip counts 10 minutes again');
+ok((await toast.getAttribute('data-wait'))==='1200','with the retinoid open again, the cleanser tip counts 20 minutes again');
 const a=secs(await cd.innerText());
 await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await page.waitForTimeout(1100);
 const c=secs(await cd.innerText());ok(c<a&&c>=a-2,`after a visibility change it still follows the clock (${a} → ${c})`);

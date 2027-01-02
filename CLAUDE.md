@@ -113,6 +113,9 @@ it): the Ginseng Tuesday and Friday mornings, and every four weeks two BHA
 Wednesdays and one tretinoin Sunday — a trial: on each report look at whether he
 skips it on those evenings (Jan 6, 17, 27 first), and take it off them if he does. No
 azelaic on the Tuesday after the peel (`azelaic_off_after_peel_v1`, his yes 01-02).
+Waits after the evening shower (`SHOWER_WAIT`, his choice 01-02): 20 minutes before a
+retinoid, AHA or peel, 5 before a salicylic leave-on; timer and how-to always say the
+same number (`qa/shower-waits.test.js`).
 A skipped step waits for its own day (12-07), except the oil cleanse (01-02, his
 word): it comes up the next evening, clay included, unless that evening has a
 retinoid, an acid or a peel. `qa/oil-carry.test.js`. Any change to a day in it goes to him first. A peel he

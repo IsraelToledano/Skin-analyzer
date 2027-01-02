@@ -11,7 +11,7 @@ const lip=P(16,'overnight lip sleeping mask','pm','daily'),snail=P(17,'Snail 96 
 t('hyaluronic acid after a toner: put it on damp skin, mist if dried',()=>assert.ok(/damp from the toner/.test(L(ton,ha))&&/mist/.test(L(ton,ha))));
 t('hyaluronic acid after something dry: mist water first',()=>assert.ok(/Mist or pat a little water/.test(L(mo,ha))));
 t('a cleanser named "hyaluronic" is not treated as hyaluronic serum',()=>assert.ok(!get('isHyaluronicLeaveOn')(P(2,'8 Hyaluronic Acid Moisturizing Gentle Gel Cleanser','pm','daily'))));
-t('retinoid after washing: wait until completely dry',()=>assert.ok(/completely dry/.test(L(cl,ret))&&/10 minutes/.test(L(cl,ret))));
+t('retinoid after washing: wait until completely dry',()=>assert.ok(/completely dry/.test(L(cl,ret))&&/20 minutes/.test(L(cl,ret))));
 t('retinoid → moisturizer: let it absorb a minute',()=>assert.ok(/absorb for a minute/.test(L(ret,mo))));
 t('vitamin C right after the wash says wait till not wet — not "after the toner"',()=>{const x=L(cl,vc);assert.ok(/isn't wet/.test(x)&&!/after the toner/.test(x),x);});
 t('vitamin C → moisturizer: a minute to sink in',()=>assert.ok(/minute to sink in/.test(L(vc,mo))));
@@ -52,7 +52,7 @@ t('malformed input → 0, never throws; huge numbers are capped at 30 minutes',(
   assert.strictEqual(W('wait 9999 minutes'),1800);assert.strictEqual(W('wait '+'1'.repeat(5000)+' minutes'),1800);
 });
 t('a tip that says to wait carries the wait; others don\'t',()=>{
-  assert.strictEqual(tip(cl,ret).waitSec,600);assert.strictEqual(tip(cl,vc).waitSec,120);assert.strictEqual(tip(vc,mo).waitSec,60);
+  assert.strictEqual(tip(cl,ret).waitSec,1200);assert.strictEqual(tip(cl,vc).waitSec,120);assert.strictEqual(tip(vc,mo).waitSec,60);
   assert.strictEqual(tip(mo,spf).waitSec,120);assert.strictEqual(tip(bha,ton).waitSec,180);assert.strictEqual(tip(ret,mo).waitSec,60);
   assert.strictEqual(tip(oil,cl).waitSec,undefined);assert.strictEqual(tip(clay,snail).waitSec,undefined);
 });
@@ -61,7 +61,7 @@ t('the next product\'s own how-to never starts a countdown',()=>{
 });
 t('the countdown reads m:ss',()=>{const f=get('fmtCountdown');assert.strictEqual(f(120),'2:00');assert.strictEqual(f(61),'1:01');assert.strictEqual(f(9),'0:09');assert.strictEqual(f(0),'0:00');assert.strictEqual(f(-3),'0:00');assert.strictEqual(f('x'),'0:00');});
 t('his real two weeks: every wait is between 30 seconds and 10 minutes',()=>{const pl=plan(get,seedProfile(get),14);let n=0;
-  Object.values(pl).forEach(l=>{for(let i=0;i<l.length-1;i++){const r=tip(l[i],l[i+1]);if(r&&r.waitSec){n++;assert.ok(r.waitSec>=30&&r.waitSec<=600,`${l[i].genericName} → ${l[i+1].genericName}: ${r.waitSec}`);}}});
+  Object.values(pl).forEach(l=>{for(let i=0;i<l.length-1;i++){const r=tip(l[i],l[i+1]);if(r&&r.waitSec){n++;assert.ok(r.waitSec>=30&&r.waitSec<=1200,`${l[i].genericName} → ${l[i+1].genericName}: ${r.waitSec}`);}}});
   assert.ok(n>0,'some tips in his routine have a countdown');});
 console.log('clay mask timer (2026-11-28)');
 const NEWD="On clean, dry skin, a thin even layer — a bit more on the nose, forehead and chin, away from the eyes and lips. 10 minutes, don't let it dry and crack. Then rinse with lukewarm water, massaging gently, and pat dry.";

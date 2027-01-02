@@ -222,7 +222,7 @@ try { if (typeof window !== "undefined" && typeof document !== "undefined" && ty
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2027-01-02.4";
+const APP_VERSION = "2027-01-02.5";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -4994,6 +4994,31 @@ const MIGRATIONS = [{
     if (!(profile.products || []).some(mine)) return profile;
     return { ...profile, products: profile.products.map(p => mine(p) ? { ...p, fixedDays: REST } : p) };
   }
+}, {
+  id: "shower_waits_v1",
+  // Israel, 2027-01-02: the how-tos said 20\u201330 minutes and the timers 10 and 2.
+  // Retinoids 20, salicylic leave-ons 5, in the same words everywhere; and the
+  // Ret-Avit's note lets in the Ginseng he asked for. Only over our own texts.
+  apply: profile => {
+    const NOTE = "Right after cleansing, on fully dry skin (about 10 minutes after washing). No toner or essence before it \u2014 moisturizer goes on after.";
+    const swap = (t, pairs) => typeof t === "string" ? pairs.reduce((x, [a, b]) => x.replace(a, b), t) : t;
+    let changed = false;
+    const products = (profile.products || []).map(p => {
+      if (!p) return p;
+      const essence = p.beforeRetinoid === true, ret = detectType(p) === "retinoid", bha = isSalicylicLeaveOn(p);
+      if (!essence && !ret && !bha) return p;
+      const howTo = swap(p.howTo, ret ? [["20\u201330 minutes after a hot shower", "20 minutes after a hot shower"]]
+        : bha ? [["On dry skin, about 20 minutes after a hot shower", "On dry skin, about 5 minutes after the shower, once your face is no longer warm"], ["on dry skin, about 20 minutes after a hot shower", "on dry skin, about 5 minutes after the shower, once your face is no longer warm"], ["About 20 minutes after a hot shower, on a completely dry face", "About 5 minutes after the shower, on a completely dry face that is no longer warm"]]
+        : [["20\u201330 minute wait", "20 minute wait"]]);
+      const waitInstruction = ret && p.waitInstruction === NOTE ? (rotationRoleFor(p) === "tretinoin"
+        ? "On fully dry skin, 20 minutes after the shower. No toner before it, and no essence except the Ginseng on its evenings: one thin layer straight after washing, at the start of the wait. Moisturizer goes on after."
+        : "On fully dry skin, 20 minutes after the shower. No toner or essence before it \u2014 moisturizer goes on after.") : p.waitInstruction;
+      if (howTo === p.howTo && waitInstruction === p.waitInstruction) return p;
+      changed = true;
+      return { ...p, ...(howTo === p.howTo ? {} : { howTo }), ...(waitInstruction === p.waitInstruction ? {} : { waitInstruction }) };
+    });
+    return changed ? { ...profile, products } : profile;
+  }
 }];
 const applyMigrations = profile => {
   if (!profile) return profile;
@@ -7803,7 +7828,12 @@ const maskLeaveSeconds = p => {
   return n > 0 ? Math.min(n, 30) * 60 : 0;
 };
 const fmtMaskTime = sec => sec % 60 ? `${Math.round(sec / 60)} minutes` : `${sec / 60} minute${sec === 60 ? "" : "s"}`;
-const stepTip = (done, next) => {
+// Waits after the evening shower (Israel, 2027-01-02, his choice of three):
+// 20 minutes before a retinoid, 5 before a salicylic leave-on; the AHAs and
+// peels go by the 20 their own how-tos give. He washes in a hot shower, and
+// warm damp skin takes these in faster. The morning wash is at the sink.
+const SHOWER_WAIT = { long: 20, bha: 5 };
+const stepTip = (done, next, session) => {
   if (!done || !next) return null;
   const dt = detectType(done), nt = detectType(next);
   const hay = p => [p.genericName, p.brandName].filter(Boolean).join(" ").toLowerCase();
@@ -7834,10 +7864,12 @@ const stepTip = (done, next) => {
   const own = typeof next.waitInstruction === "string" && next.waitInstruction.trim();
   if (isHyaluronicLeaveOn(next) && dt === "retinoid") lines.push(`Put ${nn} on as it is — no extra water over the retinoid.`);
   else if (isHyaluronicLeaveOn(next)) lines.push(["toner", "mist", "essence"].includes(dt) ? `Put ${nn} on while the skin is still damp from the ${dt === "essence" ? "essence" : "toner"} — if it has dried, mist or pat on a little water first. Hyaluronic acid needs water on the skin to hold.` : `Mist or pat a little water on your face first — ${nn} needs damp skin. On dry skin hyaluronic acid can pull moisture out instead.`);
-  else if (nt === "retinoid") lines.push(wet ? "Pat dry and wait until your skin is completely dry (about 10 minutes after washing) — on damp skin a retinoid irritates more." : "Make sure your skin is completely dry first.");
+  else if (nt === "retinoid") lines.push(wet ? `Wait ${SHOWER_WAIT.long} minutes after the shower, until your skin is completely dry and cool — on warm, damp skin a retinoid irritates more.` : "Make sure your skin is completely dry first.");
   else if (nt === "vitc") lines.push(wet ? "Wait 1–2 minutes until your skin isn't wet — strong vitamin C stings more on damp skin." : "Your skin should be dry before it goes on.");
   else if (nt === "spf") lines.push(`Wait until the ${dt === "moisturizer" ? "moisturizer" : "last layer"} isn't tacky (1–2 minutes) so the sunscreen spreads evenly.`);
   else if (nt === "selftan") lines.push("Spread it evenly and blend into the hairline, brows and jawline so there's no line.");
+  else if (session === "pm" && ["cleanser", "cleanser_oil"].includes(dt) && isSalicylicLeaveOn(next)) lines.push(`Pat dry and wait ${SHOWER_WAIT.bha} minutes after the shower, until your skin is dry and no longer warm — on damp skin an acid stings more.`);
+  else if (session === "pm" && ["cleanser", "cleanser_oil"].includes(dt) && (isLeaveOnAcid(next) || isPeelProduct(next))) lines.push(`Wait ${SHOWER_WAIT.long} minutes after the shower, until your skin is completely dry and cool — on warm, damp skin an acid stings more.`);
   else if (isLeaveOnAcid(next)) lines.push(wet ? "Pat dry and wait 1–2 minutes until your skin is dry — on damp skin an acid stings more." : "Your skin should be dry before it goes on.");
   else if (isAzelaic(next)) lines.push(wet || ["serum", "niacinamide", "vitc"].includes(dt) ? `Wait 1–2 minutes until the ${dt === "toner" ? "toner" : "last layer"} has dried — azelaic tingles more on damp skin.` : "Your skin should be dry before it goes on.");
   else if (own) lines.push(own);
@@ -8597,7 +8629,7 @@ const RoutineBlock = ({
       const handled = id => newLogs.some(l => l.date === ds && l.session === session && l.productId === id && (l.done || l.skipped));
       const i = orderedProds.findIndex(p => p.id === productId);
       const next = i >= 0 ? orderedProds.slice(i + 1).find(p => !handled(p.id)) : null;
-      const tip = i >= 0 ? stepTip(orderedProds[i], next) : null;
+      const tip = i >= 0 ? stepTip(orderedProds[i], next, session) : null;
       setStepTipShown(tip ? { ...tip, key: `${productId}-${Date.now()}` } : null);
     } else setStepTipShown(null);
   };
