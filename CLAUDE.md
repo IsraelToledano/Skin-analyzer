@@ -95,7 +95,11 @@ to centre or animate anything with text in it (half-pixel offsets and
 composited layers render soft) — centre with flex or margins, animate
 opacity. No emoji in headers, tabs or
 buttons — use words or a quiet glyph (☼ ☾). Step tips stay up for their
-reading time (`tipReadSeconds`: ≥ 60 s, 1.5 s a word, ≤ 5 min).
+reading time (`tipReadSeconds`: ≥ 60 s, 1.5 s a word, ≤ 5 min). Every
+reminder leaves by itself (01-02, his word): with a timer, when the timer ends;
+otherwise after its reading time; nothing can be pinned. Notices in the page use
+`AutoNotice` (only time in view counts; remembered per day, shown again once in the
+evening) — any new notice goes through it. `qa/notices.e2e.js`.
 
 **The month in force** (12-29, approved day by day): `ROTATION_PLANS.month5` and
 the mornings in `month_plan_v2` + `month_plan_v3` (12-30: Jan 9 rest, no BHA the

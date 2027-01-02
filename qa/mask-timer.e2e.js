@@ -45,9 +45,12 @@ ok((await toast.getAttribute('data-ended'))==='1','it shows the time is up');
 ok(/rinse the mask off now/i.test(await page.locator('[data-testid=step-tip-ended]').innerText()),'"Time\'s up — rinse the mask off now."');
 ok(await cd.count()===0&&await page.locator('[data-testid=step-tip-bar]').count()===0,'no countdown or bar left');
 await page.screenshot({path:'mask-timer-ended.png'});
-await page.waitForTimeout(6000);ok(await toast.count()===1,'and it stays until closed');
-await page.locator('[data-testid=step-tip-close]').click();await page.waitForTimeout(150);
-ok(await toast.count()===0,'✕ closes it');
+await page.waitForTimeout(6000);ok(await toast.count()===1,'and it stays up to be read');
+// a locked phone isn't reading time
+await page.evaluate(()=>window.__skip(10*60*1000));await page.waitForTimeout(600);ok(await toast.count()===1,'ten minutes with the phone locked: still there when he comes back');
+const slow=async n=>{for(let i=0;i<n;i++){await page.evaluate(()=>window.__skip(1700));await page.waitForTimeout(270);}};
+await slow(20);ok(await toast.count()===1,'under a minute of screen time: still up');await slow(18);ok(await toast.count()===0,'after a minute on screen it goes by itself');
+await tick('Masque Instant');await tick('Masque Instant');await page.locator('[data-testid=step-tip-close]').click();await page.waitForTimeout(150);ok(await toast.count()===0,'✕ closes it');
 // 4. after a reload the new how-to is saved (the migration ran once, stored)
 await page.reload();await page.waitForSelector('[data-testid=usage-toggle]');
 const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('skinritual_v4')).profile.products.find(p=>p.id===32).howTo);

@@ -222,7 +222,7 @@ try { if (typeof window !== "undefined" && typeof document !== "undefined" && ty
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2027-01-02.2";
+const APP_VERSION = "2027-01-02.3";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -2169,7 +2169,7 @@ const switchPerson = id => writePeople({ ...readPeople(), active: id });
 const removePerson = id => {
   if (id === ME) return false;
   const people = readPeople();
-  try { localStorage.removeItem(keyFor(id)); } catch (e) {}
+  try { localStorage.removeItem(keyFor(id)); localStorage.removeItem(NOTICES_KEY(id)); } catch (e) {}
   return writePeople({ ...people, list: people.list.filter(x => x.id !== id), active: people.active === id ? ME : people.active });
 };
 // What the list of profiles shows about each one, read from its own key.
@@ -7862,70 +7862,121 @@ const fmtCountdown = s => {
 // How long a step tip stays up by itself (2026-12-11 — 5 seconds was far too
 // short to read): at least a minute, and longer for longer text, at 1.5
 // seconds a word (reading slowly, with product on his hands), at most 5
-// minutes. A tip with a wait in it stays up for whichever is longer, the wait
-// or the reading time.
+// minutes. A tip with a wait in it goes by the wait alone (2027-01-02).
 const TIP_MIN_SEC = 60, TIP_SEC_PER_WORD = 1.5, TIP_MAX_SEC = 300;
 const tipReadSeconds = tip => {
   const parts = tip && typeof tip === "object" ? [tip.title, ...(Array.isArray(tip.lines) ? tip.lines : [])] : [];
   const words = parts.filter(s => typeof s === "string").join(" ").split(/\s+/).filter(Boolean).length;
   return Math.min(TIP_MAX_SEC, Math.max(TIP_MIN_SEC, Math.ceil(words * TIP_SEC_PER_WORD)));
 };
-// Bottom toast for a step tip: stays up for its reading time (above), then
-// closes by itself; a tap keeps it open; ✕ closes it right away. A tip that
-// says how long to wait (tip.waitSec) counts that time down first; when the
-// wait is over before the reading time, it says so and stays until the
-// reading time is up too. ✕ still closes it early. Everything runs off the
-// clock, not off timer ticks, so it stays right if the phone locks or the app
-// goes to the back.
+// Seconds the app was really on screen since the last reset: a locked phone
+// or another app doesn't count (a tick after a long gap adds two at most).
+const screenTime = () => {
+  let sum = 0, last = Date.now();
+  return (reset = false, counts = true) => {
+    const now = Date.now(), gap = Math.max(0, (now - last) / 1000);
+    last = now;
+    if (reset) sum = 0;
+    else if (counts && document.visibilityState !== "hidden") sum += Math.min(gap, 2);
+    return sum;
+  };
+};
+// What he has already read of the day's notices: { "date|am or pm|notice": seconds }.
+const NOTICES_KEY = id => `skinritual_notices:${id}`;
+const readNotices = () => {
+  try { const k = JSON.parse(localStorage.getItem(NOTICES_KEY(ACTIVE_ID)) || "{}"); return k && typeof k === "object" && !Array.isArray(k) ? k : {}; } catch (e) { return {}; }
+};
+const writeNotice = (key, sec) => {
+  const from = addDaysStr(todayStr(), -1);
+  const all = Object.fromEntries(Object.entries({ ...readNotices(), [key]: sec }).filter(([k]) => k.slice(0, 10) >= from));
+  try { localStorage.setItem(NOTICES_KEY(ACTIVE_ID), JSON.stringify(all)); } catch (e) {}
+};
+// A day's notice shows until it is read, once in the day and once more in the
+// evening (from 17:00), when most of them matter.
+const noticeKey = (ds, id) => `${ds}|${new Date().getHours() < 17 ? "am" : "pm"}|${id}`;
+// A notice in the page that leaves after its reading time. Only time it is in
+// view counts; with a storeKey what was read is remembered, so it doesn't start
+// over on every visit. It waits for a still moment, so the steps below never
+// move under his finger.
+const AutoNotice = ({ text, storeKey, onDone, children, style, ...attrs }) => {
+  const h = React.createElement;
+  const readSec = tipReadSeconds({ title: text });
+  const before = storeKey ? Number(readNotices()[storeKey]) || 0 : 0;
+  const [gone, setGone] = useState(before >= readSec);
+  const ref = useRef(null), doneRef = useRef(onDone);
+  doneRef.current = onDone;
+  useEffect(() => {
+    if (gone) return;
+    let inView = typeof IntersectionObserver === "undefined", saved = before, touched = 0, over = false;
+    const seen = screenTime();
+    const io = inView || !ref.current ? null : new IntersectionObserver(es => { inView = es[es.length - 1].isIntersecting; }, { threshold: 0.5 });
+    if (io) io.observe(ref.current);
+    const onTouch = () => { touched = Date.now(); };
+    document.addEventListener("pointerdown", onTouch, true);
+    const keep = sec => { if (storeKey) { saved = sec; writeNotice(storeKey, Math.round(sec)); } };
+    const iv = setInterval(() => {
+      const sec = before + seen(false, inView);
+      if (sec < readSec) { if (sec - saved >= 5) keep(sec); return; }
+      if (Date.now() - touched < 3000) return;
+      over = true;
+      clearInterval(iv);
+      keep(readSec);
+      setGone(true);
+      if (doneRef.current) doneRef.current();
+    }, 250);
+    return () => { clearInterval(iv); if (io) io.disconnect(); document.removeEventListener("pointerdown", onTouch, true); if (!over) keep(Math.max(saved, Math.min(readSec, before + seen(false, inView)))); };
+  }, [storeKey, readSec]);
+  return gone ? null : h("div", { ...attrs, ref, style, "data-read": String(readSec) }, children);
+};
+// Every reminder leaves by itself (2027-01-02, Israel): one with a timer when
+// the timer is over, any other after its reading time. Nothing stays up until
+// it is closed: a tap gives the reading time again (it used to pin the tip, and
+// a wet hand did that by accident). Only a mask's or peel's "rinse it off now"
+// outlives its timer, by a minute of screen time, since it is the instruction
+// itself. \u2715 closes any of them at once. Everything runs off the clock, not
+// off timer ticks, so it stays right if the phone locks.
+const RINSE_NOW_SEC = 60;
 const StepTipToast = ({ tip, onClose }) => {
   const h = React.createElement;
   const waitSec = Number.isFinite(tip.waitSec) && tip.waitSec > 0 ? Math.round(tip.waitSec) : 0;
   const readSec = tipReadSeconds(tip);
-  const [kept, setKept] = useState(false);
   const [left, setLeft] = useState(waitSec);
   const [readLeft, setReadLeft] = useState(readSec);
   const [ended, setEnded] = useState(false);
-  const [waited, setWaited] = useState(false);
   const endText = typeof tip.endText === "string" && tip.endText.trim() ? tip.endText.trim() : "";
   const startRef = useRef(Date.now());
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
-  const keptRef = useRef(kept);
-  keptRef.current = kept;
   useEffect(() => {
-    let done = false;
+    let done = false, over = false;
+    const seen = screenTime();
+    const close = () => { done = true; closeRef.current(); };
     const tick = () => {
       if (done) return;
+      if (over) { if (seen() >= RINSE_NOW_SEC) close(); return; }
       const el = (Date.now() - startRef.current) / 1000;
-      setReadLeft(Math.max(0, Math.ceil(readSec - el)));
-      if (waitSec) {
-        const rem = Math.max(0, Math.ceil(waitSec - el));
-        setLeft(rem);
-        if (rem > 0) return;
-        // a mask timer stays up when it ends ("rinse it off now") — closing
-        // by itself right then is when it would be missed
-        if (endText) { done = true; setEnded(true); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {} return; }
-        setWaited(true);
-      }
-      if (keptRef.current) return;
-      if (el >= readSec) { done = true; closeRef.current(); }
+      if (!waitSec) { setReadLeft(Math.max(0, Math.ceil(readSec - el))); if (el >= readSec) close(); return; }
+      const rem = Math.max(0, Math.ceil(waitSec - el));
+      setLeft(rem);
+      if (rem > 0) return;
+      try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {}
+      if (!endText) { close(); return; }
+      over = true; seen(true); setEnded(true);
     };
     const iv = setInterval(tick, 250);
     document.addEventListener("visibilitychange", tick);
     return () => { done = true; clearInterval(iv); document.removeEventListener("visibilitychange", tick); };
   }, [waitSec, readSec, endText]);
-  const counting = waitSec && !waited && !ended;
+  const counting = waitSec && !ended;
   const font = "'Jost','Assistant',-apple-system,sans-serif";
   return h("div", {
     "data-testid": "step-tip",
-    "data-kept": kept ? "1" : "0",
     "data-wait": waitSec ? String(waitSec) : undefined,
     "data-ended": ended ? "1" : undefined,
-    "data-waited": waited ? "1" : undefined,
     "data-read": String(readSec),
     role: "status",
-    onClick: () => { if (!counting && !ended) setKept(true); },
-    style: { position: "fixed", left: 12, right: 12, bottom: "calc(64px + env(safe-area-inset-bottom))", zIndex: 1050, maxWidth: 420, margin: "0 auto", background: T.toastBg, color: "#fff", borderRadius: 16, boxShadow: "0 8px 28px rgba(44,36,32,0.28)", overflow: "hidden", fontFamily: font, cursor: counting || ended ? "default" : "pointer", animation: "sr-expand .18s ease" }
+    onClick: () => { if (!waitSec) { startRef.current = Date.now(); setReadLeft(readSec); } },
+    style: { position: "fixed", left: 12, right: 12, bottom: "calc(64px + env(safe-area-inset-bottom))", zIndex: 1050, maxWidth: 420, margin: "0 auto", background: T.toastBg, color: "#fff", borderRadius: 16, boxShadow: "0 8px 28px rgba(44,36,32,0.28)", overflow: "hidden", fontFamily: font, cursor: waitSec ? "default" : "pointer", animation: "sr-expand .18s ease" }
   },
     h("div", { style: { display: "flex", alignItems: "flex-start", gap: 10, padding: "12px 10px 12px 14px" } },
       h("span", { "aria-hidden": "true", style: { fontSize: 16, lineHeight: "20px" } }, "⏱"),
@@ -7937,10 +7988,8 @@ const StepTipToast = ({ tip, onClose }) => {
           : counting
           ? h("div", { style: { display: "flex", alignItems: "baseline", gap: 8, marginTop: 8 } },
               h("span", { "data-testid": "step-tip-countdown", "aria-live": "off", style: { fontSize: 22, fontWeight: 600, fontVariantNumeric: "tabular-nums", letterSpacing: "0.02em", lineHeight: 1 } }, fmtCountdown(left)),
-              h("span", { style: { fontSize: 11, opacity: 0.7 } }, endText ? "left · ✕ to close" : "left · closes by itself, ✕ to close now"))
-          : h(React.Fragment, null,
-              waited && h("div", { "data-testid": "step-tip-waited", style: { fontSize: 14, fontWeight: 600, marginTop: 8 } }, "✓ Wait's over — go ahead"),
-              h("div", { style: { fontSize: 10.5, opacity: 0.6, marginTop: 6 } }, kept ? "Kept open — tap ✕ to close" : "Tap to keep open"))),
+              h("span", { style: { fontSize: 11, opacity: 0.7 } }, endText ? "left · ✕ to close" : "left · closes when it ends"))
+          : h("div", { style: { fontSize: 10.5, color: "rgba(255,255,255,0.65)", marginTop: 6 } }, "Closes by itself · tap for more time")),
       h("button", {
         "data-testid": "step-tip-close",
         "aria-label": "Close",
@@ -7949,7 +7998,7 @@ const StepTipToast = ({ tip, onClose }) => {
       }, "✕")),
     counting
       ? h("div", { "data-testid": "step-tip-bar", style: { height: 3, background: T.accent, transformOrigin: "left", transform: `scaleX(${Math.max(0, Math.min(1, left / waitSec))})`, transition: "transform 1s linear" } })
-      : !kept && !ended && h("div", { "data-testid": "step-tip-readbar", style: { height: 3, background: T.accent, transformOrigin: "left", transform: `scaleX(${Math.max(0, Math.min(1, readLeft / readSec))})`, transition: "transform 1s linear" } }));
+      : !ended && h("div", { "data-testid": "step-tip-readbar", style: { height: 3, background: T.accent, transformOrigin: "left", transform: `scaleX(${Math.max(0, Math.min(1, readLeft / readSec))})`, transition: "transform 1s linear" } }));
 };
 // Shown before an added/swapped-in step goes in when it clashes with what
 // ran in the last day: why, in plain words, and the two choices.
@@ -8489,7 +8538,7 @@ const RoutineBlock = ({
       } : pr);
     }
     const tomorrow = session === "pm" ? nextMorningRemovals(profile, newPins, ds) : [];
-    if (mode === "add" || tomorrow.length) setAddNotice({ added: productNames(newProduct).title, removed: mode === "add" ? explainAddStepBumps(newProduct, bumpIds, prods) : [], tomorrow });
+    if (mode === "add" || tomorrow.length) setAddNotice({ key: Date.now(), added: productNames(newProduct).title, removed: mode === "add" ? explainAddStepBumps(newProduct, bumpIds, prods) : [], tomorrow });
     onUpdate(patch);
     setPicker(null);
   };
@@ -8755,7 +8804,10 @@ const RoutineBlock = ({
     ds: ds,
     profile: profile,
     onUpdate: onUpdate
-  }), addNotice && /*#__PURE__*/React.createElement("div", {
+  }), addNotice && /*#__PURE__*/React.createElement(AutoNotice, {
+    key: addNotice.key,
+    text: ["Added", addNotice.added, ...addNotice.removed.map(r => `${r.name} ${r.why}`), ...(addNotice.tomorrow || []).map(r => `Tomorrow morning ${r.name} not right after tonight's ${addNotice.added}`)].join(" "),
+    onDone: () => setAddNotice(null),
     "data-testid": "add-notice",
     className: "sr-expand",
     onClick: () => setAddNotice(null),
@@ -8771,7 +8823,11 @@ const RoutineBlock = ({
     style: { fontSize: 12, color: T.text, marginTop: 3, lineHeight: 1.4 }
   }, "Tomorrow morning: \u2212 ", /*#__PURE__*/React.createElement("b", null, r.name), " \u2014 not right after tonight's ", addNotice.added)), /*#__PURE__*/React.createElement("div", {
     style: { fontSize: 10.5, color: T.muted, marginTop: 4 }
-  }, "Tap to dismiss")), dragWarning && /*#__PURE__*/React.createElement("div", {
+  }, "Closes by itself \u00b7 tap to close now")), dragWarning && /*#__PURE__*/React.createElement(AutoNotice, {
+    key: dragWarning,
+    text: dragWarning,
+    onDone: () => setDragWarning(null),
+    "data-testid": "drag-warning",
     onClick: () => setDragWarning(null),
     style: {
       marginTop: 6,
@@ -8912,6 +8968,31 @@ const peelHeadsUp = (pmFor, ds, today, logs) => {
   }
   return null;
 };
+// The first retinoid evening after a peel (2027-01-02, his yes; the wording is
+// the independent review's): the day says to check the skin first. From the
+// morning on, until that step is done or skipped; not if the peel was skipped.
+// pmFor as above.
+const retinoidBackHeadsUp = (pmFor, ds, today, logs) => {
+  if (!ds || ds < today) return null;
+  const retinoidOf = d => (pmFor(d) || []).find(p => p && detectType(p) === "retinoid");
+  const logOf = (d, p) => (logs || []).find(l => l && l.date === d && l.session === "pm" && l.productId === p.id);
+  const r = retinoidOf(ds);
+  if (!r) return null;
+  const mine = logOf(ds, r);
+  if (mine && (mine.done || mine.skipped)) return null;
+  for (let n = 1; n <= 7; n++) {
+    const d = addDaysStr(ds, -n);
+    const peel = (pmFor(d) || []).find(p => p && isPeelProduct(p));
+    if (peel) {
+      const log = logOf(d, peel);
+      if (log && log.skipped) return null;
+      return { product: r, title: `${productNames(r).title} is back tonight \u2014 first time since the peel`, body: "Only if your skin is calm: no redness, flaking, tightness or stinging. Otherwise skip it tonight, and leave out tomorrow's vitamin C and acids too." };
+    }
+    const q = retinoidOf(d), log = q && logOf(d, q);
+    if (q && !(log && log.skipped)) return null;
+  }
+  return null;
+};
 // He shaves after the morning wash; a powder polish that evening on skin
 // shaved that morning stings and scrapes (fourth review, 2026-12-18). So a
 // Microfoliant evening says so from the morning on, until it's done or
@@ -8963,9 +9044,14 @@ const DayAgenda = ({
   const dives = trip && Array.isArray(trip.noRetinoid) && trip.noRetinoid.length ? trip.noRetinoid.slice().sort() : null;
   const todayDs = todayStr();
   const clay = clayMaskHeadsUp(pmProds, logs, ds, todayDs);
-  const peelSoon = peelHeadsUp(d => d === ds ? pmProds : queueFor(pmSchedule, profile.products, parseDate(d)), ds, todayDs, profile.logs);
-  const peelText = peelSoon && peelHeadsUpText(peelSoon) || microfoliantHeadsUp(pmProds, logs, ds, todayDs) || patchTestHeadsUp(profile.products, profile.logs, ds, todayDs);
-  return /*#__PURE__*/React.createElement("div", null, peelText && /*#__PURE__*/React.createElement("div", {
+  const pmFor = d => d === ds ? pmProds : queueFor(pmSchedule, profile.products, parseDate(d));
+  const peelSoon = peelHeadsUp(pmFor, ds, todayDs, profile.logs);
+  const clayText = clay && [`It needs ${clay.minutes} on the skin before you rinse, so it's easy to skip at bedtime. `, clay.early ? `There's no retinoid ${ds === todayDs ? "tonight" : "that evening"}, so do the whole evening routine early \u2014 when you get home or before dinner.` : "Start the evening routine a little earlier."].join("");
+  const tripText = trip && (tripKitText(trip, profile.products) || ["Strong sun, so a light routine: cleanse, hydrate, moisturize, sunscreen. Reapply sunscreen every 2 hours outdoors and after swimming. Tretinoin twice a week at most", dives ? `, none ${short(dives[0])}\u2013${short(dives[dives.length - 1])} (dives)` : "", ". No acids, vitamin C, masks or self-tan until you're home."].join(""));
+  const auto = (id, text) => { const k = noticeKey(ds, id); return { key: k, storeKey: k, text }; };
+  const peelText = peelSoon && peelHeadsUpText(peelSoon) || retinoidBackHeadsUp(pmFor, ds, todayDs, profile.logs) || microfoliantHeadsUp(pmProds, logs, ds, todayDs) || patchTestHeadsUp(profile.products, profile.logs, ds, todayDs);
+  return /*#__PURE__*/React.createElement("div", null, peelText && /*#__PURE__*/React.createElement(AutoNotice, {
+    ...auto(peelText.title, `${peelText.title} ${peelText.body}`),
     "data-testid": "peel-heads-up",
     style: {
       margin: "0 0 12px",
@@ -8980,7 +9066,8 @@ const DayAgenda = ({
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: { fontWeight: 600, marginBottom: 2 }
-  }, peelText.title), peelText.body), clay && /*#__PURE__*/React.createElement("div", {
+  }, peelText.title), peelText.body), clay && /*#__PURE__*/React.createElement(AutoNotice, {
+    ...auto("clay", `Clay mask tonight ${clay.product.genericName} ${clayText}`),
     "data-testid": "mask-heads-up",
     style: {
       margin: "0 0 12px",
@@ -8995,7 +9082,8 @@ const DayAgenda = ({
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: { fontWeight: 600, marginBottom: 2 }
-  }, "\uD83C\uDF19 Clay mask ", ds === todayDs ? "tonight" : "this evening", " \u2014 ", clay.product.genericName), `It needs ${clay.minutes} on the skin before you rinse, so it's easy to skip at bedtime. `, clay.early ? `There's no retinoid ${ds === todayDs ? "tonight" : "that evening"}, so do the whole evening routine early \u2014 when you get home or before dinner.` : "Start the evening routine a little earlier."), trip && /*#__PURE__*/React.createElement("div", {
+  }, "\uD83C\uDF19 Clay mask ", ds === todayDs ? "tonight" : "this evening", " \u2014 ", clay.product.genericName), clayText), trip && /*#__PURE__*/React.createElement(AutoNotice, {
+    ...auto("trip", `Trip routine ${tripText}`),
     "data-testid": "trip-note",
     style: {
       margin: "0 0 12px",
@@ -9010,7 +9098,7 @@ const DayAgenda = ({
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: { fontWeight: 600, marginBottom: 2 }
-  }, "\u2708\uFE0F Trip routine \u2014 until ", short(trip.until)), tripKitText(trip, profile.products) || ["Strong sun, so a light routine: cleanse, hydrate, moisturize, sunscreen. Reapply sunscreen every 2 hours outdoors and after swimming. Tretinoin twice a week at most", dives ? `, none ${short(dives[0])}\u2013${short(dives[dives.length - 1])} (dives)` : "", ". No acids, vitamin C, masks or self-tan until you're home."].join("")), /*#__PURE__*/React.createElement(RoutineBlock, {
+  }, "\u2708\uFE0F Trip routine \u2014 until ", short(trip.until)), tripText), /*#__PURE__*/React.createElement(RoutineBlock, {
     prods: amProds,
     session: "am",
     accent: T.accent,

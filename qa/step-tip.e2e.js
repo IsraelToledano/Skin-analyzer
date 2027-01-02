@@ -40,9 +40,9 @@ await page.evaluate(()=>window.__skip(40*1000));await page.waitForTimeout(600);o
 await page.evaluate(s=>window.__skip(s*1000),rs);await page.waitForTimeout(600);ok(await toast.count()===0,'it closes by itself once the reading time is up');
 // 3. tap keeps it; ✕ closes
 await tick('water gel moisturizer');await tick('water gel moisturizer');ok(await toast.count()===1,'re-ticking shows it again');
-await toast.click();ok((await toast.getAttribute('data-kept'))==='1','a tap keeps it open');
-await page.waitForTimeout(6000);ok(await toast.count()===1,'still open after 6 seconds');
-await page.locator('[data-testid=step-tip-close]').click();await page.waitForTimeout(150);ok(await toast.count()===0,'✕ closes it');
+await page.evaluate(()=>window.__skip(50*1000));await page.waitForTimeout(400);await toast.click();await page.evaluate(()=>window.__skip(50*1000));await page.waitForTimeout(400);
+ok(await toast.count()===1,'a tap gives the reading time again (100 seconds in, still up)');
+await page.evaluate(()=>window.__skip(15*1000));await page.waitForTimeout(600);ok(await toast.count()===0,'and then it still closes by itself: no tap pins it');
 // 4. ✕ also closes it before the time is up
 await tick('water gel moisturizer');await tick('water gel moisturizer');ok(await toast.count()===1,'re-ticking shows it again');
 await page.waitForTimeout(1000);await page.locator('[data-testid=step-tip-close]').click();await page.waitForTimeout(150);ok(await toast.count()===0,'✕ closes it right away');
