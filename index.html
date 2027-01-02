@@ -222,7 +222,7 @@ try { if (typeof window !== "undefined" && typeof document !== "undefined" && ty
 const STORAGE_KEY = "skinritual_v4"; // same key/version as the Claude.ai version's export format
 // Bump this on every push so it's obvious whether a device has the latest code.
 // Format: YYYY-MM-DD.N (N = push count that day, resets each day)
-const APP_VERSION = "2027-01-02.1";
+const APP_VERSION = "2027-01-02.2";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SKIN_TYPES = ["Dry", "Oily", "Combination", "Normal", "Sensitive", "Acne-prone"];
@@ -4980,6 +4980,19 @@ const MIGRATIONS = [{
       return { ...p, session: "both", beforeRetinoid: true, fixedDays: [...TUE, { weekday: 5, session: "am" }, eve(3, 1), eve(3, 0), eve(0, 3)], howTo: p.howTo || "A small palmful, patted in with your hands. Morning: after the toner, or once the vitamin C has sunk in. BHA evening: once the acid has dried, before the gel. Tretinoin evening: one thin layer straight after washing, at the start of the 20\u201330 minute wait; the tretinoin goes on completely dry skin. Skip it if your face is red, peeling or stinging." };
     });
     return changed ? { ...profile, products } : profile;
+  }
+}, {
+  id: "azelaic_off_after_peel_v1",
+  // Israel, 2027-01-02 ("בסדר גמור"): no azelaic on the Tuesday after the peel,
+  // the day the tretinoin comes back (independent review, 2027-01-01: one
+  // active at a time on skin three days after a 30% AHA). It returns on the
+  // Thursday. Only over our own days.
+  apply: profile => {
+    const at = (weekday, weekOffset) => ({ weekday, session: "am", everyWeeks: 4, weekOffset, from: "2026-12-27" });
+    const REST = [{ weekday: 4, session: "am" }, at(0, 3)], OURS = JSON.stringify([at(2, 0), ...REST]);
+    const mine = p => p && p.scheduled && isAzelaic(p) && JSON.stringify(fixedDaysOf(p)) === OURS;
+    if (!(profile.products || []).some(mine)) return profile;
+    return { ...profile, products: profile.products.map(p => mine(p) ? { ...p, fixedDays: REST } : p) };
   }
 }];
 const applyMigrations = profile => {

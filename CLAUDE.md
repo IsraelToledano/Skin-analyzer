@@ -106,7 +106,8 @@ gel a weekend morning in the same weeks, the Marine on the short rest evenings;
 `qa/fixed-places.test.js`. Since 01-02 (`ginseng_more_v1`, his word: finish
 it): the Ginseng Tuesday and Friday mornings, and every four weeks two BHA
 Wednesdays and one tretinoin Sunday — a trial: on each report look at whether he
-skips it on those evenings (Jan 6, 17, 27 first), and take it off them if he does. Any change to a day in it goes to him first. A peel he
+skips it on those evenings (Jan 6, 17, 27 first), and take it off them if he does. No
+azelaic on the Tuesday after the peel (`azelaic_off_after_peel_v1`, his yes 01-02). Any change to a day in it goes to him first. A peel he
 does himself off-plan counts: check the logs before trusting the next peel date.
 
 **Schedule button** (12-29, his word: "should run your analysis"): the app has
